@@ -86,13 +86,20 @@ export const AdminPage: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [mobileNavOpen]);
 
+  const normalizePinDigits = (val: string) =>
+    val
+      .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+      .trim();
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!pinCode.trim() || signingIn) return;
+    const cleaned = normalizePinDigits(pinCode);
+    if (!cleaned || signingIn) return;
     setAuthError(null);
     setSigningIn(true);
     try {
-      const res = await loginWithPin(pinCode.trim());
+      const res = await loginWithPin(cleaned);
       if (res.ok) {
         setPinCode('');
       } else if (res.reason === 'too_many_attempts') {
@@ -166,7 +173,7 @@ export const AdminPage: React.FC = () => {
                   autoFocus
                   value={pinCode}
                   onChange={(e) => {
-                    setPinCode(e.target.value);
+                    setPinCode(normalizePinDigits(e.target.value));
                     if (authError) setAuthError(null);
                   }}
                   placeholder={t.pinPlaceholder}

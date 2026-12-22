@@ -22,12 +22,12 @@ const SESSION_SECRET =
     ? process.env.ADMIN_SESSION_SECRET.trim()
     : crypto.randomBytes(32).toString('hex');
 
-// Derive scrypt digest for the configured passcode (falls back to '0000' if ADMIN_PASSCODE is unset)
+// Derive scrypt digest for the configured passcode (falls back to '1234' if ADMIN_PASSCODE is unset)
 const PASSCODE_SALT = crypto.randomBytes(16);
 const CONFIGURED_PASSCODE =
   process.env.ADMIN_PASSCODE && process.env.ADMIN_PASSCODE.trim().length > 0
     ? process.env.ADMIN_PASSCODE.trim()
-    : '0000';
+    : '1234';
 const EXPECTED_PASSCODE_HASH = crypto.scryptSync(CONFIGURED_PASSCODE, PASSCODE_SALT, 64);
 
 interface TokenPayload {
@@ -114,7 +114,10 @@ async function startServer(): Promise<void> {
       return;
     }
 
-    const rawCode = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+    const rawInput = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+    const rawCode = rawInput
+      .replace(/[٠-٩]/g, (d: string) => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[۰-۹]/g, (d: string) => String(d.charCodeAt(0) - 0x06f0));
     if (!rawCode || rawCode.length > 32) {
       res.status(400).json({ error: 'invalid_code' });
       return;
