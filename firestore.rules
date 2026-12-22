@@ -1,0 +1,361 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection check sentinel (read-only single doc)
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // 1. Hardened Global Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'jimiweb73@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+    function isTrilingualMap(m, maxLen) {
+      return m is map
+        && m.keys().hasAll(['ar', 'fr', 'en'])
+        && m.keys().hasOnly(['ar', 'fr', 'en'])
+        && m.ar is string && m.ar.size() <= maxLen
+        && m.fr is string && m.fr.size() <= maxLen
+        && m.en is string && m.en.size() <= maxLen;
+    }
+
+    // 2. Entity Validation Helpers
+    function isValidSettings(data) {
+      return data.keys().hasAll([
+          'restaurantName', 'tagline', 'welcomeMessage', 'address', 'city', 'country',
+          'phoneNumber', 'whatsappNumber', 'openingHours', 'deliveryFee', 'freeDeliveryThreshold',
+          'deliveryEnabled', 'dineInEnabled', 'takeawayEnabled', 'currency', 'defaultLanguage',
+          'logoUrl', 'coverImageUrl', 'instagramUrl', 'facebookUrl', 'tiktokUrl',
+          'demoModeActive', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'restaurantName', 'tagline', 'welcomeMessage', 'address', 'city', 'country',
+          'phoneNumber', 'whatsappNumber', 'openingHours', 'deliveryFee', 'freeDeliveryThreshold',
+          'deliveryEnabled', 'dineInEnabled', 'takeawayEnabled', 'currency', 'defaultLanguage',
+          'logoUrl', 'coverImageUrl', 'instagramUrl', 'facebookUrl', 'tiktokUrl',
+          'demoModeActive', 'seededAt', 'updatedAt'
+        ])
+        && data.restaurantName is string && data.restaurantName.size() >= 2 && data.restaurantName.size() <= 100
+        && isTrilingualMap(data.tagline, 200)
+        && isTrilingualMap(data.welcomeMessage, 400)
+        && data.address is string && data.address.size() <= 200
+        && data.city is string && data.city.size() <= 100
+        && data.country is string && data.country.size() <= 100
+        && data.phoneNumber is string && data.phoneNumber.size() <= 40
+        && data.whatsappNumber is string && data.whatsappNumber.size() <= 40
+        && isTrilingualMap(data.openingHours, 200)
+        && data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 10000
+        && data.freeDeliveryThreshold is number && data.freeDeliveryThreshold >= 0 && data.freeDeliveryThreshold <= 100000
+        && data.deliveryEnabled is bool
+        && data.dineInEnabled is bool
+        && data.takeawayEnabled is bool
+        && data.currency is string && data.currency.size() <= 10
+        && data.defaultLanguage in ['ar', 'fr', 'en']
+        && data.logoUrl is string && data.logoUrl.size() <= 350000
+        && data.coverImageUrl is string && data.coverImageUrl.size() <= 350000
+        && data.instagramUrl is string && data.instagramUrl.size() <= 300
+        && data.facebookUrl is string && data.facebookUrl.size() <= 300
+        && data.tiktokUrl is string && data.tiktokUrl.size() <= 300
+        && data.demoModeActive is bool
+        && data.updatedAt == request.time;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll([
+          'slug', 'name', 'description', 'imageUrl', 'displayOrder',
+          'isActive', 'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'name', 'description', 'imageUrl', 'displayOrder',
+          'isActive', 'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 64
+        && isTrilingualMap(data.name, 100)
+        && isTrilingualMap(data.description, 300)
+        && data.imageUrl is string && data.imageUrl.size() <= 350000
+        && data.displayOrder is int && data.displayOrder >= 0 && data.displayOrder <= 500
+        && data.isActive is bool
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'categoryId', 'slug', 'name', 'description', 'imageUrl', 'galleryUrls',
+          'price', 'discountPrice', 'prepTimeMinutes', 'isAvailable', 'isFeatured',
+          'isDemo', 'spicyLevel', 'variants', 'extras', 'displayOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'categoryId', 'slug', 'name', 'description', 'imageUrl', 'galleryUrls',
+          'price', 'discountPrice', 'prepTimeMinutes', 'isAvailable', 'isFeatured',
+          'isDemo', 'spicyLevel', 'variants', 'extras', 'displayOrder', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.categoryId)
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 100
+        && isTrilingualMap(data.name, 120)
+        && isTrilingualMap(data.description, 600)
+        && data.imageUrl is string && data.imageUrl.size() <= 350000
+        && data.galleryUrls is list && data.galleryUrls.size() <= 6
+        && data.price is number && data.price >= 0 && data.price <= 1000000
+        && (data.discountPrice == null || (data.discountPrice is number && data.discountPrice >= 0 && data.discountPrice <= 1000000))
+        && data.prepTimeMinutes is int && data.prepTimeMinutes >= 1 && data.prepTimeMinutes <= 240
+        && data.isAvailable is bool
+        && data.isFeatured is bool
+        && data.isDemo is bool
+        && data.spicyLevel is int && data.spicyLevel >= 0 && data.spicyLevel <= 3
+        && data.variants is list && data.variants.size() <= 12
+        && data.extras is list && data.extras.size() <= 20
+        && data.displayOrder is int && data.displayOrder >= 0 && data.displayOrder <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPromotion(data) {
+      return data.keys().hasAll([
+          'title', 'subtitle', 'badgeText', 'discountPercent', 'isActive',
+          'productId', 'startsAt', 'endsAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'subtitle', 'badgeText', 'discountPercent', 'isActive',
+          'productId', 'startsAt', 'endsAt', 'createdAt', 'updatedAt'
+        ])
+        && isTrilingualMap(data.title, 140)
+        && isTrilingualMap(data.subtitle, 300)
+        && isTrilingualMap(data.badgeText, 40)
+        && data.discountPercent is number && data.discountPercent >= 0 && data.discountPercent <= 90
+        && data.isActive is bool
+        && (data.productId == null || isValidId(data.productId))
+        && (data.startsAt == null || data.startsAt is timestamp)
+        && (data.endsAt == null || data.endsAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidTable(data) {
+      return data.keys().hasAll([
+          'code', 'label', 'zone', 'seats', 'qrType', 'targetPath', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'code', 'label', 'zone', 'seats', 'qrType', 'targetPath', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.code is string && data.code.size() >= 2 && data.code.size() <= 32
+        && isTrilingualMap(data.label, 80)
+        && data.zone is string && data.zone.size() <= 64
+        && data.seats is int && data.seats >= 1 && data.seats <= 30
+        && data.qrType in ['restaurant', 'table', 'takeaway']
+        && data.targetPath is string && data.targetPath.size() >= 1 && data.targetPath.size() <= 200
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidOrderShape(data) {
+      return data.keys().hasAll([
+          'orderNumber', 'orderType', 'tableCode', 'customerName', 'customerPhone',
+          'deliveryAddress', 'notes', 'language', 'items', 'subtotal', 'deliveryFee',
+          'total', 'status', 'channel', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderNumber', 'orderType', 'tableCode', 'customerName', 'customerPhone',
+          'deliveryAddress', 'notes', 'language', 'items', 'subtotal', 'deliveryFee',
+          'total', 'status', 'channel', 'createdAt', 'updatedAt'
+        ])
+        && data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 32
+        && data.orderType in ['dine_in', 'takeaway', 'delivery']
+        && data.tableCode is string && data.tableCode.size() <= 32
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100
+        && data.customerPhone is string && data.customerPhone.size() >= 6 && data.customerPhone.size() <= 32
+        && data.deliveryAddress is string && data.deliveryAddress.size() <= 250
+        && (data.orderType != 'delivery' || data.deliveryAddress.size() >= 4)
+        && (data.orderType != 'dine_in' || data.tableCode.size() >= 1)
+        && data.notes is string && data.notes.size() <= 400
+        && data.language in ['ar', 'fr', 'en']
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 30
+        && data.items[0] is map
+        && data.items[0].keys().hasAll(['productId', 'productName', 'quantity', 'unitPrice', 'lineTotal'])
+        && isValidId(data.items[0].productId)
+        && data.items[0].quantity is int && data.items[0].quantity >= 1 && data.items[0].quantity <= 50
+        && data.items[0].unitPrice is number && data.items[0].unitPrice > 0
+        && data.items[0].lineTotal is number && data.items[0].lineTotal >= data.items[0].unitPrice * data.items[0].quantity
+        && data.subtotal is number && data.subtotal >= data.items[0].lineTotal && data.subtotal <= 500000
+        && data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 10000
+        && data.total is number && data.total == data.subtotal + data.deliveryFee
+        && data.status in ['pending', 'accepted', 'preparing', 'ready', 'completed', 'rejected', 'cancelled']
+        && data.channel in ['web', 'whatsapp']
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isOrderPriceVerified(data) {
+      let prod = get(/databases/$(database)/documents/products/$(data.items[0].productId)).data;
+      let settings = get(/databases/$(database)/documents/restaurant_settings/default).data;
+      let basePrice = (prod.discountPrice != null && prod.discountPrice > 0) ? prod.discountPrice : prod.price;
+      let expectedDeliveryFee = (data.orderType == 'delivery' && settings.deliveryEnabled)
+        ? ((settings.freeDeliveryThreshold > 0 && data.subtotal >= settings.freeDeliveryThreshold) ? 0 : settings.deliveryFee)
+        : 0;
+      return exists(/databases/$(database)/documents/restaurant_settings/default)
+        && exists(/databases/$(database)/documents/products/$(data.items[0].productId))
+        && prod.isAvailable == true
+        && data.items[0].unitPrice >= basePrice
+        && data.deliveryFee == expectedDeliveryFee;
+    }
+
+    function isValidOrderStatus(data) {
+      return data.keys().hasAll([
+          'orderNumber', 'orderType', 'tableCode', 'itemCount', 'subtotal',
+          'deliveryFee', 'total', 'prepTimeMinutes', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderNumber', 'orderType', 'tableCode', 'itemCount', 'subtotal',
+          'deliveryFee', 'total', 'prepTimeMinutes', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 32
+        && data.orderType in ['dine_in', 'takeaway', 'delivery']
+        && data.tableCode is string && data.tableCode.size() <= 32
+        && data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 100
+        && data.subtotal is number && data.subtotal > 0 && data.subtotal <= 500000
+        && data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 10000
+        && data.total is number && data.total == data.subtotal + data.deliveryFee
+        && data.prepTimeMinutes is int && data.prepTimeMinutes >= 1 && data.prepTimeMinutes <= 240
+        && data.status in ['pending', 'accepted', 'preparing', 'ready', 'completed', 'rejected', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAdmin(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt'])
+        && data.uid == uid
+        && data.email is string && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() <= 100
+        && data.role in ['owner', 'manager']
+        && data.createdAt is timestamp;
+    }
+
+    // 3. Collection Rules
+
+    match /restaurant_settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(settingId) && isValidSettings(incoming());
+      allow update: if isAdmin() && isValidId(settingId) && isValidSettings(incoming());
+      allow delete: if false;
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(categoryId) && isValidCategory(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(categoryId) && isValidCategory(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming())
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/categories/$(incoming().categoryId));
+      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming())
+        && incoming().createdAt == existing().createdAt
+        && exists(/databases/$(database)/documents/categories/$(incoming().categoryId));
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /promotions/{promotionId} {
+      allow get: if isValidId(promotionId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(promotionId) && isValidPromotion(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(promotionId) && isValidPromotion(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(promotionId);
+    }
+
+    match /tables/{tableId} {
+      allow get: if isValidId(tableId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(tableId) && isValidTable(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(tableId) && isValidTable(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(tableId);
+    }
+
+    match /orders/{orderId} {
+      allow get: if isAdmin() && isValidId(orderId);
+      allow list: if isAdmin();
+      allow create: if isValidId(orderId)
+        && isValidOrderShape(incoming())
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && isOrderPriceVerified(incoming())
+        && existsAfter(/databases/$(database)/documents/order_status/$(orderId));
+      allow update: if isAdmin()
+        && isValidId(orderId)
+        && isValidOrderShape(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /order_status/{orderId} {
+      allow get: if isValidId(orderId);
+      allow list: if isAdmin();
+      allow create: if isValidId(orderId)
+        && isValidOrderStatus(incoming())
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/orders/$(orderId));
+      allow update: if isAdmin()
+        && isValidId(orderId)
+        && isValidOrderStatus(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /admins/{uid} {
+      allow get: if isAdmin() && isValidId(uid);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(uid) && isValidAdmin(incoming(), uid) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(uid) && isValidAdmin(incoming(), uid) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    match /activity_logs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId)
+        && incoming().keys().hasAll(['actorUid', 'actorEmail', 'action', 'entityType', 'summary', 'createdAt'])
+        && incoming().keys().hasOnly(['actorUid', 'actorEmail', 'action', 'entityType', 'summary', 'createdAt'])
+        && incoming().actorUid == request.auth.uid
+        && incoming().actorEmail is string && incoming().actorEmail.size() <= 160
+        && incoming().action is string && incoming().action.size() <= 64
+        && incoming().entityType is string && incoming().entityType.size() <= 64
+        && incoming().summary is string && incoming().summary.size() <= 300
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}
