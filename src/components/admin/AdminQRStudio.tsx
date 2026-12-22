@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import QRCode from 'qrcode';
 import { jsPDF } from 'jspdf';
@@ -16,6 +16,75 @@ interface AdminQRStudioProps {
   isSeeded: boolean;
 }
 
+/**
+ * Responsive QR canvas preview sized cleanly via ResizeObserver so canvases
+ * never clip on 320px narrow devices, foldables, or desktop/ultrawide grids.
+ */
+const ResponsiveQRCanvas: React.FC<{ value: string; code: string; generatingLabel: string }> = ({
+  value,
+  code,
+  generatingLabel,
+}) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [boxSize, setBoxSize] = useState(192);
+  const [rendered, setRendered] = useState(false);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const w = Math.floor(entry.contentRect.width);
+        if (w > 0) setBoxSize(Math.min(220, Math.max(120, w)));
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    let cancelled = false;
+    QRCode.toCanvas(
+      canvas,
+      value,
+      {
+        width: Math.max(120, boxSize - 20),
+        margin: 1,
+        errorCorrectionLevel: 'H',
+        color: { dark: '#101010', light: '#FFFFFF' },
+      },
+      (err) => {
+        if (!cancelled && !err) setRendered(true);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [value, boxSize]);
+
+  return (
+    <div
+      ref={containerRef}
+      className="relative w-full max-w-[192px] aspect-square rounded-2xl bg-white p-2.5 flex items-center justify-center mx-auto"
+    >
+      <canvas
+        ref={canvasRef}
+        aria-label={`QR ${code}`}
+        className={`max-w-full max-h-full ${rendered ? 'block' : 'hidden'}`}
+      />
+      {!rendered && <div className="text-xs text-black">{generatingLabel}</div>}
+      {rendered && (
+        <div className="absolute w-10 h-10 rounded-lg bg-[#101010] border-2 border-[#D4AF37] flex items-center justify-center pointer-events-none">
+          <span className="font-display text-sm font-bold text-[#E53935]">39</span>
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
   tables,
   settings,
@@ -27,7 +96,6 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
     const saved = localStorage.getItem('mf39_qr_base_url');
     return saved || window.location.origin;
   });
-  const [qrPreviews, setQrPreviews] = useState<Record<string, string>>({});
   const [newCode, setNewCode] = useState('');
   const [newZone, setNewZone] = useState('Main Hall');
   const [newSeats, setNewSeats] = useState(4);
@@ -39,34 +107,6 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
   useEffect(() => {
     localStorage.setItem('mf39_qr_base_url', baseUrl);
   }, [baseUrl]);
-
-  useEffect(() => {
-    let cancelled = false;
-    const renderAll = async () => {
-      const next: Record<string, string> = {};
-      for (const tbl of tables) {
-        const fullUrl = `${normalizedOrigin}${tbl.targetPath}`;
-        try {
-          next[tbl.id] = await QRCode.toDataURL(fullUrl, {
-            width: 512,
-            margin: 2,
-            errorCorrectionLevel: 'H',
-            color: {
-              dark: '#101010',
-              light: '#FFFFFF',
-            },
-          });
-        } catch {
-          // ignore
-        }
-      }
-      if (!cancelled) setQrPreviews(next);
-    };
-    renderAll();
-    return () => {
-      cancelled = true;
-    };
-  }, [tables, normalizedOrigin]);
 
   const handleCreateTable = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -113,7 +153,6 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Branded dark poster card
     ctx.fillStyle = '#101010';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -142,7 +181,6 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
     ctx.fillRect(100, 170, 560, 560);
     ctx.drawImage(qrCanvas, 100, 170);
 
-    // Safe center crest overlay (within ECC H tolerance)
     ctx.fillStyle = '#101010';
     ctx.fillRect(size / 2 - 46, 170 + 280 - 46, 92, 92);
     ctx.strokeStyle = '#D4AF37';
@@ -183,7 +221,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
 
   const exportA4PdfSheet = async () => {
     const docPdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-    const activeTables = tables.filter((t) => t.isActive);
+    const activeTables = tables.filter((tbl) => tbl.isActive);
     const cols = 2;
     const rows = 3;
     const perPage = cols * rows;
@@ -233,26 +271,26 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Controls */}
-      <div className="rounded-2xl bg-[#1C1C1C] border border-white/10 p-5 space-y-4 no-print">
+      <div className="rounded-2xl bg-[#1C1C1C] border border-white/10 p-4 sm:p-5 space-y-4 no-print">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
+          <div className="min-w-0">
             <h3 className="text-lg font-bold text-white">{t.title}</h3>
-            <p className="text-xs text-[#BDBDBD]">{t.subtitle}</p>
+            <p className="text-xs text-[#BDBDBD] prose-measure">{t.subtitle}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={exportA4PdfSheet}
-              className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-xl bg-[#D4AF37] hover:bg-[#c49f2d] text-black text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#D4AF37] hover:bg-[#c49f2d] text-black text-xs font-bold cursor-pointer"
             >
-              <FileText className="w-4 h-4" /> {t.exportPdf}
+              <FileText className="w-4 h-4 shrink-0" /> {t.exportPdf}
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-xl bg-[#101010] border border-white/15 text-white text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#101010] border border-white/15 text-white text-xs font-semibold cursor-pointer"
             >
-              <Printer className="w-4 h-4" /> {t.printSheet}
+              <Printer className="w-4 h-4 shrink-0" /> {t.printSheet}
             </button>
           </div>
         </div>
@@ -268,31 +306,31 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
             value={baseUrl}
             onChange={(e) => setBaseUrl(e.target.value)}
             placeholder="https://mexicanfood39.com"
-            className="flex-1 min-h-[40px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white font-mono-num"
+            className="flex-1 min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white font-mono-num"
           />
           <button
             type="button"
             onClick={() => setBaseUrl(window.location.origin)}
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-xl bg-[#101010] border border-white/10 text-xs text-[#BDBDBD] hover:text-white cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 rounded-xl bg-[#101010] border border-white/10 text-xs text-[#BDBDBD] hover:text-white cursor-pointer"
           >
-            <RefreshCw className="w-3.5 h-3.5" /> {t.resetOrigin}
+            <RefreshCw className="w-3.5 h-3.5 shrink-0" /> {t.resetOrigin}
           </button>
         </div>
 
         {/* Add Table Form */}
-        <form onSubmit={handleCreateTable} className="grid grid-cols-1 sm:grid-cols-5 gap-3 pt-2 border-t border-white/10">
+        <form onSubmit={handleCreateTable} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-white/10">
           <input
             required
             value={newCode}
             onChange={(e) => setNewCode(e.target.value)}
             placeholder={t.tableCodePlaceholder}
-            className="min-h-[40px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white uppercase"
+            className="min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white uppercase"
           />
           <input
             value={newZone}
             onChange={(e) => setNewZone(e.target.value)}
             placeholder={t.zonePlaceholder}
-            className="min-h-[40px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white"
+            className="min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white"
           />
           <input
             type="number"
@@ -301,12 +339,12 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
             value={newSeats}
             onChange={(e) => setNewSeats(Number(e.target.value))}
             placeholder={t.seatsPlaceholder}
-            className="min-h-[40px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white font-mono-num"
+            className="min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white font-mono-num"
           />
           <select
             value={newType}
             onChange={(e) => setNewType(e.target.value as QRType)}
-            className="min-h-[40px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white"
+            className="min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white"
           >
             <option value="table">{t.types.table}</option>
             <option value="takeaway">{t.types.takeaway}</option>
@@ -315,26 +353,27 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
           <button
             type="submit"
             disabled={creating}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 rounded-xl bg-[#E53935] disabled:opacity-40 text-white text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-[#E53935] disabled:opacity-40 text-white text-xs font-semibold sm:col-span-2 lg:col-span-1 cursor-pointer"
           >
-            <Plus className="w-4 h-4" /> {t.addQrBtn}
+            <Plus className="w-4 h-4 shrink-0" /> {t.addQrBtn}
           </button>
         </form>
       </div>
 
       {/* QR Cards Grid (Print-Ready) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6">
         {tables.map((tbl) => {
           const fullUrl = `${normalizedOrigin}${tbl.targetPath}`;
-          const preview = qrPreviews[tbl.id];
           return (
             <div
               key={tbl.id}
-              className="rounded-2xl bg-[#1C1C1C] border border-white/10 p-5 flex flex-col items-center text-center space-y-4 print:border-black print:bg-white print:text-black"
+              className="rounded-2xl bg-[#1C1C1C] border border-white/10 p-4 sm:p-5 flex flex-col items-center text-center space-y-4 print:border-black print:bg-white print:text-black min-w-0"
             >
-              <div className="w-full flex items-center justify-between text-xs text-[#BDBDBD] no-print">
-                <span className="font-semibold text-[#D4AF37] uppercase">{t.types[tbl.qrType]}</span>
-                <span>{tbl.zone} · {tbl.seats} {t.seatsUnit}</span>
+              <div className="w-full flex items-center justify-between gap-2 text-xs text-[#BDBDBD] no-print">
+                <span className="font-semibold text-[#D4AF37] uppercase truncate">{t.types[tbl.qrType]}</span>
+                <span className="shrink-0">
+                  {tbl.zone} · {tbl.seats} {t.seatsUnit}
+                </span>
               </div>
 
               <div>
@@ -344,19 +383,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
                 <div className="text-xs text-[#BDBDBD] print:text-black">{tText(tbl.label, lang)}</div>
               </div>
 
-              <div className="relative w-48 h-48 rounded-2xl bg-white p-2.5 flex items-center justify-center">
-                {preview ? (
-                  <>
-                    <img src={preview} alt={`QR ${tbl.code}`} className="w-full h-full object-contain" />
-                    {/* Safe Center Brand Crest */}
-                    <div className="absolute w-10 h-10 rounded-lg bg-[#101010] border-2 border-[#D4AF37] flex items-center justify-center">
-                      <span className="font-display text-sm font-bold text-[#E53935]">39</span>
-                    </div>
-                  </>
-                ) : (
-                  <div className="text-xs text-black">{t.generating}</div>
-                )}
-              </div>
+              <ResponsiveQRCanvas value={fullUrl} code={tbl.code} generatingLabel={t.generating} />
 
               <div className="w-full text-[11px] font-mono-num text-[#BDBDBD] truncate px-2">
                 {fullUrl}
@@ -366,24 +393,24 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
                 <button
                   type="button"
                   onClick={() => downloadPng(tbl)}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 rounded-xl bg-[#101010] border border-white/15 text-xs font-semibold text-white hover:border-[#D4AF37] cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-xl bg-[#101010] border border-white/15 text-xs font-semibold text-white hover:border-[#D4AF37] cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5" /> PNG
+                  <Download className="w-3.5 h-3.5 shrink-0" /> PNG
                 </button>
                 <button
                   type="button"
                   onClick={() => downloadSvg(tbl)}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 rounded-xl bg-[#101010] border border-white/15 text-xs font-semibold text-white hover:border-[#D4AF37] cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-xl bg-[#101010] border border-white/15 text-xs font-semibold text-white hover:border-[#D4AF37] cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5" /> SVG
+                  <Download className="w-3.5 h-3.5 shrink-0" /> SVG
                 </button>
                 <button
                   type="button"
                   onClick={() => deleteTable(tbl.id, tbl.code, user)}
-                  className="min-h-[38px] min-w-[38px] rounded-xl bg-[#101010] border border-white/15 flex items-center justify-center text-[#BDBDBD] hover:text-[#E53935] cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] rounded-xl bg-[#101010] border border-white/15 flex items-center justify-center text-[#BDBDBD] hover:text-[#E53935] shrink-0 cursor-pointer"
                   aria-label="Delete table"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-4 h-4" />
                 </button>
               </div>
             </div>

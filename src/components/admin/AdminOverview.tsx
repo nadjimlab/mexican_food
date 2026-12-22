@@ -90,29 +90,31 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       {/* KPI Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
         {kpis.map((kpi) => (
           <div
             key={kpi.label}
-            className="rounded-2xl bg-[#1C1C1C] border border-white/10 p-5"
+            className="rounded-2xl bg-[#1C1C1C] border border-white/10 p-4 sm:p-5 min-w-0"
           >
-            <div className="text-xs font-medium text-[#BDBDBD] mb-2">{kpi.label}</div>
-            <div className={`font-mono-num text-2xl font-bold ${kpi.accent}`}>{kpi.value}</div>
+            <div className="text-xs font-medium text-[#BDBDBD] mb-1.5 truncate">{kpi.label}</div>
+            <div className={`font-mono-num text-xl sm:text-2xl font-bold truncate ${kpi.accent}`}>
+              {kpi.value}
+            </div>
           </div>
         ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Best-Selling Products */}
-        <div className="rounded-2xl bg-[#1C1C1C] border border-white/10 overflow-hidden">
-          <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
-            <h3 className="text-base font-bold text-white">{t.bestSelling}</h3>
+        <div className="rounded-2xl bg-[#1C1C1C] border border-white/10 overflow-hidden min-w-0">
+          <div className="px-4 sm:px-5 py-3.5 border-b border-white/10 flex items-center justify-between gap-3">
+            <h3 className="text-base font-bold text-white truncate">{t.bestSelling}</h3>
             <button
               type="button"
               onClick={onNavigateOrders}
-              className="text-xs font-semibold text-[#D4AF37] hover:underline cursor-pointer"
+              className="min-h-[44px] px-2 text-xs font-semibold text-[#D4AF37] hover:underline shrink-0 cursor-pointer"
             >
               {t.viewOrders}
             </button>
@@ -122,34 +124,54 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
               {t.noOrdersYet}
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-white/10 text-xs text-[#BDBDBD]">
-                    <th className="text-start px-5 py-3 font-medium">{t.productCol}</th>
-                    <th className="text-end px-4 py-3 font-medium">{t.qtyCol}</th>
-                    <th className="text-end px-5 py-3 font-medium">{t.revenueCol}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {stats.bestSellers.map((row) => (
-                    <tr key={row.name} className="border-b border-white/5 hover:bg-white/[0.02]">
-                      <td className="px-5 py-3 font-medium text-white">{row.name}</td>
-                      <td className="px-4 py-3 text-end font-mono-num text-[#BDBDBD]">{row.qty}</td>
-                      <td className="px-5 py-3 text-end font-mono-num font-semibold text-[#D4AF37]">
-                        {formatDZD(row.revenue, lang)}
-                      </td>
+            <>
+              {/* Mobile Stacked Cards */}
+              <div className="sm:hidden divide-y divide-white/8">
+                {stats.bestSellers.map((row) => (
+                  <div key={row.name} className="p-4 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="font-medium text-sm text-white truncate">{row.name}</div>
+                      <div className="text-xs text-[#BDBDBD] font-mono-num mt-0.5">
+                        {t.qtyCol}: {row.qty}
+                      </div>
+                    </div>
+                    <div className="font-mono-num text-sm font-semibold text-[#D4AF37] shrink-0">
+                      {formatDZD(row.revenue, lang)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Tablet/Desktop Table */}
+              <div className="hidden sm:block overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-white/10 text-xs text-[#BDBDBD]">
+                      <th className="text-start px-5 py-3 font-medium">{t.productCol}</th>
+                      <th className="text-end px-4 py-3 font-medium">{t.qtyCol}</th>
+                      <th className="text-end px-5 py-3 font-medium">{t.revenueCol}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {stats.bestSellers.map((row) => (
+                      <tr key={row.name} className="border-b border-white/5 hover:bg-white/[0.02]">
+                        <td className="px-5 py-3 font-medium text-white">{row.name}</td>
+                        <td className="px-4 py-3 text-end font-mono-num text-[#BDBDBD]">{row.qty}</td>
+                        <td className="px-5 py-3 text-end font-mono-num font-semibold text-[#D4AF37]">
+                          {formatDZD(row.revenue, lang)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
 
         {/* Recent Activity Log */}
-        <div className="rounded-2xl bg-[#1C1C1C] border border-white/10 overflow-hidden">
-          <div className="px-5 py-4 border-b border-white/10">
+        <div className="rounded-2xl bg-[#1C1C1C] border border-white/10 overflow-hidden min-w-0">
+          <div className="px-4 sm:px-5 py-4 border-b border-white/10">
             <h3 className="text-base font-bold text-white">{t.recentActivity}</h3>
           </div>
           {logs.length === 0 ? (
@@ -161,10 +183,10 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
               {logs.slice(0, 12).map((log) => {
                 const dt = getDateFromTimestamp(log.createdAt);
                 return (
-                  <div key={log.id} className="px-5 py-3 flex items-start justify-between gap-4">
+                  <div key={log.id} className="px-4 sm:px-5 py-3 flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="text-sm font-medium text-white truncate">{log.summary}</div>
-                      <div className="text-xs text-[#BDBDBD] mt-0.5">
+                      <div className="text-xs text-[#BDBDBD] mt-0.5 truncate">
                         {log.action} · {log.actorEmail}
                       </div>
                     </div>

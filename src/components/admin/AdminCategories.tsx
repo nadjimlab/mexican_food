@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { ArrowDown, ArrowUp, Edit2, Plus, Trash2, Upload, X } from 'lucide-react';
 import { GENERATED_IMAGES } from '../../data/demoSeed';
@@ -37,6 +37,15 @@ export const AdminCategories: React.FC<AdminCategoriesProps> = ({
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!editing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setEditing(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [editing]);
 
   const sorted = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
 
@@ -119,17 +128,17 @@ export const AdminCategories: React.FC<AdminCategoriesProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
           <h3 className="text-lg font-bold text-white">{t.title}</h3>
-          <p className="text-xs text-[#BDBDBD]">{t.subtitle}</p>
+          <p className="text-xs text-[#BDBDBD] prose-measure">{t.subtitle}</p>
         </div>
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-xl bg-[#E53935] hover:bg-[#d32f2f] text-white text-xs font-semibold cursor-pointer"
+          className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#E53935] hover:bg-[#d32f2f] text-white text-xs font-semibold shrink-0 cursor-pointer"
         >
-          <Plus className="w-4 h-4" /> {t.addBtn}
+          <Plus className="w-4 h-4 shrink-0" /> {t.addBtn}
         </button>
       </div>
 
@@ -141,16 +150,16 @@ export const AdminCategories: React.FC<AdminCategoriesProps> = ({
 
       <div className="rounded-2xl bg-[#1C1C1C] border border-white/10 divide-y divide-white/10">
         {sorted.map((cat, idx) => (
-          <div key={cat.id} className="p-4 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5 min-w-0">
+          <div key={cat.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
               <span className="font-mono-num text-xs text-[#BDBDBD] w-6 shrink-0">{cat.displayOrder}</span>
               <div className="w-11 h-11 rounded-xl overflow-hidden bg-[#101010] border border-white/10 shrink-0">
                 <ProductVisual src={cat.imageUrl} alt={tText(cat.name, lang)} categoryId={cat.id} />
               </div>
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <span className="font-bold text-white text-sm">{tText(cat.name, lang)}</span>
-                  <span className="text-xs text-[#BDBDBD]">
+                  <span className="text-xs text-[#BDBDBD] truncate max-w-full">
                     / {cat.name.fr} / {cat.name.en} / {cat.name.ar}
                   </span>
                   {cat.isDemo && <span className="text-xs text-[#D4AF37]">{t.demoTag}</span>}
@@ -161,12 +170,12 @@ export const AdminCategories: React.FC<AdminCategoriesProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
                 disabled={idx === 0}
                 onClick={() => moveOrder(idx, -1)}
-                className="p-2 rounded-lg bg-[#101010] border border-white/10 text-[#BDBDBD] hover:text-white disabled:opacity-30 cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#101010] border border-white/10 flex items-center justify-center text-[#BDBDBD] hover:text-white disabled:opacity-30 cursor-pointer"
                 aria-label="Move up"
               >
                 <ArrowUp className="w-4 h-4" />
@@ -175,7 +184,7 @@ export const AdminCategories: React.FC<AdminCategoriesProps> = ({
                 type="button"
                 disabled={idx === sorted.length - 1}
                 onClick={() => moveOrder(idx, 1)}
-                className="p-2 rounded-lg bg-[#101010] border border-white/10 text-[#BDBDBD] hover:text-white disabled:opacity-30 cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#101010] border border-white/10 flex items-center justify-center text-[#BDBDBD] hover:text-white disabled:opacity-30 cursor-pointer"
                 aria-label="Move down"
               >
                 <ArrowDown className="w-4 h-4" />
@@ -183,7 +192,7 @@ export const AdminCategories: React.FC<AdminCategoriesProps> = ({
               <button
                 type="button"
                 onClick={() => toggleActive(cat)}
-                className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold cursor-pointer ${
+                className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold cursor-pointer ${
                   cat.isActive
                     ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
                     : 'bg-white/5 text-[#BDBDBD] border border-white/10'
@@ -194,7 +203,7 @@ export const AdminCategories: React.FC<AdminCategoriesProps> = ({
               <button
                 type="button"
                 onClick={() => openEdit(cat)}
-                className="p-2 rounded-lg bg-[#101010] border border-white/10 text-[#BDBDBD] hover:text-white cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#101010] border border-white/10 flex items-center justify-center text-[#BDBDBD] hover:text-white cursor-pointer"
                 aria-label="Edit"
               >
                 <Edit2 className="w-4 h-4" />
@@ -202,7 +211,7 @@ export const AdminCategories: React.FC<AdminCategoriesProps> = ({
               <button
                 type="button"
                 onClick={() => handleDelete(cat)}
-                className="p-2 rounded-lg bg-[#101010] border border-white/10 text-[#BDBDBD] hover:text-[#E53935] cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#101010] border border-white/10 flex items-center justify-center text-[#BDBDBD] hover:text-[#E53935] cursor-pointer"
                 aria-label="Delete"
               >
                 <Trash2 className="w-4 h-4" />
@@ -214,15 +223,28 @@ export const AdminCategories: React.FC<AdminCategoriesProps> = ({
 
       {/* Modal */}
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onClick={() => setEditing(null)}>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="category-modal-title"
+          onClick={() => setEditing(null)}
+        >
           <form
             onSubmit={handleSave}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-2xl bg-[#1C1C1C] border border-white/10 p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-lg rounded-2xl bg-[#1C1C1C] border border-white/10 p-5 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto"
           >
-            <div className="flex items-center justify-between">
-              <h4 className="text-lg font-bold text-white">{isNew ? t.modalCreate : t.modalEdit}</h4>
-              <button type="button" onClick={() => setEditing(null)} className="p-2 text-[#BDBDBD] hover:text-white">
+            <div className="flex items-center justify-between gap-2">
+              <h4 id="category-modal-title" className="text-lg font-bold text-white">
+                {isNew ? t.modalCreate : t.modalEdit}
+              </h4>
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                aria-label="Close"
+                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#BDBDBD] hover:text-white cursor-pointer"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -236,7 +258,7 @@ export const AdminCategories: React.FC<AdminCategoriesProps> = ({
                   required
                   value={editing.name.fr}
                   onChange={(e) => setEditing({ ...editing, name: { ...editing.name, fr: e.target.value } })}
-                  className="w-full min-h-[40px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
+                  className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
                 />
               </div>
               <div>
@@ -245,7 +267,7 @@ export const AdminCategories: React.FC<AdminCategoriesProps> = ({
                   required
                   value={editing.name.en}
                   onChange={(e) => setEditing({ ...editing, name: { ...editing.name, en: e.target.value } })}
-                  className="w-full min-h-[40px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
+                  className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
                 />
               </div>
               <div>
@@ -255,19 +277,19 @@ export const AdminCategories: React.FC<AdminCategoriesProps> = ({
                   dir="rtl"
                   value={editing.name.ar}
                   onChange={(e) => setEditing({ ...editing, name: { ...editing.name, ar: e.target.value } })}
-                  className="w-full min-h-[40px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
+                  className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs text-[#BDBDBD] mb-1">{t.slug}</label>
                 <input
                   value={editing.slug}
                   onChange={(e) => setEditing({ ...editing, slug: e.target.value })}
                   placeholder="burgers"
-                  className="w-full min-h-[40px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
+                  className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
                 />
               </div>
               <div>
@@ -278,7 +300,7 @@ export const AdminCategories: React.FC<AdminCategoriesProps> = ({
                   max={500}
                   value={editing.displayOrder}
                   onChange={(e) => setEditing({ ...editing, displayOrder: Number(e.target.value) })}
-                  className="w-full min-h-[40px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white font-mono-num"
+                  className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white font-mono-num"
                 />
               </div>
             </div>
@@ -286,20 +308,20 @@ export const AdminCategories: React.FC<AdminCategoriesProps> = ({
             {/* Category Photo Upload & Preview */}
             <div className="space-y-2">
               <label className="block text-xs text-[#BDBDBD]">{t.photoLabel}</label>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-3">
                 <div className="w-16 h-16 rounded-xl overflow-hidden bg-[#101010] border border-white/10 shrink-0">
                   <ProductVisual src={editing.imageUrl} alt={tText(editing.name, lang) || 'Category'} categoryId={editing.id} />
                 </div>
-                <div className="flex-1 flex flex-wrap items-center gap-2">
+                <div className="flex-1 min-w-0 flex flex-wrap items-center gap-2">
                   <input
                     dir="ltr"
                     value={editing.imageUrl}
                     onChange={(e) => setEditing({ ...editing, imageUrl: e.target.value })}
                     placeholder="https://... or /src/assets/images/..."
-                    className="flex-1 min-w-[140px] min-h-[40px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white"
+                    className="flex-1 min-w-[140px] min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white"
                   />
-                  <label className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-xl bg-[#D4AF37] text-black text-xs font-bold cursor-pointer hover:bg-[#c49f2d]">
-                    <Upload className="w-4 h-4" />
+                  <label className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl bg-[#D4AF37] text-black text-xs font-bold cursor-pointer hover:bg-[#c49f2d]">
+                    <Upload className="w-4 h-4 shrink-0" />
                     <span>{uploading ? t.uploading : t.upload}</span>
                     <input
                       type="file"
@@ -320,7 +342,7 @@ export const AdminCategories: React.FC<AdminCategoriesProps> = ({
                     key={key}
                     type="button"
                     onClick={() => setEditing({ ...editing, imageUrl: url })}
-                    className={`px-2.5 py-1 rounded-lg text-xs border cursor-pointer ${
+                    className={`min-h-[36px] px-3 py-1 rounded-lg text-xs border cursor-pointer ${
                       editing.imageUrl === url
                         ? 'border-[#D4AF37] text-[#D4AF37]'
                         : 'border-white/10 text-[#BDBDBD]'
@@ -338,36 +360,37 @@ export const AdminCategories: React.FC<AdminCategoriesProps> = ({
                 value={editing.description.fr}
                 onChange={(e) => setEditing({ ...editing, description: { ...editing.description, fr: e.target.value } })}
                 placeholder="Description FR"
-                className="w-full min-h-[40px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
+                className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
               />
               <input
                 value={editing.description.en}
                 onChange={(e) => setEditing({ ...editing, description: { ...editing.description, en: e.target.value } })}
                 placeholder="Description EN"
-                className="w-full min-h-[40px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
+                className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
               />
               <input
                 dir="rtl"
                 value={editing.description.ar}
                 onChange={(e) => setEditing({ ...editing, description: { ...editing.description, ar: e.target.value } })}
                 placeholder="الوصف بالعربية"
-                className="w-full min-h-[40px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
+                className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
               />
             </div>
 
-            <div className="flex items-center justify-between pt-2">
-              <label className="inline-flex items-center gap-2 text-xs text-[#BDBDBD] cursor-pointer">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <label className="inline-flex items-center gap-2 min-h-[44px] text-xs text-[#BDBDBD] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={editing.isDemo}
                   onChange={(e) => setEditing({ ...editing, isDemo: e.target.checked })}
+                  className="w-4 h-4"
                 />
                 <span>{t.markDemo}</span>
               </label>
               <button
                 type="submit"
                 disabled={saving || uploading}
-                className="min-h-[42px] px-5 py-2 rounded-xl bg-[#E53935] text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+                className="min-h-[44px] px-5 py-2 rounded-xl bg-[#E53935] text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
               >
                 {saving ? t.saving : t.save}
               </button>

@@ -14,7 +14,7 @@ export const FeaturedAndOffers: React.FC<FeaturedAndOffersProps> = ({ onSelectPr
   const dict = UI_STRINGS[lang];
 
   const activePromos = promotions.filter((p) => p.isActive);
-  const featuredProducts = products.filter((p) => p.isFeatured && p.isAvailable).slice(0, 6);
+  const featuredProducts = products.filter((p) => p.isFeatured && p.isAvailable).slice(0, 8);
 
   const getCategoryName = (catId: string) => {
     const cat = categories.find((c) => c.id === catId);
@@ -24,17 +24,17 @@ export const FeaturedAndOffers: React.FC<FeaturedAndOffersProps> = ({ onSelectPr
   if (activePromos.length === 0 && featuredProducts.length === 0) return null;
 
   return (
-    <section id="offers" className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-6 space-y-10">
+    <section id="offers" className="container-fluid pt-8 sm:pt-10 pb-6 space-y-10">
       {/* Special Offers */}
       {activePromos.length > 0 && (
         <div>
           <div className="flex items-center gap-2.5 mb-4">
-            <Tag className="w-5 h-5 text-[#D4AF37]" />
-            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            <Tag className="w-5 h-5 text-[#D4AF37] shrink-0" />
+            <h2 className="font-display text-fluid-h2 font-bold tracking-tight text-white">
               {dict.specialOffers}
             </h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {activePromos.map((promo) => {
               const linkedProduct = promo.productId
                 ? products.find((p) => p.id === promo.productId)
@@ -51,7 +51,7 @@ export const FeaturedAndOffers: React.FC<FeaturedAndOffersProps> = ({ onSelectPr
                       onSelectProduct(linkedProduct);
                     }
                   }}
-                  className={`rounded-2xl bg-[#1C1C1C] border border-[#D4AF37]/30 p-5 flex items-center justify-between gap-4 transition-transform duration-150 ${
+                  className={`rounded-2xl bg-[#1C1C1C] border border-[#D4AF37]/30 p-4 sm:p-5 flex items-center justify-between gap-4 transition-transform duration-150 ${
                     linkedProduct ? 'cursor-pointer hover:-translate-y-0.5 hover:border-[#D4AF37]/60' : ''
                   }`}
                 >
@@ -59,10 +59,10 @@ export const FeaturedAndOffers: React.FC<FeaturedAndOffersProps> = ({ onSelectPr
                     <div className="text-xs font-semibold text-[#D4AF37] mb-1">
                       {tText(promo.badgeText, lang)}
                     </div>
-                    <h3 className="text-lg font-bold text-white truncate">
+                    <h3 className="text-fluid-h3 font-bold text-white truncate">
                       {tText(promo.title, lang)}
                     </h3>
-                    <p className="text-sm text-[#BDBDBD] mt-1 line-clamp-2">
+                    <p className="text-sm text-[#BDBDBD] mt-1 line-clamp-2 prose-measure">
                       {tText(promo.subtitle, lang)}
                     </p>
                   </div>
@@ -84,12 +84,12 @@ export const FeaturedAndOffers: React.FC<FeaturedAndOffersProps> = ({ onSelectPr
       {featuredProducts.length > 0 && (
         <div>
           <div className="flex items-center gap-2.5 mb-5">
-            <Flame className="w-5 h-5 text-[#E53935]" />
-            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            <Flame className="w-5 h-5 text-[#E53935] shrink-0" />
+            <h2 className="font-display text-fluid-h2 font-bold tracking-tight text-white">
               {dict.featuredDishes}
             </h2>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6">
             {featuredProducts.map((product) => (
               <ProductCard
                 key={product.id}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { Edit2, Plus, Trash2, X } from 'lucide-react';
 import { ADMIN_STRINGS } from '../../i18n/adminTranslations';
@@ -25,6 +25,15 @@ export const AdminPromotions: React.FC<AdminPromotionsProps> = ({
   const [isNew, setIsNew] = useState(false);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!editing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setEditing(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [editing]);
 
   const openCreate = () => {
     setIsNew(true);
@@ -65,17 +74,17 @@ export const AdminPromotions: React.FC<AdminPromotionsProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
           <h3 className="text-lg font-bold text-white">{t.title}</h3>
-          <p className="text-xs text-[#BDBDBD]">{t.subtitle}</p>
+          <p className="text-xs text-[#BDBDBD] prose-measure">{t.subtitle}</p>
         </div>
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-xl bg-[#E53935] text-white text-xs font-semibold cursor-pointer"
+          className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#E53935] text-white text-xs font-semibold shrink-0 cursor-pointer"
         >
-          <Plus className="w-4 h-4" /> {t.newOffer}
+          <Plus className="w-4 h-4 shrink-0" /> {t.newOffer}
         </button>
       </div>
 
@@ -85,18 +94,18 @@ export const AdminPromotions: React.FC<AdminPromotionsProps> = ({
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
         {promotions.map((promo) => (
           <div
             key={promo.id}
-            className="rounded-2xl bg-[#1C1C1C] border border-white/10 p-5 flex items-start justify-between gap-4"
+            className="rounded-2xl bg-[#1C1C1C] border border-white/10 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
           >
-            <div>
+            <div className="min-w-0">
               <span className="text-xs font-semibold text-[#D4AF37]">
                 {tText(promo.badgeText, lang)} · -{promo.discountPercent}%
               </span>
-              <h4 className="text-base font-bold text-white mt-1">{tText(promo.title, lang)}</h4>
-              <p className="text-xs text-[#BDBDBD] mt-1">{tText(promo.subtitle, lang)}</p>
+              <h4 className="text-base font-bold text-white mt-1 truncate">{tText(promo.title, lang)}</h4>
+              <p className="text-xs text-[#BDBDBD] mt-1 prose-measure">{tText(promo.subtitle, lang)}</p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <button
@@ -109,7 +118,7 @@ export const AdminPromotions: React.FC<AdminPromotionsProps> = ({
                     setErr(error instanceof Error ? error.message : 'Failed to update promotion');
                   }
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer ${
                   promo.isActive
                     ? 'bg-emerald-500/15 text-emerald-400'
                     : 'bg-white/5 text-[#BDBDBD]'
@@ -120,7 +129,7 @@ export const AdminPromotions: React.FC<AdminPromotionsProps> = ({
               <button
                 type="button"
                 onClick={() => openEdit(promo)}
-                className="p-2 rounded-lg bg-[#101010] border border-white/10 text-[#BDBDBD] hover:text-white cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#101010] border border-white/10 flex items-center justify-center text-[#BDBDBD] hover:text-white cursor-pointer"
                 aria-label={t.modalEdit}
               >
                 <Edit2 className="w-4 h-4" />
@@ -135,7 +144,7 @@ export const AdminPromotions: React.FC<AdminPromotionsProps> = ({
                     setErr(error instanceof Error ? error.message : 'Failed to delete promotion');
                   }
                 }}
-                className="p-2 rounded-lg bg-[#101010] border border-white/10 text-[#BDBDBD] hover:text-[#E53935] cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#101010] border border-white/10 flex items-center justify-center text-[#BDBDBD] hover:text-[#E53935] cursor-pointer"
                 aria-label="Delete promotion"
               >
                 <Trash2 className="w-4 h-4" />
@@ -146,15 +155,28 @@ export const AdminPromotions: React.FC<AdminPromotionsProps> = ({
       </div>
 
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={() => setEditing(null)}>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="promo-modal-title"
+          onClick={() => setEditing(null)}
+        >
           <form
             onSubmit={handleSave}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-2xl bg-[#1C1C1C] border border-white/10 p-6 space-y-4"
+            className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl bg-[#1C1C1C] border border-white/10 p-5 sm:p-6 space-y-4"
           >
-            <div className="flex items-center justify-between">
-              <h4 className="text-lg font-bold text-white">{isNew ? t.modalTitle : t.modalEdit}</h4>
-              <button type="button" onClick={() => setEditing(null)} className="p-2 text-[#BDBDBD]">
+            <div className="flex items-center justify-between gap-2">
+              <h4 id="promo-modal-title" className="text-lg font-bold text-white">
+                {isNew ? t.modalTitle : t.modalEdit}
+              </h4>
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                aria-label="Close"
+                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#BDBDBD] hover:text-white cursor-pointer"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -165,14 +187,14 @@ export const AdminPromotions: React.FC<AdminPromotionsProps> = ({
                 placeholder={t.titleFr}
                 value={editing.title.fr}
                 onChange={(e) => setEditing({ ...editing, title: { ...editing.title, fr: e.target.value } })}
-                className="w-full min-h-[40px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
+                className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
               />
               <input
                 required
                 placeholder={t.titleEn}
                 value={editing.title.en}
                 onChange={(e) => setEditing({ ...editing, title: { ...editing.title, en: e.target.value } })}
-                className="w-full min-h-[40px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
+                className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
               />
               <input
                 required
@@ -180,7 +202,7 @@ export const AdminPromotions: React.FC<AdminPromotionsProps> = ({
                 placeholder={t.titleAr}
                 value={editing.title.ar}
                 onChange={(e) => setEditing({ ...editing, title: { ...editing.title, ar: e.target.value } })}
-                className="w-full min-h-[40px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
+                className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
               />
             </div>
             <div className="space-y-2">
@@ -189,14 +211,14 @@ export const AdminPromotions: React.FC<AdminPromotionsProps> = ({
                 placeholder={t.subtitleFr}
                 value={editing.subtitle.fr}
                 onChange={(e) => setEditing({ ...editing, subtitle: { ...editing.subtitle, fr: e.target.value } })}
-                className="w-full min-h-[40px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
+                className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
               />
               <input
                 required
                 placeholder={t.subtitleEn}
                 value={editing.subtitle.en}
                 onChange={(e) => setEditing({ ...editing, subtitle: { ...editing.subtitle, en: e.target.value } })}
-                className="w-full min-h-[40px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
+                className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
               />
               <input
                 required
@@ -204,10 +226,10 @@ export const AdminPromotions: React.FC<AdminPromotionsProps> = ({
                 placeholder={t.subtitleAr}
                 value={editing.subtitle.ar}
                 onChange={(e) => setEditing({ ...editing, subtitle: { ...editing.subtitle, ar: e.target.value } })}
-                className="w-full min-h-[40px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
+                className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs text-[#BDBDBD] mb-1">{t.discountPercent}</label>
                 <input
@@ -216,7 +238,7 @@ export const AdminPromotions: React.FC<AdminPromotionsProps> = ({
                   max={90}
                   value={editing.discountPercent}
                   onChange={(e) => setEditing({ ...editing, discountPercent: Number(e.target.value) })}
-                  className="w-full min-h-[40px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white font-mono-num"
+                  className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white font-mono-num"
                 />
               </div>
               <div>
@@ -224,7 +246,7 @@ export const AdminPromotions: React.FC<AdminPromotionsProps> = ({
                 <select
                   value={editing.productId || ''}
                   onChange={(e) => setEditing({ ...editing, productId: e.target.value || null })}
-                  className="w-full min-h-[40px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
+                  className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
                 >
                   <option value="">{t.none}</option>
                   {products.map((p) => (
@@ -239,7 +261,7 @@ export const AdminPromotions: React.FC<AdminPromotionsProps> = ({
               <button
                 type="submit"
                 disabled={saving}
-                className="min-h-[42px] px-5 py-2 rounded-xl bg-[#E53935] text-white text-sm font-semibold cursor-pointer"
+                className="min-h-[44px] px-5 py-2 rounded-xl bg-[#E53935] text-white text-sm font-semibold cursor-pointer"
               >
                 {saving ? t.saving : t.saveOffer}
               </button>

@@ -187,8 +187,9 @@ service cloud.firestore {
         && data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 32
         && data.orderType in ['dine_in', 'takeaway', 'delivery']
         && data.tableCode is string && data.tableCode.size() <= 32
-        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100
-        && data.customerPhone is string && data.customerPhone.size() >= 6 && data.customerPhone.size() <= 32
+        && data.customerName is string && data.customerName.size() <= 100
+        && data.customerPhone is string && data.customerPhone.size() <= 32
+        && (data.orderType == 'dine_in' || (data.customerName.size() >= 2 && data.customerPhone.size() >= 6))
         && data.deliveryAddress is string && data.deliveryAddress.size() <= 250
         && (data.orderType != 'delivery' || data.deliveryAddress.size() >= 4)
         && (data.orderType != 'dine_in' || data.tableCode.size() >= 1)

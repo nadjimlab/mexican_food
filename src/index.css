@@ -6,17 +6,52 @@
     --font-display: 'Barlow Condensed', 'Cairo', sans-serif;
     --font-sans: 'Plus Jakarta Sans', 'Cairo', sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
+
+    /* Fluid spacing & layout tokens */
+    --gutter: clamp(0.875rem, 2.2vw, 2rem);
+    --space-section: clamp(1.75rem, 3.5vw, 3.5rem);
+    --space-card: clamp(1rem, 1.8vw, 1.5rem);
+    --container-max: min(100%, 96rem);
+
+    /* Fluid typographic scale */
+    --text-hero: clamp(2rem, 4.2vw + 0.9rem, 4.25rem);
+    --text-h2: clamp(1.5rem, 2vw + 0.85rem, 2.35rem);
+    --text-h3: clamp(1.0625rem, 1vw + 0.75rem, 1.375rem);
+    --text-body: clamp(0.9375rem, 0.35vw + 0.85rem, 1.0625rem);
   }
 
-  html {
+  html,
+  body {
     font-family: var(--font-sans);
     background-color: #101010;
     color: #ffffff;
     scroll-behavior: smooth;
+    overflow-x: clip;
+    max-width: 100%;
+    -webkit-text-size-adjust: 100%;
   }
 
   [dir="rtl"] body {
     font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif;
+  }
+
+  img,
+  video,
+  iframe,
+  svg,
+  canvas {
+    max-width: 100%;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [role="button"]:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid #D4AF37;
+    outline-offset: 2px;
   }
 
   .font-display {
@@ -30,6 +65,60 @@
   .font-mono-num {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer utilities {
+  .container-fluid {
+    width: 100%;
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  .text-fluid-hero {
+    font-size: var(--text-hero);
+    line-height: 1.04;
+  }
+
+  .text-fluid-h2 {
+    font-size: var(--text-h2);
+    line-height: 1.15;
+  }
+
+  .text-fluid-h3 {
+    font-size: var(--text-h3);
+    line-height: 1.25;
+  }
+
+  .text-fluid-body {
+    font-size: var(--text-body);
+    line-height: 1.65;
+  }
+
+  .prose-measure {
+    max-width: 65ch;
+  }
+
+  .cq-card {
+    container-type: inline-size;
+  }
+
+  .pb-safe {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  .pt-safe {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 }
 

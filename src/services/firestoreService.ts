@@ -992,18 +992,23 @@ export function buildWhatsAppOrderText(params: {
 }): string {
   const methodLabel =
     params.orderType === 'dine_in'
-      ? `Dine-In (Table ${params.tableCode})`
+      ? `Dine-In via Table QR (Table ${params.tableCode})`
       : params.orderType === 'takeaway'
-        ? 'Takeaway'
-        : 'Delivery';
+        ? 'External Order · Takeaway'
+        : 'External Order · Delivery';
 
   const lines: string[] = [
     `*${params.restaurantName}*`,
     `Order: *#${params.orderNumber}*`,
     `Method: ${methodLabel}`,
-    `Customer: ${params.customerName}`,
-    `Phone: ${params.customerPhone}`,
   ];
+
+  if (params.customerName) {
+    lines.push(`Customer: ${params.customerName}`);
+  }
+  if (params.customerPhone) {
+    lines.push(`Phone: ${params.customerPhone}`);
+  }
 
   if (params.orderType === 'delivery' && params.deliveryAddress) {
     lines.push(`Address: ${params.deliveryAddress}`);

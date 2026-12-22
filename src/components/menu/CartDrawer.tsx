@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { CheckCircle2, MessageCircle, Minus, Plus, QrCode, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatDZD, tText, UI_STRINGS } from '../../i18n/translations';
 import {
@@ -42,6 +42,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ open, onClose, onOrderCr
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [waConfirmData, setWaConfirmData] = useState<{
     orderNumber: string;
+    orderType: OrderType;
+    tableCode: string;
+    isQrTable: boolean;
     waUrl: string | null;
     waMessage: string;
   } | null>(null);
@@ -51,6 +54,15 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ open, onClose, onOrderCr
       setTableCode(activeTableCode);
     }
   }, [activeTableCode]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -90,8 +102,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ open, onClose, onOrderCr
 
   const validateForm = (): string | null => {
     if (cart.length === 0) return dict.emptyCartTitle;
-    if (customerName.trim().length < 2) return `${dict.fullName} (min 2 chars)`;
-    if (customerPhone.trim().length < 6) return `${dict.phoneNumber} (min 6 digits)`;
+    if (activeOrderType !== 'dine_in') {
+      if (customerName.trim().length < 2) return `${dict.fullName} (min 2 chars)`;
+      if (customerPhone.trim().length < 6) return `${dict.phoneNumber} (min 6 digits)`;
+    }
     if (activeOrderType === 'dine_in' && tableCode.trim().length < 1) return dict.tableNumber;
     if (activeOrderType === 'delivery' && deliveryAddress.trim().length < 4) return dict.deliveryAddress;
     return null;
@@ -115,14 +129,17 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ open, onClose, onOrderCr
       let finalTotal = total;
       let createdOrderId: string | null = null;
 
+      const effectiveName = activeOrderType === 'dine_in' ? '' : customerName.trim();
+      const effectivePhone = activeOrderType === 'dine_in' ? '' : customerPhone.trim();
+
       if (isDatabaseSeeded) {
         const res = await submitOrderToFirestore(
           {
             cart,
             orderType: activeOrderType,
             tableCode,
-            customerName,
-            customerPhone,
+            customerName: effectiveName,
+            customerPhone: effectivePhone,
             deliveryAddress,
             notes: orderNotes,
             language: lang,
@@ -148,8 +165,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ open, onClose, onOrderCr
         orderNumber,
         orderType: activeOrderType,
         tableCode,
-        customerName: customerName.trim(),
-        customerPhone: customerPhone.trim(),
+        customerName: effectiveName,
+        customerPhone: effectivePhone,
         deliveryAddress: deliveryAddress.trim(),
         notes: orderNotes.trim(),
         items: finalItems,
@@ -162,7 +179,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ open, onClose, onOrderCr
       const waUrl = buildWhatsAppUrl(settings.whatsappNumber, waMessage);
 
       if (channel === 'whatsapp') {
-        setWaConfirmData({ orderNumber, waUrl, waMessage });
+        setWaConfirmData({
+          orderNumber,
+          orderType: activeOrderType,
+          tableCode: tableCode.trim().toUpperCase(),
+          isQrTable: Boolean(activeTableCode),
+          waUrl,
+          waMessage,
+        });
         clearCart();
       } else if (createdOrderId) {
         clearCart();
@@ -183,29 +207,37 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ open, onClose, onOrderCr
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cart-drawer-title"
+      onClick={onClose}
+    >
       <aside
-        className="w-full max-w-md h-full bg-[#141414] border-s border-white/10 flex flex-col"
+        className="w-full max-w-md h-dvh bg-[#141414] border-s border-white/10 flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Drawer Header */}
-        <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between bg-[#101010]">
-          <div className="flex items-center gap-2.5">
-            <ShoppingBag className="w-5 h-5 text-[#E53935]" />
-            <h2 className="font-display text-2xl font-bold text-white">{dict.yourOrder}</h2>
+        <div className="px-4 sm:px-5 py-3.5 pt-safe border-b border-white/10 flex items-center justify-between bg-[#101010] shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <ShoppingBag className="w-5 h-5 text-[#E53935] shrink-0" />
+            <h2 id="cart-drawer-title" className="font-display text-2xl font-bold text-white truncate">
+              {dict.yourOrder}
+            </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#BDBDBD] hover:text-white hover:bg-white/5 cursor-pointer"
+            className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#BDBDBD] hover:text-white hover:bg-white/5 shrink-0 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-6">
           {waConfirmData ? (
             <div className="rounded-2xl bg-[#1C1C1C] border border-[#D4AF37]/40 p-5 space-y-4">
               <div className="flex items-center gap-2.5 text-[#D4AF37]">
@@ -215,7 +247,15 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ open, onClose, onOrderCr
                   <div className="text-xs text-[#BDBDBD]">{dict.orderConfirmed}</div>
                 </div>
               </div>
-              <pre className="text-xs text-[#BDBDBD] whitespace-pre-wrap bg-[#101010] p-3 rounded-xl border border-white/10 font-sans">
+              <div className="rounded-xl bg-[#101010] border border-[#D4AF37]/30 px-3.5 py-2.5 flex items-center gap-2 text-xs font-semibold text-[#D4AF37]">
+                <QrCode className="w-4 h-4 shrink-0" />
+                <span>
+                  {waConfirmData.orderType === 'dine_in'
+                    ? `${waConfirmData.isQrTable ? dict.dineInQrConfirmed : dict.dineInManualConfirmed}: ${waConfirmData.tableCode}`
+                    : `${dict.externalOrderLabel} · ${waConfirmData.orderType === 'takeaway' ? dict.takeaway : dict.delivery}`}
+                </span>
+              </div>
+              <pre className="text-xs text-[#BDBDBD] whitespace-pre-wrap bg-[#101010] p-3 rounded-xl border border-white/10 font-sans overflow-x-auto">
                 {waConfirmData.waMessage}
               </pre>
               {waConfirmData.waUrl ? (
@@ -225,7 +265,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ open, onClose, onOrderCr
                   rel="noopener noreferrer"
                   className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors"
                 >
-                  <MessageCircle className="w-5 h-5" />
+                  <MessageCircle className="w-5 h-5 shrink-0" />
                   <span>{dict.orderViaWhatsApp}</span>
                 </a>
               ) : (
@@ -277,7 +317,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ open, onClose, onOrderCr
                       key={item.cartKey}
                       className="rounded-2xl bg-[#1C1C1C] border border-white/10 p-4 space-y-2.5"
                     >
-                      <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <h4 className="text-sm font-bold text-white">
                             {tText(item.product.name, lang)}
@@ -301,20 +341,20 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ open, onClose, onOrderCr
                         <button
                           type="button"
                           onClick={() => removeFromCart(item.cartKey)}
-                          className="p-2 text-[#BDBDBD] hover:text-[#E53935] cursor-pointer"
+                          className="min-w-[44px] min-h-[44px] -mt-1.5 -me-1.5 rounded-xl flex items-center justify-center text-[#BDBDBD] hover:text-[#E53935] shrink-0 cursor-pointer"
                           aria-label="Remove item"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
 
-                      <div className="flex items-center justify-between pt-2 border-t border-white/8">
-                        <div className="inline-flex items-center rounded-lg bg-[#101010] border border-white/10">
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/8">
+                        <div className="inline-flex items-center rounded-xl bg-[#101010] border border-white/10">
                           <button
                             type="button"
                             onClick={() => updateCartQty(item.cartKey, -1)}
-                            className="min-w-[36px] min-h-[36px] flex items-center justify-center text-white hover:bg-white/10 cursor-pointer"
-                            aria-label="Decrease"
+                            className="min-w-[44px] min-h-[44px] flex items-center justify-center text-white hover:bg-white/10 rounded-s-xl cursor-pointer"
+                            aria-label="Decrease quantity"
                           >
                             <Minus className="w-3.5 h-3.5" />
                           </button>
@@ -324,13 +364,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ open, onClose, onOrderCr
                           <button
                             type="button"
                             onClick={() => updateCartQty(item.cartKey, 1)}
-                            className="min-w-[36px] min-h-[36px] flex items-center justify-center text-white hover:bg-white/10 cursor-pointer"
-                            aria-label="Increase"
+                            className="min-w-[44px] min-h-[44px] flex items-center justify-center text-white hover:bg-white/10 rounded-e-xl cursor-pointer"
+                            aria-label="Increase quantity"
                           >
                             <Plus className="w-3.5 h-3.5" />
                           </button>
                         </div>
-                        <span className="font-mono-num text-sm font-bold text-white">
+                        <span className="font-mono-num text-sm font-bold text-white whitespace-nowrap">
                           {formatDZD(lineTotal, lang)}
                         </span>
                       </div>
@@ -344,7 +384,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ open, onClose, onOrderCr
                 <h3 className="text-xs font-semibold text-[#BDBDBD] uppercase tracking-wider mb-2.5">
                   {dict.orderMethod}
                 </h3>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-2">
                   {orderMethods
                     .filter((m) => m.enabled)
                     .map((m) => {
@@ -353,8 +393,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ open, onClose, onOrderCr
                         <button
                           key={m.key}
                           type="button"
+                          aria-pressed={active}
                           onClick={() => setActiveOrderType(m.key)}
-                          className={`min-h-[42px] px-2 py-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                          className={`min-h-[44px] px-2.5 py-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
                             active
                               ? 'bg-[#E53935] border-[#E53935] text-white'
                               : 'bg-[#1C1C1C] border-white/10 text-[#BDBDBD] hover:text-white'
@@ -367,52 +408,78 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ open, onClose, onOrderCr
                 </div>
               </div>
 
-              {/* Customer Details */}
+              {/* Customer / Table Details */}
               <div className="space-y-3">
                 <h3 className="text-xs font-semibold text-[#BDBDBD] uppercase tracking-wider">
                   {dict.customerDetails}
                 </h3>
-                <input
-                  type="text"
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder={dict.fullName}
-                  maxLength={100}
-                  className="w-full min-h-[44px] rounded-xl bg-[#1C1C1C] border border-white/10 px-3.5 text-sm text-white placeholder:text-[#BDBDBD]/50 focus:outline-none focus:border-[#D4AF37]"
-                />
-                <input
-                  type="tel"
-                  value={customerPhone}
-                  onChange={(e) => setCustomerPhone(e.target.value)}
-                  placeholder={dict.phoneNumber}
-                  maxLength={32}
-                  className="w-full min-h-[44px] rounded-xl bg-[#1C1C1C] border border-white/10 px-3.5 text-sm text-white placeholder:text-[#BDBDBD]/50 focus:outline-none focus:border-[#D4AF37]"
-                />
-                {activeOrderType === 'dine_in' && (
-                  <input
-                    type="text"
-                    value={tableCode}
-                    onChange={(e) => setTableCode(e.target.value)}
-                    placeholder={dict.tableNumber}
-                    maxLength={32}
-                    className="w-full min-h-[44px] rounded-xl bg-[#1C1C1C] border border-white/10 px-3.5 text-sm text-white placeholder:text-[#BDBDBD]/50 focus:outline-none focus:border-[#D4AF37]"
-                  />
+
+                {activeOrderType === 'dine_in' ? (
+                  <div className="space-y-2.5">
+                    <div className="rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/35 px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-[#D4AF37]">
+                      <QrCode className="w-4 h-4 shrink-0 mt-0.5" />
+                      <div className="space-y-0.5">
+                        <div className="font-semibold">
+                          {activeTableCode
+                            ? `${dict.dineInQrConfirmed}: ${tableCode.toUpperCase()}`
+                            : `${dict.dineInManualConfirmed}: ${tableCode.toUpperCase()}`}
+                        </div>
+                        <div className="text-[#BDBDBD]">{dict.noContactNeededForTable}</div>
+                      </div>
+                    </div>
+                    <input
+                      type="text"
+                      value={tableCode}
+                      onChange={(e) => setTableCode(e.target.value)}
+                      placeholder={dict.tableNumber}
+                      aria-label={dict.tableNumber}
+                      maxLength={32}
+                      className="w-full min-h-[44px] rounded-xl bg-[#1C1C1C] border border-white/10 px-3.5 text-sm text-white placeholder:text-[#BDBDBD]/50 focus:outline-none focus:border-[#D4AF37]"
+                    />
+                  </div>
+                ) : (
+                  <>
+                    <input
+                      type="text"
+                      required
+                      value={customerName}
+                      onChange={(e) => setCustomerName(e.target.value)}
+                      placeholder={`${dict.fullName} *`}
+                      aria-label={dict.fullName}
+                      maxLength={100}
+                      className="w-full min-h-[44px] rounded-xl bg-[#1C1C1C] border border-white/10 px-3.5 text-sm text-white placeholder:text-[#BDBDBD]/50 focus:outline-none focus:border-[#D4AF37]"
+                    />
+                    <input
+                      type="tel"
+                      required
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      placeholder={`${dict.phoneNumber} *`}
+                      aria-label={dict.phoneNumber}
+                      maxLength={32}
+                      className="w-full min-h-[44px] rounded-xl bg-[#1C1C1C] border border-white/10 px-3.5 text-sm text-white placeholder:text-[#BDBDBD]/50 focus:outline-none focus:border-[#D4AF37]"
+                    />
+                    {activeOrderType === 'delivery' && (
+                      <input
+                        type="text"
+                        required
+                        value={deliveryAddress}
+                        onChange={(e) => setDeliveryAddress(e.target.value)}
+                        placeholder={`${dict.deliveryAddress} *`}
+                        aria-label={dict.deliveryAddress}
+                        maxLength={250}
+                        className="w-full min-h-[44px] rounded-xl bg-[#1C1C1C] border border-white/10 px-3.5 text-sm text-white placeholder:text-[#BDBDBD]/50 focus:outline-none focus:border-[#D4AF37]"
+                      />
+                    )}
+                  </>
                 )}
-                {activeOrderType === 'delivery' && (
-                  <input
-                    type="text"
-                    value={deliveryAddress}
-                    onChange={(e) => setDeliveryAddress(e.target.value)}
-                    placeholder={dict.deliveryAddress}
-                    maxLength={250}
-                    className="w-full min-h-[44px] rounded-xl bg-[#1C1C1C] border border-white/10 px-3.5 text-sm text-white placeholder:text-[#BDBDBD]/50 focus:outline-none focus:border-[#D4AF37]"
-                  />
-                )}
+
                 <textarea
                   rows={2}
                   value={orderNotes}
                   onChange={(e) => setOrderNotes(e.target.value)}
-                  placeholder={dict.orderNotes}
+                  placeholder={`${dict.orderNotes} (${dict.optionalLabel})`}
+                  aria-label={dict.orderNotes}
                   maxLength={400}
                   className="w-full rounded-xl bg-[#1C1C1C] border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder:text-[#BDBDBD]/50 focus:outline-none focus:border-[#D4AF37]"
                 />
@@ -423,12 +490,32 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ open, onClose, onOrderCr
 
         {/* Totals & Checkout Actions */}
         {cart.length > 0 && !waConfirmData && (
-          <div className="p-5 bg-[#101010] border-t border-white/10 space-y-3">
+          <div className="p-4 sm:p-5 pb-safe bg-[#101010] border-t border-white/10 space-y-3 shrink-0">
             {errorMsg && (
               <div className="text-xs text-[#E53935] bg-[#E53935]/10 border border-[#E53935]/30 rounded-xl p-3">
                 {errorMsg}
               </div>
             )}
+
+            <div className="flex items-center justify-between gap-2 text-xs px-3 py-2 rounded-xl bg-[#1C1C1C] border border-white/10">
+              <span className="inline-flex items-center gap-1.5 text-[#D4AF37] font-semibold">
+                {activeOrderType === 'dine_in' ? (
+                  <>
+                    <QrCode className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {activeTableCode
+                        ? `${dict.dineInQrConfirmed}: ${tableCode.toUpperCase()}`
+                        : `${dict.dineInManualConfirmed}: ${tableCode.toUpperCase()}`}
+                    </span>
+                  </>
+                ) : (
+                  <span>
+                    {dict.externalOrderLabel}:{' '}
+                    {activeOrderType === 'takeaway' ? dict.takeaway : dict.delivery}
+                  </span>
+                )}
+              </span>
+            </div>
 
             <div className="space-y-1.5 text-sm">
               <div className="flex justify-between text-[#BDBDBD]">
@@ -465,7 +552,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ open, onClose, onOrderCr
                 onClick={() => handleCheckout('whatsapp')}
                 className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#1C1C1C] hover:bg-[#252525] border border-emerald-500/40 text-emerald-400 text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                <MessageCircle className="w-4 h-4" />
+                <MessageCircle className="w-4 h-4 shrink-0" />
                 <span>{dict.orderViaWhatsApp}</span>
               </button>
             </div>

@@ -18,10 +18,10 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   }, [logoUrl]);
 
   const showCustomLogo = Boolean(logoUrl && logoUrl !== '/icon.svg' && !imgFailed);
-  const size = compact ? 28 : 32;
+  const size = compact ? 30 : 34;
 
   return (
-    <span className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0">
+    <span className="inline-flex items-center gap-2 sm:gap-2.5 min-w-0 max-w-full">
       {showCustomLogo ? (
         <img
           src={logoUrl}
@@ -56,7 +56,13 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
           </text>
         </svg>
       )}
-      <span className="font-display text-xl sm:text-2xl font-bold tracking-tight text-white whitespace-nowrap">
+      <span
+        className={`font-display font-bold tracking-tight text-white truncate ${
+          compact
+            ? 'text-lg min-[380px]:text-xl sm:text-2xl max-w-[140px] min-[380px]:max-w-[195px] sm:max-w-none'
+            : 'text-xl sm:text-2xl'
+        }`}
+      >
         {name}
       </span>
     </span>

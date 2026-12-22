@@ -17,6 +17,9 @@ export interface UIDictionary {
   navOffers: string;
   navTracker: string;
   navAdmin: string;
+  skipToMenu: string;
+  openNav: string;
+  closeNav: string;
   cart: string;
   exploreMenu: string;
   searchPlaceholder: string;
@@ -65,6 +68,11 @@ export interface UIDictionary {
   whatsappNotConfigured: string;
   placingOrder: string;
   orderConfirmed: string;
+  dineInQrConfirmed: string;
+  dineInManualConfirmed: string;
+  externalOrderLabel: string;
+  optionalLabel: string;
+  noContactNeededForTable: string;
   trackOrderTitle: string;
   enterOrderIdPrompt: string;
   orderStatusLabels: Record<OrderStatusValue, string>;
@@ -86,6 +94,9 @@ export const UI_STRINGS: Record<Language, UIDictionary> = {
     navOffers: 'Offres',
     navTracker: 'Suivi',
     navAdmin: 'Admin',
+    skipToMenu: 'Aller au menu',
+    openNav: 'Ouvrir le menu',
+    closeNav: 'Fermer le menu',
     cart: 'Panier',
     exploreMenu: 'Découvrir le Menu',
     searchPlaceholder: 'Rechercher burgers, tacos, pizzas...',
@@ -134,6 +145,11 @@ export const UI_STRINGS: Record<Language, UIDictionary> = {
     whatsappNotConfigured: 'Numéro WhatsApp non encore configuré par le restaurant.',
     placingOrder: 'Envoi en cours...',
     orderConfirmed: 'Commande envoyée en cuisine',
+    dineInQrConfirmed: 'Sur place via QR Table',
+    dineInManualConfirmed: 'Commande sur place · Table',
+    externalOrderLabel: 'Commande externe',
+    optionalLabel: 'Optionnel',
+    noContactNeededForTable: 'Nom et téléphone non requis pour une commande sur table.',
     trackOrderTitle: 'Suivi en direct',
     enterOrderIdPrompt: 'Votre commande est suivie en temps réel ci-dessous.',
     orderStatusLabels: {
@@ -162,6 +178,9 @@ export const UI_STRINGS: Record<Language, UIDictionary> = {
     navOffers: 'Offers',
     navTracker: 'Track Order',
     navAdmin: 'Admin',
+    skipToMenu: 'Skip to menu',
+    openNav: 'Open navigation menu',
+    closeNav: 'Close navigation menu',
     cart: 'Cart',
     exploreMenu: 'Explore Menu',
     searchPlaceholder: 'Search burgers, tacos, pizza...',
@@ -210,6 +229,11 @@ export const UI_STRINGS: Record<Language, UIDictionary> = {
     whatsappNotConfigured: 'Restaurant WhatsApp number is not configured yet in Settings.',
     placingOrder: 'Submitting order...',
     orderConfirmed: 'Order received by kitchen',
+    dineInQrConfirmed: 'Dine-In via Table QR',
+    dineInManualConfirmed: 'Dine-In · Table',
+    externalOrderLabel: 'External Order',
+    optionalLabel: 'Optional',
+    noContactNeededForTable: 'Full name and phone are not required for table dine-in orders.',
     trackOrderTitle: 'Live Order Status',
     enterOrderIdPrompt: 'Track your kitchen progress in real time below.',
     orderStatusLabels: {
@@ -238,6 +262,9 @@ export const UI_STRINGS: Record<Language, UIDictionary> = {
     navOffers: 'العروض',
     navTracker: 'تتبع الطلب',
     navAdmin: 'الإدارة',
+    skipToMenu: 'الانتقال إلى القائمة',
+    openNav: 'فتح القائمة',
+    closeNav: 'إغلاق القائمة',
     cart: 'السلة',
     exploreMenu: 'تصفح القائمة',
     searchPlaceholder: 'ابحث عن برغر، تاكوس، بيتزا...',
@@ -286,6 +313,11 @@ export const UI_STRINGS: Record<Language, UIDictionary> = {
     whatsappNotConfigured: 'رقم الواتساب غير مضبوط حالياً في إعدادات المطعم.',
     placingOrder: 'جاري إرسال الطلب...',
     orderConfirmed: 'تم إرسال طلبك إلى المطبخ',
+    dineInQrConfirmed: 'طلب داخل المطعم عبر QR الطاولة',
+    dineInManualConfirmed: 'طلب داخل المطعم · طاولة',
+    externalOrderLabel: 'طلب خارجي',
+    optionalLabel: 'اختياري',
+    noContactNeededForTable: 'الاسم الكامل ورقم الهاتف غير مطلوبين للطلبات داخل المطعم (الطاولة).',
     trackOrderTitle: 'تتبع حالة الطلب',
     enterOrderIdPrompt: 'تابع حالة تحضير طلبك مباشرة.',
     orderStatusLabels: {

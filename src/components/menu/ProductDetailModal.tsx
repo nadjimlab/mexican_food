@@ -34,6 +34,15 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
     setInstructions('');
   }, [product]);
 
+  useEffect(() => {
+    if (!product) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [product, onClose]);
+
   if (!product) return null;
 
   const images =
@@ -69,10 +78,13 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   return (
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="product-modal-title"
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-2xl max-h-[92vh] bg-[#1C1C1C] border border-white/10 rounded-t-3xl sm:rounded-2xl overflow-hidden flex flex-col"
+        className="w-full sm:max-w-2xl max-h-[92dvh] bg-[#1C1C1C] border border-white/10 rounded-t-3xl sm:rounded-2xl overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Gallery / Image */}
@@ -92,13 +104,14 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           </button>
 
           {images.length > 1 && (
-            <div className="absolute bottom-3 start-3 flex items-center gap-2">
+            <div className="absolute bottom-3 start-3 flex items-center gap-2 overflow-x-auto max-w-[calc(100%-1.5rem)]">
               {images.map((imgUrl, idx) => (
                 <button
                   key={`${imgUrl}_${idx}`}
                   type="button"
                   onClick={() => setSelectedImageIdx(idx)}
-                  className={`w-12 h-9 rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
+                  aria-label={`Photo ${idx + 1}`}
+                  className={`min-w-[48px] min-h-[44px] w-12 h-11 rounded-lg overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${
                     idx === selectedImageIdx ? 'border-[#D4AF37]' : 'border-white/25 opacity-75'
                   }`}
                 >
@@ -110,7 +123,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         </div>
 
         {/* Scrollable Details */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
           <div>
             <div className="flex flex-wrap items-center gap-2 text-xs text-[#BDBDBD] mb-1.5">
               <span className="inline-flex items-center gap-1 font-mono-num">
@@ -133,8 +146,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 </>
               )}
             </div>
-            <div className="flex items-start justify-between gap-4">
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <h2 id="product-modal-title" className="font-display text-fluid-h2 font-bold text-white">
                 {tText(product.name, lang)}
               </h2>
               <div className="text-end shrink-0">
@@ -148,7 +161,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 )}
               </div>
             </div>
-            <p className="text-sm text-[#BDBDBD] mt-2 leading-relaxed">
+            <p className="text-sm text-[#BDBDBD] mt-2 leading-relaxed prose-measure">
               {tText(product.description, lang)}
             </p>
           </div>
@@ -164,15 +177,16 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     <button
                       key={variant.id}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => setSelectedVariant(variant)}
-                      className={`min-h-[44px] px-4 py-2.5 rounded-xl border text-sm flex items-center justify-between transition-colors cursor-pointer ${
+                      className={`min-h-[44px] px-4 py-2.5 rounded-xl border text-sm flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                         active
                           ? 'border-[#E53935] bg-[#E53935]/15 text-white font-semibold'
                           : 'border-white/10 bg-[#141414] text-[#BDBDBD] hover:border-white/25'
                       }`}
                     >
-                      <span>{tText(variant.name, lang)}</span>
-                      <span className="font-mono-num text-xs text-[#D4AF37]">
+                      <span className="truncate">{tText(variant.name, lang)}</span>
+                      <span className="font-mono-num text-xs text-[#D4AF37] shrink-0">
                         {variant.priceDelta > 0 ? `+${formatDZD(variant.priceDelta, lang)}` : '—'}
                       </span>
                     </button>
@@ -193,14 +207,15 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     <button
                       key={extra.id}
                       type="button"
+                      aria-pressed={checked}
                       onClick={() => toggleExtra(extra)}
-                      className={`min-h-[44px] px-4 py-2.5 rounded-xl border text-sm flex items-center justify-between transition-colors cursor-pointer ${
+                      className={`min-h-[44px] px-4 py-2.5 rounded-xl border text-sm flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                         checked
                           ? 'border-[#D4AF37] bg-[#D4AF37]/15 text-white font-semibold'
                           : 'border-white/10 bg-[#141414] text-[#BDBDBD] hover:border-white/25'
                       }`}
                     >
-                      <span className="truncate pe-2">{tText(extra.name, lang)}</span>
+                      <span className="truncate">{tText(extra.name, lang)}</span>
                       <span className="font-mono-num text-xs text-[#D4AF37] shrink-0">
                         +{formatDZD(extra.price, lang)}
                       </span>
@@ -229,23 +244,23 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         </div>
 
         {/* Sticky Bottom Add Bar */}
-        <div className="p-4 sm:p-5 bg-[#141414] border-t border-white/10 flex items-center justify-between gap-4 shrink-0">
-          <div className="inline-flex items-center rounded-xl bg-[#1C1C1C] border border-white/10 p-1">
+        <div className="p-4 sm:p-5 pb-safe bg-[#141414] border-t border-white/10 flex flex-wrap min-[360px]:flex-nowrap items-center justify-between gap-3 shrink-0">
+          <div className="inline-flex items-center rounded-xl bg-[#1C1C1C] border border-white/10 p-1 shrink-0">
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-white hover:bg-white/10 cursor-pointer"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-white hover:bg-white/10 cursor-pointer"
               aria-label="Decrease quantity"
             >
               <Minus className="w-4 h-4" />
             </button>
-            <span className="font-mono-num w-9 text-center text-sm font-bold text-white">
+            <span className="font-mono-num w-8 text-center text-sm font-bold text-white">
               {quantity}
             </span>
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.min(50, q + 1))}
-              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-white hover:bg-white/10 cursor-pointer"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-white hover:bg-white/10 cursor-pointer"
               aria-label="Increase quantity"
             >
               <Plus className="w-4 h-4" />
@@ -256,10 +271,10 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             type="button"
             disabled={!product.isAvailable}
             onClick={handleAdd}
-            className="flex-1 min-h-[48px] px-5 py-3 rounded-xl bg-[#E53935] hover:bg-[#d32f2f] disabled:bg-white/10 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="flex-1 min-h-[48px] px-4 py-3 rounded-xl bg-[#E53935] hover:bg-[#d32f2f] disabled:bg-white/10 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
-            <span>{dict.addToCart}</span>
-            <span className="font-mono-num">· {formatDZD(grandTotal, lang)}</span>
+            <span className="truncate">{dict.addToCart}</span>
+            <span className="font-mono-num shrink-0">· {formatDZD(grandTotal, lang)}</span>
           </button>
         </div>
       </div>

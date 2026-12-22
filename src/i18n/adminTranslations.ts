@@ -18,6 +18,8 @@ export interface AdminDictionary {
   demoNoticeBody: string;
   publishDemoNow: string;
   menuLink: string;
+  openSidebar: string;
+  closeSidebar: string;
   tabs: {
     overview: string;
     orders: string;
@@ -222,6 +224,8 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
     demoNoticeBody: 'الأطباق والأسعار المعروضة هي بيانات تجريبية فقط. قم بتعديلها أو حذفها قبل نشر الأسعار الحقيقية.',
     publishDemoNow: 'نشر القائمة التجريبية الآن',
     menuLink: 'القائمة',
+    openSidebar: 'فتح قائمة الإدارة',
+    closeSidebar: 'إغلاق قائمة الإدارة',
     tabs: {
       overview: 'نظرة عامة',
       orders: 'الطلبات المباشرة',
@@ -436,6 +440,8 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
     demoNoticeBody: 'Les produits et tarifs affichés sont des exemples de démonstration. Modifiez ou supprimez-les avant mise en ligne réelle.',
     publishDemoNow: 'Publier maintenant',
     menuLink: 'Menu',
+    openSidebar: 'Ouvrir le menu admin',
+    closeSidebar: 'Fermer le menu admin',
     tabs: {
       overview: 'Vue d’ensemble',
       orders: 'Commandes',
@@ -650,6 +656,8 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
     demoNoticeBody: 'Sample products and DZD prices are demonstration values only. Edit, replace, or remove demo entries before publishing live restaurant prices.',
     publishDemoNow: 'Publish Demo Catalog Now',
     menuLink: 'Menu',
+    openSidebar: 'Open admin navigation',
+    closeSidebar: 'Close admin navigation',
     tabs: {
       overview: 'Overview',
       orders: 'Live Orders',

@@ -79,7 +79,14 @@ export const MenuPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#101010] text-white flex flex-col">
+    <div className="min-h-dvh bg-[#101010] text-white flex flex-col">
+      <a
+        href="#catalog"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-50 focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-[#D4AF37] focus:text-black focus:font-bold focus:text-sm"
+      >
+        {dict.skipToMenu}
+      </a>
+
       <OfflineIndicator />
       <MenuHeader
         onOpenCart={() => setCartOpen(true)}
@@ -94,28 +101,29 @@ export const MenuPage: React.FC = () => {
         <FeaturedAndOffers onSelectProduct={setSelectedProduct} />
 
         {/* Catalog Section */}
-        <section id="catalog" className="max-w-7xl mx-auto px-4 sm:px-6 pt-8">
+        <section id="catalog" className="container-fluid pt-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-            <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white">
+            <h2 className="font-display text-fluid-h2 font-bold tracking-tight text-white">
               {dict.menuCatalog}
             </h2>
 
             {/* Search Input */}
-            <div className="relative w-full md:w-80">
+            <div className="relative w-full md:w-80 lg:w-96">
               <Search className="w-4 h-4 text-[#BDBDBD] absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={dict.searchPlaceholder}
-                className="w-full min-h-[44px] ps-10 pe-9 rounded-xl bg-[#1C1C1C] border border-white/10 text-sm text-white placeholder:text-[#BDBDBD]/60 focus:outline-none focus:border-[#D4AF37]"
+                aria-label={dict.searchPlaceholder}
+                className="w-full min-h-[44px] ps-10 pe-11 rounded-xl bg-[#1C1C1C] border border-white/10 text-sm text-white placeholder:text-[#BDBDBD]/60 focus:outline-none focus:border-[#D4AF37]"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear search"
-                  className="absolute top-1/2 -translate-y-1/2 end-2.5 p-1.5 text-[#BDBDBD] hover:text-white cursor-pointer"
+                  className="absolute top-1/2 -translate-y-1/2 end-0 min-w-[44px] min-h-[44px] flex items-center justify-center text-[#BDBDBD] hover:text-white cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -124,11 +132,17 @@ export const MenuPage: React.FC = () => {
           </div>
 
           {/* Category Filter Tabs */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-6 -mx-4 px-4 sm:mx-0 sm:px-0">
+          <div
+            className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-4 mb-6 -mx-3.5 px-3.5 sm:mx-0 sm:px-0"
+            role="tablist"
+            aria-label={dict.menuCatalog}
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={selectedCatId === 'all'}
               onClick={() => setSelectedCatId('all')}
-              className={`min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 selectedCatId === 'all'
                   ? 'bg-[#E53935] text-white'
                   : 'bg-[#1C1C1C] text-[#BDBDBD] border border-white/10 hover:text-white'
@@ -142,8 +156,10 @@ export const MenuPage: React.FC = () => {
                 <button
                   key={cat.id}
                   type="button"
+                  role="tab"
+                  aria-selected={active}
                   onClick={() => setSelectedCatId(cat.id)}
-                  className={`inline-flex items-center gap-2 min-h-[42px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     active
                       ? 'bg-[#E53935] text-white'
                       : 'bg-[#1C1C1C] text-[#BDBDBD] border border-white/10 hover:text-white'
@@ -164,8 +180,8 @@ export const MenuPage: React.FC = () => {
 
           {/* Product Grid */}
           {loadingData ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {Array.from({ length: 6 }).map((_, idx) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6">
+              {Array.from({ length: 8 }).map((_, idx) => (
                 <div
                   key={idx}
                   className="rounded-2xl bg-[#1C1C1C] border border-white/10 overflow-hidden animate-pulse"
@@ -180,7 +196,7 @@ export const MenuPage: React.FC = () => {
               ))}
             </div>
           ) : filteredProducts.length === 0 ? (
-            <div className="rounded-2xl bg-[#1C1C1C] border border-white/10 p-10 text-center space-y-3">
+            <div className="rounded-2xl bg-[#1C1C1C] border border-white/10 p-8 sm:p-10 text-center space-y-3">
               <p className="text-sm text-[#BDBDBD]">{dict.noProductsMatch}</p>
               <button
                 type="button"
@@ -188,13 +204,13 @@ export const MenuPage: React.FC = () => {
                   setSelectedCatId('all');
                   setSearchQuery('');
                 }}
-                className="min-h-[42px] px-5 py-2 rounded-xl bg-[#E53935] text-white text-xs font-semibold cursor-pointer"
+                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E53935] text-white text-xs font-semibold cursor-pointer"
               >
                 {dict.resetFilters}
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6">
               {filteredProducts.map((product) => (
                 <ProductCard
                   key={product.id}
@@ -208,54 +224,71 @@ export const MenuPage: React.FC = () => {
         </section>
       </main>
 
-      {/* Mobile Sticky Bottom Cart Pill (stays <= 15% combined viewport height) */}
+      {/* Mobile Sticky Bottom Cart Pill (safe-area aware) */}
       {cartCount > 0 && !cartOpen && !selectedProduct && (
-        <div className="sm:hidden fixed bottom-3 inset-x-4 z-40 no-print">
+        <div className="sm:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] inset-x-4 z-40 no-print">
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            className="w-full h-12 px-4 rounded-xl bg-[#E53935] text-white text-sm font-semibold shadow-xl flex items-center justify-between cursor-pointer"
+            className="w-full min-h-[48px] px-4 rounded-xl bg-[#E53935] hover:bg-[#d32f2f] text-white text-sm font-semibold shadow-xl flex items-center justify-between gap-2 cursor-pointer"
           >
-            <span className="inline-flex items-center gap-2">
-              <ShoppingBag className="w-4 h-4" />
-              <span>
+            <span className="inline-flex items-center gap-2 min-w-0">
+              <ShoppingBag className="w-4 h-4 shrink-0" />
+              <span className="truncate">
                 {dict.yourOrder} ({cartCount})
               </span>
             </span>
-            <span className="font-mono-num font-bold">{formatDZD(cartSubtotal, lang)}</span>
+            <span className="font-mono-num font-bold shrink-0">{formatDZD(cartSubtotal, lang)}</span>
           </button>
         </div>
       )}
 
       {/* Footer */}
-      <footer className="border-t border-white/10 bg-[#101010] py-8 px-4 sm:px-6 no-print">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#BDBDBD]">
+      <footer className="border-t border-white/10 bg-[#101010] py-8 pb-safe no-print">
+        <div className="container-fluid flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#BDBDBD]">
           <div>
             <div className="font-display text-lg font-bold text-white">{settings.restaurantName}</div>
-            <p className="mt-1">
+            <p className="mt-1 prose-measure">
               {settings.address}, {settings.city}, {settings.country} · {tText(settings.openingHours, lang)}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {settings.instagramUrl && (
-              <a href={settings.instagramUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white">
+              <a
+                href={settings.instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-white"
+              >
                 Instagram
               </a>
             )}
             {settings.facebookUrl && (
-              <a href={settings.facebookUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white">
+              <a
+                href={settings.facebookUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-white"
+              >
                 Facebook
               </a>
             )}
             {settings.tiktokUrl && (
-              <a href={settings.tiktokUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white">
+              <a
+                href={settings.tiktokUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-white"
+              >
                 TikTok
               </a>
             )}
-            <Link to="/admin" className="hover:text-[#D4AF37]">
+            <Link to="/admin" className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-[#D4AF37]">
               {dict.navAdmin}
             </Link>
-            <span>© {new Date().getFullYear()} {settings.restaurantName}. {dict.footerRights}</span>
+            <span>
+              © {new Date().getFullYear()} {settings.restaurantName}. {dict.footerRights}
+            </span>
           </div>
         </div>
       </footer>

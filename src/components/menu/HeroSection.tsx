@@ -30,24 +30,24 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenTracker }) => {
         <div className="absolute inset-0 bg-gradient-to-t from-[#101010] via-[#101010]/80 to-[#101010]/45" />
       </div>
 
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-10 sm:pt-12 sm:pb-14">
-        {/* Top Utility Strip: Language Switcher + PWA Install + Mobile Admin/Tracker */}
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
+      <div className="relative container-fluid pt-6 pb-9 sm:pt-12 sm:pb-14">
+        {/* Top Utility Strip: Language Switcher + PWA Install + Quick Mobile Links */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 mb-6 sm:mb-8">
           <LanguageSwitcher />
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
             <PWAInstallButton />
             {lastOrderId && (
               <button
                 type="button"
                 onClick={onOpenTracker}
-                className="md:hidden min-h-[40px] px-3.5 py-2 rounded-lg bg-[#1C1C1C] border border-[#D4AF37]/40 text-xs font-semibold text-[#D4AF37] whitespace-nowrap cursor-pointer"
+                className="md:hidden inline-flex items-center min-h-[44px] px-3.5 py-2 rounded-xl bg-[#1C1C1C] border border-[#D4AF37]/40 text-xs font-semibold text-[#D4AF37] whitespace-nowrap cursor-pointer"
               >
                 {dict.navTracker}
               </button>
             )}
             <Link
               to="/admin"
-              className="md:hidden min-h-[40px] inline-flex items-center px-3.5 py-2 rounded-lg bg-[#1C1C1C] border border-white/15 text-xs font-semibold text-[#BDBDBD] whitespace-nowrap"
+              className="md:hidden inline-flex items-center min-h-[44px] px-3.5 py-2 rounded-xl bg-[#1C1C1C] border border-white/15 text-xs font-semibold text-[#BDBDBD] hover:text-white whitespace-nowrap"
             >
               {dict.navAdmin}
             </Link>
@@ -56,17 +56,17 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenTracker }) => {
 
         {/* Context Banner for QR Table or Takeaway */}
         {activeTableCode && (
-          <div className="mb-5 inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#D4AF37] text-sm font-semibold">
+          <div className="mb-5 inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#D4AF37] text-sm font-semibold max-w-full">
             <QrCode className="w-4 h-4 shrink-0" />
-            <span>
+            <span className="truncate">
               {dict.tableBanner}: <strong className="font-mono-num">{activeTableCode}</strong>
             </span>
           </div>
         )}
         {!activeTableCode && activeOrderType === 'takeaway' && (
-          <div className="mb-5 inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-[#E53935]/15 border border-[#E53935]/40 text-white text-sm font-semibold">
+          <div className="mb-5 inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#E53935]/15 border border-[#E53935]/40 text-white text-sm font-semibold max-w-full">
             <ShoppingBag className="w-4 h-4 text-[#E53935] shrink-0" />
-            <span>{dict.takeawayBanner}</span>
+            <span className="truncate">{dict.takeawayBanner}</span>
           </div>
         )}
 
@@ -76,34 +76,34 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenTracker }) => {
             {tText(settings.tagline, lang)}
           </p>
           <h1
-            className="font-display text-4xl sm:text-6xl font-bold tracking-tight text-white mb-4"
+            className="font-display text-fluid-hero font-bold tracking-tight text-white mb-4"
             style={{ textWrap: 'balance' }}
           >
             {settings.restaurantName}
           </h1>
-          <p className="text-base sm:text-lg text-[#BDBDBD] leading-relaxed max-w-2xl mb-6">
+          <p className="text-fluid-body text-[#BDBDBD] prose-measure mb-6">
             {tText(settings.welcomeMessage, lang)}
           </p>
 
           {/* Unboxed Restaurant Metadata */}
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm text-[#BDBDBD] mb-7">
+          <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-5 gap-y-2 text-xs sm:text-sm text-[#BDBDBD] mb-7">
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="w-4 h-4 text-[#E53935] shrink-0" />
               <span>
                 {settings.address}, {settings.city}
               </span>
             </span>
-            <span aria-hidden="true" className="text-white/25">·</span>
+            <span aria-hidden="true" className="text-white/25 hidden min-[380px]:inline">·</span>
             <span className="inline-flex items-center gap-1.5">
               <Clock className="w-4 h-4 text-[#D4AF37] shrink-0" />
               <span>{tText(settings.openingHours, lang)}</span>
             </span>
             {settings.phoneNumber && (
               <>
-                <span aria-hidden="true" className="text-white/25">·</span>
+                <span aria-hidden="true" className="text-white/25 hidden min-[380px]:inline">·</span>
                 <a
                   href={`tel:${settings.phoneNumber}`}
-                  className="inline-flex items-center gap-1.5 hover:text-white transition-colors font-mono-num"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 hover:text-white transition-colors font-mono-num"
                 >
                   <Phone className="w-4 h-4 text-[#E53935] shrink-0" />
                   <span>{settings.phoneNumber}</span>
@@ -120,7 +120,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenTracker }) => {
               {dict.exploreMenu}
             </a>
             {(settings.demoModeActive || !isDatabaseSeeded) && (
-              <span className="text-xs text-[#D4AF37]/90">
+              <span className="text-xs text-[#D4AF37]/90 prose-measure">
                 {dict.demoPreviewBanner}
               </span>
             )}

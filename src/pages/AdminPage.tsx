@@ -7,12 +7,14 @@ import {
   FolderKanban,
   LayoutDashboard,
   LogOut,
+  Menu,
   Package,
   QrCode,
   Settings,
   ShoppingBag,
   Sparkles,
   Trash2,
+  X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ADMIN_STRINGS } from '../i18n/adminTranslations';
@@ -53,6 +55,7 @@ export const AdminPage: React.FC = () => {
   const t = ADMIN_STRINGS[lang];
 
   const [tab, setTab] = useState<AdminTab>('overview');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [seeding, setSeeding] = useState(false);
@@ -67,6 +70,15 @@ export const AdminPage: React.FC = () => {
       uLogs();
     };
   }, [authReady, isAdmin]);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileNavOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileNavOpen]);
 
   const handleLogin = async () => {
     setAuthError(null);
@@ -99,7 +111,7 @@ export const AdminPage: React.FC = () => {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[#101010] text-white flex items-center justify-center">
+      <div className="min-h-dvh bg-[#101010] text-white flex items-center justify-center p-6">
         <div className="text-sm text-[#BDBDBD]">{t.verifyingSession}</div>
       </div>
     );
@@ -107,15 +119,15 @@ export const AdminPage: React.FC = () => {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-[#101010] text-white flex flex-col items-center justify-center p-6 gap-5">
+      <div className="min-h-dvh bg-[#101010] text-white flex flex-col items-center justify-center p-4 sm:p-6 pt-safe pb-safe gap-5">
         <LanguageSwitcher />
-        <div className="w-full max-w-md rounded-2xl bg-[#1C1C1C] border border-white/10 p-8 space-y-6 text-center">
+        <div className="w-full max-w-md rounded-2xl bg-[#1C1C1C] border border-white/10 p-6 sm:p-8 space-y-6 text-center">
           <div className="flex justify-center">
             <BrandLogo name="MEXICAN FOOD 39" />
           </div>
           <div>
-            <h1 className="font-display text-3xl font-bold text-white">{t.portalTitle}</h1>
-            <p className="text-sm text-[#BDBDBD] mt-2">{t.portalSubtitle}</p>
+            <h1 className="font-display text-fluid-h2 font-bold text-white">{t.portalTitle}</h1>
+            <p className="text-sm text-[#BDBDBD] mt-2 prose-measure mx-auto">{t.portalSubtitle}</p>
           </div>
           {authError && (
             <div className="text-xs text-[#E53935] bg-[#E53935]/10 border border-[#E53935]/30 rounded-xl p-3">
@@ -129,7 +141,7 @@ export const AdminPage: React.FC = () => {
           >
             {t.signInGoogle}
           </button>
-          <Link to="/menu" className="block text-xs text-[#BDBDBD] hover:text-white">
+          <Link to="/menu" className="inline-flex items-center justify-center min-h-[44px] text-xs text-[#BDBDBD] hover:text-white">
             {t.returnToMenu}
           </Link>
         </div>
@@ -139,9 +151,9 @@ export const AdminPage: React.FC = () => {
 
   if (!isAdmin) {
     return (
-      <div className="min-h-screen bg-[#101010] text-white flex flex-col items-center justify-center p-6 gap-5">
+      <div className="min-h-dvh bg-[#101010] text-white flex flex-col items-center justify-center p-4 sm:p-6 pt-safe pb-safe gap-5">
         <LanguageSwitcher />
-        <div className="w-full max-w-md rounded-2xl bg-[#1C1C1C] border border-[#E53935]/30 p-8 space-y-5 text-center">
+        <div className="w-full max-w-md rounded-2xl bg-[#1C1C1C] border border-[#E53935]/30 p-6 sm:p-8 space-y-5 text-center">
           <AlertCircle className="w-10 h-10 text-[#E53935] mx-auto" />
           <h1 className="text-xl font-bold text-white">{t.accessRestricted}</h1>
           <p className="text-sm text-[#BDBDBD]">
@@ -150,7 +162,7 @@ export const AdminPage: React.FC = () => {
           <div className="rounded-xl bg-[#101010] border border-white/10 p-3 text-xs font-mono-num text-[#D4AF37] break-all">
             UID: {user.uid}
           </div>
-          <div className="flex gap-3">
+          <div className="flex flex-col sm:flex-row gap-3">
             <button
               type="button"
               onClick={() => signOutAdmin()}
@@ -170,54 +182,61 @@ export const AdminPage: React.FC = () => {
     );
   }
 
+  const pendingBadge = orders.filter((o) => o.status === 'pending').length || undefined;
+
   const navItems: { key: AdminTab; label: string; icon: React.ReactNode; badge?: number }[] = [
-    { key: 'overview', label: t.tabs.overview, icon: <LayoutDashboard className="w-4 h-4" /> },
+    { key: 'overview', label: t.tabs.overview, icon: <LayoutDashboard className="w-4 h-4 shrink-0" /> },
     {
       key: 'orders',
       label: t.tabs.orders,
-      icon: <ShoppingBag className="w-4 h-4" />,
-      badge: orders.filter((o) => o.status === 'pending').length || undefined,
+      icon: <ShoppingBag className="w-4 h-4 shrink-0" />,
+      badge: pendingBadge,
     },
-    { key: 'categories', label: t.tabs.categories, icon: <FolderKanban className="w-4 h-4" /> },
-    { key: 'products', label: t.tabs.products, icon: <Package className="w-4 h-4" /> },
-    { key: 'promotions', label: t.tabs.promotions, icon: <Sparkles className="w-4 h-4" /> },
-    { key: 'qr', label: t.tabs.qr, icon: <QrCode className="w-4 h-4" /> },
-    { key: 'settings', label: t.tabs.settings, icon: <Settings className="w-4 h-4" /> },
+    { key: 'categories', label: t.tabs.categories, icon: <FolderKanban className="w-4 h-4 shrink-0" /> },
+    { key: 'products', label: t.tabs.products, icon: <Package className="w-4 h-4 shrink-0" /> },
+    { key: 'promotions', label: t.tabs.promotions, icon: <Sparkles className="w-4 h-4 shrink-0" /> },
+    { key: 'qr', label: t.tabs.qr, icon: <QrCode className="w-4 h-4 shrink-0" /> },
+    { key: 'settings', label: t.tabs.settings, icon: <Settings className="w-4 h-4 shrink-0" /> },
   ];
 
+  const mobileBottomTabs: AdminTab[] = ['overview', 'orders', 'products', 'qr'];
   const hasDemoItems = products.some((p) => p.isDemo) || categories.some((c) => c.isDemo);
 
-  return (
-    <div className="min-h-screen bg-[#101010] text-white flex flex-col lg:flex-row">
-      {/* Sidebar */}
-      <aside className="w-full lg:w-64 bg-[#141414] border-b lg:border-b-0 lg:border-e border-white/10 p-5 flex flex-col justify-between gap-6 no-print">
-        <div className="space-y-6">
-          <div className="flex items-center justify-between lg:block">
-            <Link to="/menu">
-              <BrandLogo name={settings.restaurantName} logoUrl={settings.logoUrl} compact />
-            </Link>
-          </div>
+  const selectTab = (next: AdminTab) => {
+    setTab(next);
+    setMobileNavOpen(false);
+  };
 
-          <nav className="flex lg:flex-col gap-1.5 overflow-x-auto pb-2 lg:pb-0">
+  return (
+    <div className="min-h-dvh bg-[#101010] text-white flex flex-col lg:flex-row">
+      {/* Desktop Sticky Sidebar (lg+) */}
+      <aside className="hidden lg:flex lg:w-64 xl:w-72 lg:sticky lg:top-0 lg:h-dvh lg:shrink-0 bg-[#141414] border-e border-white/10 p-5 flex-col justify-between gap-6 no-print overflow-y-auto">
+        <div className="space-y-6">
+          <Link to="/menu" className="block rounded-lg">
+            <BrandLogo name={settings.restaurantName} logoUrl={settings.logoUrl} compact />
+          </Link>
+
+          <nav className="flex flex-col gap-1.5" aria-label="Admin sections">
             {navItems.map((item) => {
               const active = tab === item.key;
               return (
                 <button
                   key={item.key}
                   type="button"
-                  onClick={() => setTab(item.key)}
-                  className={`flex items-center justify-between gap-2.5 min-h-[42px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => selectTab(item.key)}
+                  className={`flex items-center justify-between gap-2.5 min-h-[44px] px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
                     active
                       ? 'bg-[#E53935] text-white'
                       : 'text-[#BDBDBD] hover:text-white hover:bg-white/5'
                   }`}
                 >
-                  <span className="inline-flex items-center gap-2.5">
+                  <span className="inline-flex items-center gap-2.5 min-w-0">
                     {item.icon}
-                    <span>{item.label}</span>
+                    <span className="truncate">{item.label}</span>
                   </span>
                   {item.badge && (
-                    <span className="font-mono-num text-[11px] bg-black/30 px-2 py-0.5 rounded-md">
+                    <span className="font-mono-num text-[11px] bg-black/30 px-2 py-0.5 rounded-md shrink-0">
                       {item.badge}
                     </span>
                   )}
@@ -227,47 +246,140 @@ export const AdminPage: React.FC = () => {
           </nav>
         </div>
 
-        <div className="hidden lg:block space-y-3 pt-4 border-t border-white/10">
+        <div className="space-y-3 pt-4 border-t border-white/10">
           <div className="text-xs text-[#BDBDBD] truncate">{user.email}</div>
           <div className="flex gap-2">
             <Link
               to="/menu"
-              className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[38px] rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white"
             >
-              <ExternalLink className="w-3.5 h-3.5" /> {t.menuLink}
+              <ExternalLink className="w-3.5 h-3.5 shrink-0" /> {t.menuLink}
             </Link>
             <button
               type="button"
               onClick={() => signOutAdmin()}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[38px] rounded-xl bg-[#1C1C1C] border border-white/10 hover:border-[#E53935] text-xs font-semibold text-[#BDBDBD] hover:text-[#E53935] cursor-pointer"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-[#1C1C1C] border border-white/10 hover:border-[#E53935] text-xs font-semibold text-[#BDBDBD] hover:text-[#E53935] cursor-pointer"
             >
-              <LogOut className="w-3.5 h-3.5" /> {t.signOut}
+              <LogOut className="w-3.5 h-3.5 shrink-0" /> {t.signOut}
             </button>
           </div>
         </div>
       </aside>
 
+      {/* Collapsible Mobile Admin Drawer (<lg) */}
+      {mobileNavOpen && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden bg-black/75 backdrop-blur-sm flex no-print"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Admin navigation drawer"
+          onClick={() => setMobileNavOpen(false)}
+        >
+          <aside
+            className="w-[min(86vw,20rem)] h-dvh bg-[#141414] border-e border-white/10 p-5 pt-safe pb-safe flex flex-col justify-between gap-6 overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-6">
+              <div className="flex items-center justify-between gap-2">
+                <Link to="/menu" onClick={() => setMobileNavOpen(false)} className="min-w-0">
+                  <BrandLogo name={settings.restaurantName} logoUrl={settings.logoUrl} compact />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setMobileNavOpen(false)}
+                  aria-label={t.closeSidebar}
+                  className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#BDBDBD] hover:text-white hover:bg-white/5 shrink-0 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <nav className="flex flex-col gap-1.5" aria-label="Mobile admin sections">
+                {navItems.map((item) => {
+                  const active = tab === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      aria-current={active ? 'page' : undefined}
+                      onClick={() => selectTab(item.key)}
+                      className={`flex items-center justify-between gap-2.5 min-h-[44px] px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#E53935] text-white'
+                          : 'text-[#BDBDBD] hover:text-white hover:bg-white/5'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-2.5 min-w-0">
+                        {item.icon}
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {item.badge && (
+                        <span className="font-mono-num text-[11px] bg-black/30 px-2 py-0.5 rounded-md shrink-0">
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+
+            <div className="space-y-3 pt-4 border-t border-white/10">
+              <div className="text-xs text-[#BDBDBD] truncate">{user.email}</div>
+              <div className="flex gap-2">
+                <Link
+                  to="/menu"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white"
+                >
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" /> {t.menuLink}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => signOutAdmin()}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-[#1C1C1C] border border-white/10 hover:border-[#E53935] text-xs font-semibold text-[#BDBDBD] hover:text-[#E53935] cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5 shrink-0" /> {t.signOut}
+                </button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
+
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
-        <header className="min-h-16 py-2 px-4 sm:px-6 border-b border-white/10 bg-[#101010] flex flex-wrap items-center justify-between gap-4 no-print">
-          <div className="text-sm font-semibold text-white">
-            {t.adminBreadcrumb} <span className="text-[#BDBDBD] mx-1.5">/</span>{' '}
-            <span className="text-[#D4AF37]">
-              {navItems.find((n) => n.key === tab)?.label}
-            </span>
+        <header className="sticky top-0 z-30 min-h-16 pt-safe py-2 px-3.5 sm:px-6 border-b border-white/10 bg-[#101010]/95 backdrop-blur-md flex flex-wrap items-center justify-between gap-3 no-print">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label={t.openSidebar}
+              aria-expanded={mobileNavOpen}
+              className="lg:hidden min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#BDBDBD] hover:text-white hover:bg-white/5 shrink-0 cursor-pointer"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="text-xs sm:text-sm font-semibold text-white truncate">
+              {t.adminBreadcrumb} <span className="text-[#BDBDBD] mx-1">/</span>{' '}
+              <span className="text-[#D4AF37]">
+                {navItems.find((n) => n.key === tab)?.label}
+              </span>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <LanguageSwitcher />
             {!isDatabaseSeeded && (
               <button
                 type="button"
                 disabled={seeding}
                 onClick={handleSeed}
-                className="inline-flex items-center gap-2 min-h-[38px] px-4 rounded-xl bg-[#D4AF37] hover:bg-[#c49f2d] text-black text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-2 min-h-[44px] px-3.5 sm:px-4 rounded-xl bg-[#D4AF37] hover:bg-[#c49f2d] text-black text-xs font-bold cursor-pointer"
               >
-                <Database className="w-4 h-4" />
-                {seeding ? t.seeding : t.seedDemo}
+                <Database className="w-4 h-4 shrink-0" />
+                <span>{seeding ? t.seeding : t.seedDemo}</span>
               </button>
             )}
             {isDatabaseSeeded && hasDemoItems && (
@@ -275,10 +387,10 @@ export const AdminPage: React.FC = () => {
                 type="button"
                 disabled={seeding}
                 onClick={handleClearDemo}
-                className="inline-flex items-center gap-2 min-h-[38px] px-3.5 rounded-xl bg-[#1C1C1C] border border-[#E53935]/40 text-[#E53935] text-xs font-semibold hover:bg-[#E53935]/10 cursor-pointer"
+                className="inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-xl bg-[#1C1C1C] border border-[#E53935]/40 text-[#E53935] text-xs font-semibold hover:bg-[#E53935]/10 cursor-pointer"
               >
-                <Trash2 className="w-3.5 h-3.5" />
-                {t.removeDemo}
+                <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                <span>{t.removeDemo}</span>
               </button>
             )}
           </div>
@@ -286,8 +398,8 @@ export const AdminPage: React.FC = () => {
 
         {/* Clear DEMO Notice Banner */}
         {(settings.demoModeActive || !isDatabaseSeeded || hasDemoItems) && (
-          <div className="bg-[#D4AF37]/10 border-b border-[#D4AF37]/25 px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs no-print">
-            <span className="text-[#D4AF37]">
+          <div className="bg-[#D4AF37]/10 border-b border-[#D4AF37]/25 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs no-print">
+            <span className="text-[#D4AF37] prose-measure">
               <strong>{t.demoNoticeTitle}</strong> {t.demoNoticeBody}
             </span>
             {!isDatabaseSeeded && (
@@ -295,7 +407,7 @@ export const AdminPage: React.FC = () => {
                 type="button"
                 onClick={handleSeed}
                 disabled={seeding}
-                className="font-bold text-white underline cursor-pointer"
+                className="min-h-[44px] sm:min-h-0 px-2 font-bold text-white underline cursor-pointer"
               >
                 {t.publishDemoNow}
               </button>
@@ -303,53 +415,94 @@ export const AdminPage: React.FC = () => {
           </div>
         )}
 
-        <main className="flex-1 p-5 sm:p-8 overflow-y-auto">
-          {tab === 'overview' && (
-            <AdminOverview
-              orders={orders}
-              logs={logs}
-              lang={lang}
-              onNavigateOrders={() => setTab('orders')}
-            />
-          )}
-          {tab === 'orders' && (
-            <AdminOrders orders={orders} products={products} lang={lang} user={user} />
-          )}
-          {tab === 'categories' && (
-            <AdminCategories categories={categories} lang={lang} user={user} isSeeded={isDatabaseSeeded} />
-          )}
-          {tab === 'products' && (
-            <AdminProducts
-              products={products}
-              categories={categories}
-              lang={lang}
-              user={user}
-              isSeeded={isDatabaseSeeded}
-            />
-          )}
-          {tab === 'promotions' && (
-            <AdminPromotions
-              promotions={promotions}
-              products={products}
-              lang={lang}
-              user={user}
-              isSeeded={isDatabaseSeeded}
-            />
-          )}
-          {tab === 'qr' && (
-            <AdminQRStudio
-              tables={tables}
-              settings={settings}
-              lang={lang}
-              user={user}
-              isSeeded={isDatabaseSeeded}
-            />
-          )}
-          {tab === 'settings' && (
-            <AdminSettings settings={settings} lang={lang} user={user} isSeeded={isDatabaseSeeded} />
-          )}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-10">
+          <div className="w-full max-w-[1600px] mx-auto">
+            {tab === 'overview' && (
+              <AdminOverview
+                orders={orders}
+                logs={logs}
+                lang={lang}
+                onNavigateOrders={() => setTab('orders')}
+              />
+            )}
+            {tab === 'orders' && (
+              <AdminOrders orders={orders} products={products} lang={lang} user={user} />
+            )}
+            {tab === 'categories' && (
+              <AdminCategories categories={categories} lang={lang} user={user} isSeeded={isDatabaseSeeded} />
+            )}
+            {tab === 'products' && (
+              <AdminProducts
+                products={products}
+                categories={categories}
+                lang={lang}
+                user={user}
+                isSeeded={isDatabaseSeeded}
+              />
+            )}
+            {tab === 'promotions' && (
+              <AdminPromotions
+                promotions={promotions}
+                products={products}
+                lang={lang}
+                user={user}
+                isSeeded={isDatabaseSeeded}
+              />
+            )}
+            {tab === 'qr' && (
+              <AdminQRStudio
+                tables={tables}
+                settings={settings}
+                lang={lang}
+                user={user}
+                isSeeded={isDatabaseSeeded}
+              />
+            )}
+            {tab === 'settings' && (
+              <AdminSettings settings={settings} lang={lang} user={user} isSeeded={isDatabaseSeeded} />
+            )}
+          </div>
         </main>
       </div>
+
+      {/* Mobile Bottom Navigation Bar (<lg) */}
+      <nav
+        aria-label="Quick admin tabs"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#141414]/95 backdrop-blur-md border-t border-white/10 pb-safe px-1.5 pt-1.5 flex items-center justify-around gap-1 no-print"
+      >
+        {mobileBottomTabs.map((key) => {
+          const item = navItems.find((n) => n.key === key)!;
+          const active = tab === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-current={active ? 'page' : undefined}
+              onClick={() => selectTab(key)}
+              className={`relative flex-1 min-h-[48px] px-1 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors cursor-pointer ${
+                active ? 'text-[#E53935] bg-[#E53935]/10' : 'text-[#BDBDBD] hover:text-white'
+              }`}
+            >
+              {item.icon}
+              <span className="truncate max-w-full px-0.5">{item.label}</span>
+              {item.badge && (
+                <span className="absolute top-1 end-2 font-mono-num text-[9px] bg-[#E53935] text-white px-1.5 rounded-full leading-4">
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setMobileNavOpen(true)}
+          aria-label={t.openSidebar}
+          className="flex-1 min-h-[48px] px-1 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-[#BDBDBD] hover:text-white cursor-pointer"
+        >
+          <Menu className="w-4 h-4 shrink-0" />
+          <span className="truncate max-w-full px-0.5">+</span>
+        </button>
+      </nav>
     </div>
   );
 };
