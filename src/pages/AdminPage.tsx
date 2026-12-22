@@ -3,12 +3,8 @@ import { Link } from 'react-router-dom';
 import {
   Database,
   ExternalLink,
-  Eye,
-  EyeOff,
   FolderKanban,
   LayoutDashboard,
-  Lock,
-  LogOut,
   Menu,
   Package,
   QrCode,
@@ -48,11 +44,7 @@ export const AdminPage: React.FC = () => {
     promotions,
     tables,
     isDatabaseSeeded,
-    authReady,
     user,
-    isAdmin,
-    loginWithPin,
-    signOutAdmin,
   } = useApp();
 
   const t = ADMIN_STRINGS[lang];
@@ -62,20 +54,15 @@ export const AdminPage: React.FC = () => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [seeding, setSeeding] = useState(false);
-  const [pinCode, setPinCode] = useState('');
-  const [showPin, setShowPin] = useState(false);
-  const [signingIn, setSigningIn] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!authReady || !isAdmin) return;
     const uOrders = subscribeOrders(setOrders, () => {});
     const uLogs = subscribeActivityLogs(setLogs, () => {});
     return () => {
       uOrders();
       uLogs();
     };
-  }, [authReady, isAdmin]);
+  }, []);
 
   useEffect(() => {
     if (!mobileNavOpen) return;
@@ -86,36 +73,7 @@ export const AdminPage: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [mobileNavOpen]);
 
-  const normalizePinDigits = (val: string) =>
-    val
-      .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-      .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-      .trim();
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleaned = normalizePinDigits(pinCode);
-    if (!cleaned || signingIn) return;
-    setAuthError(null);
-    setSigningIn(true);
-    try {
-      const res = await loginWithPin(cleaned);
-      if (res.ok) {
-        setPinCode('');
-      } else if (res.reason === 'too_many_attempts') {
-        setAuthError(t.tooManyAttempts);
-      } else if (res.reason === 'network_error') {
-        setAuthError(t.networkError);
-      } else {
-        setAuthError(t.invalidPin);
-      }
-    } finally {
-      setSigningIn(false);
-    }
-  };
-
   const handleSeed = async () => {
-    if (!user) return;
     setSeeding(true);
     try {
       await seedDemoDatabase(user);
@@ -125,7 +83,6 @@ export const AdminPage: React.FC = () => {
   };
 
   const handleClearDemo = async () => {
-    if (!user) return;
     setSeeding(true);
     try {
       await clearDemoItems(user);
@@ -133,88 +90,6 @@ export const AdminPage: React.FC = () => {
       setSeeding(false);
     }
   };
-
-  if (!authReady) {
-    return (
-      <div className="min-h-dvh bg-[#101010] text-white flex items-center justify-center p-6">
-        <div className="text-sm text-[#BDBDBD]">{t.verifyingSession}</div>
-      </div>
-    );
-  }
-
-  if (!user || !isAdmin) {
-    return (
-      <div className="min-h-dvh bg-[#101010] text-white flex flex-col items-center justify-center p-4 sm:p-6 pt-safe pb-safe gap-5">
-        <LanguageSwitcher />
-        <div className="w-full max-w-md rounded-2xl bg-[#1C1C1C] border border-white/10 p-6 sm:p-8 space-y-6 text-center">
-          <div className="flex justify-center">
-            <BrandLogo name="MEXICAN FOOD 39" />
-          </div>
-          <div>
-            <h1 className="font-display text-fluid-h2 font-bold text-white">{t.portalTitle}</h1>
-            <p className="text-sm text-[#BDBDBD] mt-2 prose-measure mx-auto">{t.portalSubtitle}</p>
-          </div>
-
-          <form onSubmit={handleLogin} className="space-y-4 text-start">
-            <div>
-              <label htmlFor="admin-pin-input" className="block text-xs font-semibold text-[#BDBDBD] mb-1.5">
-                {t.pinLabel}
-              </label>
-              <div className="relative flex items-center">
-                <Lock className="w-4 h-4 text-[#D4AF37] absolute start-3.5 pointer-events-none" />
-                <input
-                  id="admin-pin-input"
-                  type={showPin ? 'text' : 'password'}
-                  inputMode="numeric"
-                  autoComplete="current-password"
-                  maxLength={12}
-                  required
-                  dir="ltr"
-                  autoFocus
-                  value={pinCode}
-                  onChange={(e) => {
-                    setPinCode(normalizePinDigits(e.target.value));
-                    if (authError) setAuthError(null);
-                  }}
-                  placeholder={t.pinPlaceholder}
-                  className="w-full min-h-[48px] rounded-xl bg-[#101010] border border-white/15 focus:border-[#D4AF37] ps-10 pe-12 text-center tracking-[0.35em] font-mono-num text-lg font-bold text-white placeholder:tracking-normal placeholder:text-sm placeholder:font-normal placeholder:text-[#7A7A7A]"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPin((v) => !v)}
-                  aria-label={showPin ? t.hidePin : t.showPin}
-                  className="absolute end-1 min-w-[44px] min-h-[44px] rounded-lg flex items-center justify-center text-[#BDBDBD] hover:text-white cursor-pointer"
-                >
-                  {showPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            {authError && (
-              <div
-                role="alert"
-                className="text-xs text-[#E53935] bg-[#E53935]/10 border border-[#E53935]/30 rounded-xl p-3 text-center"
-              >
-                {authError}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={signingIn || !pinCode.trim()}
-              className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#E53935] hover:bg-[#d32f2f] disabled:opacity-50 text-white text-sm font-semibold transition-colors cursor-pointer"
-            >
-              {signingIn ? t.signingIn : t.signInPin}
-            </button>
-          </form>
-
-          <Link to="/menu" className="inline-flex items-center justify-center min-h-[44px] text-xs text-[#BDBDBD] hover:text-white">
-            {t.returnToMenu}
-          </Link>
-        </div>
-      </div>
-    );
-  }
 
   const pendingBadge = orders.filter((o) => o.status === 'pending').length || undefined;
 
@@ -280,23 +155,13 @@ export const AdminPage: React.FC = () => {
           </nav>
         </div>
 
-        <div className="space-y-3 pt-4 border-t border-white/10">
-          <div className="text-xs text-[#BDBDBD] truncate">{t.adminSessionLabel}</div>
-          <div className="flex gap-2">
-            <Link
-              to="/menu"
-              className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white"
-            >
-              <ExternalLink className="w-3.5 h-3.5 shrink-0" /> {t.menuLink}
-            </Link>
-            <button
-              type="button"
-              onClick={() => void signOutAdmin()}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-[#1C1C1C] border border-white/10 hover:border-[#E53935] text-xs font-semibold text-[#BDBDBD] hover:text-[#E53935] cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5 shrink-0" /> {t.signOut}
-            </button>
-          </div>
+        <div className="pt-4 border-t border-white/10">
+          <Link
+            to="/menu"
+            className="w-full inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white"
+          >
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" /> {t.returnToMenu}
+          </Link>
         </div>
       </aside>
 
@@ -358,24 +223,14 @@ export const AdminPage: React.FC = () => {
               </nav>
             </div>
 
-            <div className="space-y-3 pt-4 border-t border-white/10">
-              <div className="text-xs text-[#BDBDBD] truncate">{t.adminSessionLabel}</div>
-              <div className="flex gap-2">
-                <Link
-                  to="/menu"
-                  onClick={() => setMobileNavOpen(false)}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white"
-                >
-                  <ExternalLink className="w-3.5 h-3.5 shrink-0" /> {t.menuLink}
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => void signOutAdmin()}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-[#1C1C1C] border border-white/10 hover:border-[#E53935] text-xs font-semibold text-[#BDBDBD] hover:text-[#E53935] cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5 shrink-0" /> {t.signOut}
-                </button>
-              </div>
+            <div className="pt-4 border-t border-white/10">
+              <Link
+                to="/menu"
+                onClick={() => setMobileNavOpen(false)}
+                className="w-full inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white"
+              >
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" /> {t.returnToMenu}
+              </Link>
             </div>
           </aside>
         </div>
