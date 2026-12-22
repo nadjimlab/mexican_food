@@ -4,10 +4,17 @@ export interface AdminDictionary {
   verifyingSession: string;
   portalTitle: string;
   portalSubtitle: string;
-  signInGoogle: string;
+  pinLabel: string;
+  pinPlaceholder: string;
+  showPin: string;
+  hidePin: string;
+  signInPin: string;
+  signingIn: string;
+  invalidPin: string;
+  tooManyAttempts: string;
+  networkError: string;
+  adminSessionLabel: string;
   returnToMenu: string;
-  accessRestricted: string;
-  notAuthorized: string;
   signOut: string;
   customerMenu: string;
   adminBreadcrumb: string;
@@ -209,11 +216,18 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
   ar: {
     verifyingSession: 'جاري التحقق من جلسة المدير...',
     portalTitle: 'بوابة إدارة المطعم',
-    portalSubtitle: 'لوحة تحكم محمية لإدارة الطلبات المباشرة، قائمة الطعام، الأسعار، ورموز QR للطاولات. التسجيل العام معطل.',
-    signInGoogle: 'تسجيل الدخول عبر Google',
+    portalSubtitle: 'أدخل رمز الدخول الخاص بالإدارة للوصول إلى الطلبات المباشرة، قائمة الطعام، الأسعار، ورموز QR.',
+    pinLabel: 'رمز الدخول (PIN)',
+    pinPlaceholder: 'أدخل رمز الدخول',
+    showPin: 'إظهار الرمز',
+    hidePin: 'إخفاء الرمز',
+    signInPin: 'دخول لوحة الإدارة',
+    signingIn: 'جاري التحقق...',
+    invalidPin: 'رمز الدخول غير صحيح. يرجى المحاولة مرة أخرى.',
+    tooManyAttempts: 'محاولات كثيرة جداً. يرجى الانتظار قليلاً ثم المحاولة مجدداً.',
+    networkError: 'تعذر الاتصال بالخادم. يرجى المحاولة مرة أخرى.',
+    adminSessionLabel: 'جلسة الإدارة (PIN)',
     returnToMenu: 'العودة إلى القائمة الرقمية',
-    accessRestricted: 'الدخول مقيد',
-    notAuthorized: 'حسابك غير مصرح له بالوصول إلى إدارة MEXICAN FOOD 39.',
     signOut: 'تسجيل الخروج',
     customerMenu: 'قائمة الزبائن',
     adminBreadcrumb: 'الإدارة',
@@ -425,11 +439,18 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
   fr: {
     verifyingSession: 'Vérification de la session administrateur...',
     portalTitle: 'Portail Administration',
-    portalSubtitle: 'Console protégée pour gérer les commandes en direct, le menu, les prix et les QR codes. L’inscription publique est désactivée.',
-    signInGoogle: 'Se connecter avec Google',
+    portalSubtitle: 'Entrez le code d’accès administrateur pour gérer les commandes en direct, le menu, les prix et les QR codes.',
+    pinLabel: 'Code d’accès (PIN)',
+    pinPlaceholder: 'Entrez le code d’accès',
+    showPin: 'Afficher le code',
+    hidePin: 'Masquer le code',
+    signInPin: 'Accéder au panneau',
+    signingIn: 'Vérification...',
+    invalidPin: 'Code d’accès incorrect. Veuillez réessayer.',
+    tooManyAttempts: 'Trop de tentatives. Veuillez patienter avant de réessayer.',
+    networkError: 'Impossible de contacter le serveur. Veuillez réessayer.',
+    adminSessionLabel: 'Session Admin (PIN)',
     returnToMenu: 'Retour au Menu Digital',
-    accessRestricted: 'Accès Restreint',
-    notAuthorized: 'Votre compte n’est pas autorisé à gérer MEXICAN FOOD 39.',
     signOut: 'Déconnexion',
     customerMenu: 'Menu Client',
     adminBreadcrumb: 'Admin',
@@ -641,11 +662,18 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
   en: {
     verifyingSession: 'Verifying administrator session...',
     portalTitle: 'Restaurant Admin Portal',
-    portalSubtitle: 'Protected management console for live orders, menu catalog, pricing, and QR tables. Public registration is disabled.',
-    signInGoogle: 'Sign in with Google',
+    portalSubtitle: 'Enter the administrator access code to manage live orders, menu catalog, pricing, and QR tables.',
+    pinLabel: 'Access Code (PIN)',
+    pinPlaceholder: 'Enter access code',
+    showPin: 'Show code',
+    hidePin: 'Hide code',
+    signInPin: 'Unlock Admin Dashboard',
+    signingIn: 'Verifying...',
+    invalidPin: 'Invalid access code. Please try again.',
+    tooManyAttempts: 'Too many failed attempts. Please wait before trying again.',
+    networkError: 'Could not reach server. Please try again.',
+    adminSessionLabel: 'Admin Session (PIN)',
     returnToMenu: 'Return to Digital Menu',
-    accessRestricted: 'Access Restricted',
-    notAuthorized: 'Your account is not authorized as a MEXICAN FOOD 39 administrator.',
     signOut: 'Sign Out',
     customerMenu: 'Customer Menu',
     adminBreadcrumb: 'Admin',

@@ -1,18 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { User } from 'firebase/auth';
 import QRCode from 'qrcode';
 import { jsPDF } from 'jspdf';
 import { Download, FileText, Plus, Printer, RefreshCw, Trash2 } from 'lucide-react';
 import { ADMIN_STRINGS } from '../../i18n/adminTranslations';
 import { tText } from '../../i18n/translations';
 import { deleteTable, saveTable } from '../../services/firestoreService';
-import type { DiningTable, Language, QRType, RestaurantSettings } from '../../types/restaurant';
+import type { AdminActor, DiningTable, Language, QRType, RestaurantSettings } from '../../types/restaurant';
 
 interface AdminQRStudioProps {
   tables: DiningTable[];
   settings: RestaurantSettings;
   lang: Language;
-  user: User;
+  user: AdminActor;
   isSeeded: boolean;
 }
 

@@ -1,16 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import type { User } from 'firebase/auth';
 import { Edit2, Plus, Trash2, X } from 'lucide-react';
 import { ADMIN_STRINGS } from '../../i18n/adminTranslations';
 import { tText } from '../../i18n/translations';
 import { deletePromotion, savePromotion } from '../../services/firestoreService';
-import type { Language, Product, Promotion } from '../../types/restaurant';
+import type { AdminActor, Language, Product, Promotion } from '../../types/restaurant';
 
 interface AdminPromotionsProps {
   promotions: Promotion[];
   products: Product[];
   lang: Language;
-  user: User;
+  user: AdminActor;
   isSeeded: boolean;
 }
 

@@ -15,7 +15,6 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
-import type { User } from 'firebase/auth';
 import { db, handleFirestoreError, OperationType, storage } from '../lib/firebase';
 import {
   DEFAULT_SETTINGS,
@@ -27,7 +26,7 @@ import {
 import { formatDZD, tText } from '../i18n/translations';
 import type {
   ActivityLog,
-  AdminUser,
+  AdminActor,
   CartItem,
   Category,
   DiningTable,
@@ -198,7 +197,7 @@ export function subscribeActivityLogs(
 // --- Activity Log Helper ---
 
 export async function logAdminActivity(
-  user: User,
+  user: AdminActor,
   action: string,
   entityType: string,
   summary: string,
@@ -220,7 +219,7 @@ export async function logAdminActivity(
 
 // --- Seeding & Reset ---
 
-export async function seedDemoDatabase(user: User): Promise<void> {
+export async function seedDemoDatabase(user: AdminActor): Promise<void> {
   const batch = writeBatch(db);
   const ts = serverTimestamp();
 
@@ -326,7 +325,7 @@ export async function seedDemoDatabase(user: User): Promise<void> {
   }
 }
 
-export async function clearDemoItems(user: User): Promise<void> {
+export async function clearDemoItems(user: AdminActor): Promise<void> {
   try {
     const [prodSnap, catSnap] = await Promise.all([
       getDocs(collection(db, 'products')),
@@ -351,7 +350,7 @@ export async function clearDemoItems(user: User): Promise<void> {
 }
 
 // Ensure live Firestore catalog is initialized before an explicit admin mutation if untouched
-async function ensureCatalogInitialized(user: User): Promise<void> {
+async function ensureCatalogInitialized(user: AdminActor): Promise<void> {
   const settingsSnap = await getDoc(doc(db, 'restaurant_settings', 'default'));
   if (!settingsSnap.exists()) {
     await seedDemoDatabase(user);
@@ -377,7 +376,7 @@ function normalizeSlug(raw: string, fallbackName: string, fallbackId: string): s
 
 export async function saveSettings(
   settings: Omit<RestaurantSettings, 'id' | 'updatedAt' | 'seededAt'>,
-  user: User,
+  user: AdminActor,
 ): Promise<void> {
   const path = 'restaurant_settings/default';
   try {
@@ -404,7 +403,7 @@ export async function saveSettings(
 export async function saveCategory(
   category: Omit<Category, 'createdAt' | 'updatedAt'>,
   _isNew: boolean,
-  user: User,
+  user: AdminActor,
 ): Promise<void> {
   const path = `categories/${category.id}`;
   try {
@@ -449,7 +448,7 @@ export async function saveCategory(
   }
 }
 
-export async function deleteCategory(categoryId: string, name: string, user: User): Promise<void> {
+export async function deleteCategory(categoryId: string, name: string, user: AdminActor): Promise<void> {
   const path = `categories/${categoryId}`;
   try {
     await ensureCatalogInitialized(user);
@@ -551,7 +550,7 @@ export async function uploadProductImage(file: File): Promise<string> {
 export async function saveProduct(
   product: Omit<Product, 'createdAt' | 'updatedAt'>,
   _isNew: boolean,
-  user: User,
+  user: AdminActor,
 ): Promise<void> {
   const path = `products/${product.id}`;
   try {
@@ -631,7 +630,7 @@ export async function saveProduct(
   }
 }
 
-export async function deleteProduct(productId: string, name: string, user: User): Promise<void> {
+export async function deleteProduct(productId: string, name: string, user: AdminActor): Promise<void> {
   const path = `products/${productId}`;
   try {
     await ensureCatalogInitialized(user);
@@ -647,7 +646,7 @@ export async function deleteProduct(productId: string, name: string, user: User)
 export async function savePromotion(
   promo: Omit<Promotion, 'createdAt' | 'updatedAt'>,
   _isNew: boolean,
-  user: User,
+  user: AdminActor,
 ): Promise<void> {
   const path = `promotions/${promo.id}`;
   try {
@@ -692,7 +691,7 @@ export async function savePromotion(
   }
 }
 
-export async function deletePromotion(promoId: string, title: string, user: User): Promise<void> {
+export async function deletePromotion(promoId: string, title: string, user: AdminActor): Promise<void> {
   const path = `promotions/${promoId}`;
   try {
     await ensureCatalogInitialized(user);
@@ -708,7 +707,7 @@ export async function deletePromotion(promoId: string, title: string, user: User
 export async function saveTable(
   table: Omit<DiningTable, 'createdAt' | 'updatedAt'>,
   _isNew: boolean,
-  user: User,
+  user: AdminActor,
 ): Promise<void> {
   const path = `tables/${table.id}`;
   try {
@@ -739,7 +738,7 @@ export async function saveTable(
   }
 }
 
-export async function deleteTable(tableId: string, code: string, user: User): Promise<void> {
+export async function deleteTable(tableId: string, code: string, user: AdminActor): Promise<void> {
   const path = `tables/${tableId}`;
   try {
     await ensureCatalogInitialized(user);
@@ -919,7 +918,7 @@ export async function updateOrderStatus(
   orderId: string,
   orderNumber: string,
   status: OrderStatusValue,
-  user: User,
+  user: AdminActor,
 ): Promise<void> {
   const now = serverTimestamp();
   const batch = writeBatch(db);
@@ -930,46 +929,6 @@ export async function updateOrderStatus(
     await logAdminActivity(user, 'UPDATE_ORDER_STATUS', 'orders', `Order ${orderNumber} -> ${status}`);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `orders/${orderId}`);
-  }
-}
-
-// --- Admins ---
-
-export async function listAdmins(): Promise<AdminUser[]> {
-  try {
-    const snap = await getDocs(collection(db, 'admins'));
-    return snap.docs.map((d) => d.data() as AdminUser);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'admins');
-  }
-}
-
-export async function addAdminUser(
-  newAdmin: { uid: string; email: string; displayName: string; role: 'owner' | 'manager' },
-  actor: User,
-): Promise<void> {
-  const path = `admins/${newAdmin.uid}`;
-  try {
-    await setDoc(doc(db, 'admins', newAdmin.uid), {
-      uid: newAdmin.uid.trim(),
-      email: newAdmin.email.trim(),
-      displayName: newAdmin.displayName.trim(),
-      role: newAdmin.role,
-      createdAt: serverTimestamp(),
-    });
-    await logAdminActivity(actor, 'ADD_ADMIN', 'admins', `Added admin ${newAdmin.email}`);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, path);
-  }
-}
-
-export async function removeAdminUser(uid: string, email: string, actor: User): Promise<void> {
-  const path = `admins/${uid}`;
-  try {
-    await deleteDoc(doc(db, 'admins', uid));
-    await logAdminActivity(actor, 'REMOVE_ADMIN', 'admins', `Removed admin ${email}`);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
 

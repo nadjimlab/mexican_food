@@ -19,19 +19,8 @@ service cloud.firestore {
     function existing() {
       return resource.data;
     }
-    function isSignedIn() {
-      return request.auth != null;
-    }
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
-    }
-    function isAdmin() {
-      return isSignedIn()
-        && request.auth.token.email_verified == true
-        && (
-          request.auth.token.email == 'jimiweb73@gmail.com'
-          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-        );
     }
     function isTrilingualMap(m, maxLen) {
       return m is map
@@ -262,95 +251,89 @@ service cloud.firestore {
     match /restaurant_settings/{settingId} {
       allow get: if isValidId(settingId);
       allow list: if true;
-      allow create: if isAdmin() && isValidId(settingId) && isValidSettings(incoming());
-      allow update: if isAdmin() && isValidId(settingId) && isValidSettings(incoming());
+      allow create: if isValidId(settingId) && isValidSettings(incoming());
+      allow update: if isValidId(settingId) && isValidSettings(incoming());
       allow delete: if false;
     }
 
     match /categories/{categoryId} {
       allow get: if isValidId(categoryId);
       allow list: if true;
-      allow create: if isAdmin() && isValidId(categoryId) && isValidCategory(incoming()) && incoming().createdAt == request.time;
-      allow update: if isAdmin() && isValidId(categoryId) && isValidCategory(incoming()) && incoming().createdAt == existing().createdAt;
-      allow delete: if isAdmin() && isValidId(categoryId);
+      allow create: if isValidId(categoryId) && isValidCategory(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(categoryId) && isValidCategory(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(categoryId);
     }
 
     match /products/{productId} {
       allow get: if isValidId(productId);
       allow list: if true;
-      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming())
+      allow create: if isValidId(productId) && isValidProduct(incoming())
         && incoming().createdAt == request.time
         && exists(/databases/$(database)/documents/categories/$(incoming().categoryId));
-      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming())
+      allow update: if isValidId(productId) && isValidProduct(incoming())
         && incoming().createdAt == existing().createdAt
         && exists(/databases/$(database)/documents/categories/$(incoming().categoryId));
-      allow delete: if isAdmin() && isValidId(productId);
+      allow delete: if isValidId(productId);
     }
 
     match /promotions/{promotionId} {
       allow get: if isValidId(promotionId);
       allow list: if true;
-      allow create: if isAdmin() && isValidId(promotionId) && isValidPromotion(incoming()) && incoming().createdAt == request.time;
-      allow update: if isAdmin() && isValidId(promotionId) && isValidPromotion(incoming()) && incoming().createdAt == existing().createdAt;
-      allow delete: if isAdmin() && isValidId(promotionId);
+      allow create: if isValidId(promotionId) && isValidPromotion(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(promotionId) && isValidPromotion(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(promotionId);
     }
 
     match /tables/{tableId} {
       allow get: if isValidId(tableId);
       allow list: if true;
-      allow create: if isAdmin() && isValidId(tableId) && isValidTable(incoming()) && incoming().createdAt == request.time;
-      allow update: if isAdmin() && isValidId(tableId) && isValidTable(incoming()) && incoming().createdAt == existing().createdAt;
-      allow delete: if isAdmin() && isValidId(tableId);
+      allow create: if isValidId(tableId) && isValidTable(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(tableId) && isValidTable(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(tableId);
     }
 
     match /orders/{orderId} {
-      allow get: if isAdmin() && isValidId(orderId);
-      allow list: if isAdmin();
+      allow get: if isValidId(orderId);
+      allow list: if true;
       allow create: if isValidId(orderId)
         && isValidOrderShape(incoming())
         && incoming().status == 'pending'
         && incoming().createdAt == request.time
         && isOrderPriceVerified(incoming())
         && existsAfter(/databases/$(database)/documents/order_status/$(orderId));
-      allow update: if isAdmin()
-        && isValidId(orderId)
+      allow update: if isValidId(orderId)
         && isValidOrderShape(incoming())
         && incoming().createdAt == existing().createdAt
         && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
-      allow delete: if isAdmin() && isValidId(orderId);
+      allow delete: if isValidId(orderId);
     }
 
     match /order_status/{orderId} {
       allow get: if isValidId(orderId);
-      allow list: if isAdmin();
+      allow list: if true;
       allow create: if isValidId(orderId)
         && isValidOrderStatus(incoming())
         && incoming().status == 'pending'
         && incoming().createdAt == request.time
         && existsAfter(/databases/$(database)/documents/orders/$(orderId));
-      allow update: if isAdmin()
-        && isValidId(orderId)
+      allow update: if isValidId(orderId)
         && isValidOrderStatus(incoming())
         && incoming().createdAt == existing().createdAt
         && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
-      allow delete: if isAdmin() && isValidId(orderId);
+      allow delete: if isValidId(orderId);
     }
 
     match /admins/{uid} {
-      allow get: if isAdmin() && isValidId(uid);
-      allow list: if isAdmin();
-      allow create: if isAdmin() && isValidId(uid) && isValidAdmin(incoming(), uid) && incoming().createdAt == request.time;
-      allow update: if isAdmin() && isValidId(uid) && isValidAdmin(incoming(), uid) && incoming().createdAt == existing().createdAt;
-      allow delete: if isAdmin() && isValidId(uid);
+      allow read, write: if false;
     }
 
     match /activity_logs/{logId} {
-      allow get: if isAdmin() && isValidId(logId);
-      allow list: if isAdmin();
-      allow create: if isAdmin() && isValidId(logId)
+      allow get: if isValidId(logId);
+      allow list: if true;
+      allow create: if isValidId(logId)
         && incoming().keys().hasAll(['actorUid', 'actorEmail', 'action', 'entityType', 'summary', 'createdAt'])
         && incoming().keys().hasOnly(['actorUid', 'actorEmail', 'action', 'entityType', 'summary', 'createdAt'])
-        && incoming().actorUid == request.auth.uid
+        && incoming().actorUid is string && incoming().actorUid.size() >= 1 && incoming().actorUid.size() <= 128
         && incoming().actorEmail is string && incoming().actorEmail.size() <= 160
         && incoming().action is string && incoming().action.size() <= 64
         && incoming().entityType is string && incoming().entityType.size() <= 64

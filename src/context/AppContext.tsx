@@ -1,7 +1,4 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
-import { auth, db } from '../lib/firebase';
 import {
   DEFAULT_SETTINGS,
   DEMO_CATEGORIES,
@@ -17,6 +14,7 @@ import {
   subscribeTables,
 } from '../services/firestoreService';
 import type {
+  AdminActor,
   CartItem,
   Category,
   DiningTable,
@@ -42,10 +40,12 @@ interface AppContextValue {
   isDatabaseSeeded: boolean;
   loadingData: boolean;
 
-  // Auth / Admin state
+  // Admin PIN session state (held in memory only)
   authReady: boolean;
-  user: User | null;
+  user: AdminActor | null;
   isAdmin: boolean;
+  loginWithPin: (code: string) => Promise<{ ok: true } | { ok: false; reason: 'invalid_code' | 'too_many_attempts' | 'network_error' }>;
+  signOutAdmin: () => Promise<void>;
 
   // QR Context & Cart
   activeTableCode: string;
@@ -75,8 +75,6 @@ const CART_STORAGE_KEY = 'mf39_cart_v1';
 const LANG_STORAGE_KEY = 'mf39_lang_v1';
 const LAST_ORDER_KEY = 'mf39_last_order_v1';
 
-const OWNER_EMAIL = 'jimiweb73@gmail.com';
-
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [lang, setLangState] = useState<Language>(() => {
     const saved = localStorage.getItem(LANG_STORAGE_KEY);
@@ -91,9 +89,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [dbTables, setDbTables] = useState<DiningTable[]>([]);
   const [loadingData, setLoadingData] = useState(true);
 
-  const [authReady, setAuthReady] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [user, setUser] = useState<AdminActor | null>(null);
 
   const [activeTableCode, setActiveTableCode] = useState<string>('');
   const [activeOrderType, setActiveOrderType] = useState<OrderType>('dine_in');
@@ -138,31 +135,52 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [cart]);
 
-  // Auth subscription + Admin verification
-  useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
-      setUser(firebaseUser);
-      if (!firebaseUser || !firebaseUser.emailVerified) {
-        setIsAdmin(false);
-        setAuthReady(true);
-        return;
+  const loginWithPin = async (
+    code: string,
+  ): Promise<{ ok: true } | { ok: false; reason: 'invalid_code' | 'too_many_attempts' | 'network_error' }> => {
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      });
+
+      if (res.status === 429) {
+        return { ok: false, reason: 'too_many_attempts' };
       }
-      if (firebaseUser.email === OWNER_EMAIL) {
-        setIsAdmin(true);
-        setAuthReady(true);
-        return;
+
+      if (!res.ok) {
+        return { ok: false, reason: 'invalid_code' };
       }
+
+      const data = (await res.json()) as { token?: string; actor?: AdminActor };
+      if (!data.token || !data.actor) {
+        return { ok: false, reason: 'invalid_code' };
+      }
+
+      setAdminToken(data.token);
+      setUser(data.actor);
+      return { ok: true };
+    } catch {
+      return { ok: false, reason: 'network_error' };
+    }
+  };
+
+  const signOutAdmin = async (): Promise<void> => {
+    const token = adminToken;
+    setAdminToken(null);
+    setUser(null);
+    if (token) {
       try {
-        const adminSnap = await getDoc(doc(db, 'admins', firebaseUser.uid));
-        setIsAdmin(adminSnap.exists());
+        await fetch('/api/admin/logout', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        });
       } catch {
-        setIsAdmin(false);
-      } finally {
-        setAuthReady(true);
+        // ignore network errors on logout
       }
-    });
-    return unsub;
-  }, []);
+    }
+  };
 
   // Firestore real-time catalog listeners
   useEffect(() => {
@@ -292,9 +310,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         tables,
         isDatabaseSeeded,
         loadingData,
-        authReady,
+        authReady: true,
         user,
-        isAdmin,
+        isAdmin: Boolean(adminToken && user),
+        loginWithPin,
+        signOutAdmin,
         activeTableCode,
         setActiveTableCode,
         activeOrderType,

@@ -1,16 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import type { User } from 'firebase/auth';
 import { Check, ChefHat, Clock, PackageCheck, ShieldCheck, X } from 'lucide-react';
 import { ADMIN_STRINGS } from '../../i18n/adminTranslations';
 import { formatDZD } from '../../i18n/translations';
 import { updateOrderStatus } from '../../services/firestoreService';
-import type { Language, Order, OrderStatusValue, Product } from '../../types/restaurant';
+import type { AdminActor, Language, Order, OrderStatusValue, Product } from '../../types/restaurant';
 
 interface AdminOrdersProps {
   orders: Order[];
   products: Product[];
   lang: Language;
-  user: User;
+  user: AdminActor;
 }
 
 export const AdminOrders: React.FC<AdminOrdersProps> = ({ orders, products, lang, user }) => {

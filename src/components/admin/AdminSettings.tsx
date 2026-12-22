@@ -1,21 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import type { User } from 'firebase/auth';
-import { Plus, RotateCcw, Save, Shield, Trash2, Upload } from 'lucide-react';
+import { RotateCcw, Save, Upload } from 'lucide-react';
 import { DEFAULT_SETTINGS } from '../../data/demoSeed';
 import { ADMIN_STRINGS } from '../../i18n/adminTranslations';
-import {
-  addAdminUser,
-  listAdmins,
-  removeAdminUser,
-  saveSettings,
-  uploadImageAsset,
-} from '../../services/firestoreService';
-import type { AdminUser, Language, RestaurantSettings } from '../../types/restaurant';
+import { saveSettings, uploadImageAsset } from '../../services/firestoreService';
+import type { AdminActor, Language, RestaurantSettings } from '../../types/restaurant';
 
 interface AdminSettingsProps {
   settings: RestaurantSettings;
   lang: Language;
-  user: User;
+  user: AdminActor;
   isSeeded: boolean;
 }
 
@@ -27,18 +20,10 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ settings, lang, us
   const [uploadingCover, setUploadingCover] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [admins, setAdmins] = useState<AdminUser[]>([]);
-  const [newAdminUid, setNewAdminUid] = useState('');
-  const [newAdminEmail, setNewAdminEmail] = useState('');
-  const [newAdminName, setNewAdminName] = useState('');
 
   useEffect(() => {
     setForm(settings);
   }, [settings]);
-
-  useEffect(() => {
-    listAdmins().then(setAdmins).catch(() => {});
-  }, []);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,24 +57,6 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ settings, lang, us
       if (target === 'logo') setUploadingLogo(false);
       else setUploadingCover(false);
     }
-  };
-
-  const handleAddAdmin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newAdminUid.trim() || !newAdminEmail.trim()) return;
-    await addAdminUser(
-      {
-        uid: newAdminUid.trim(),
-        email: newAdminEmail.trim(),
-        displayName: newAdminName.trim() || 'Manager',
-        role: 'manager',
-      },
-      user,
-    );
-    setNewAdminUid('');
-    setNewAdminEmail('');
-    setNewAdminName('');
-    setAdmins(await listAdmins());
   };
 
   return (
@@ -382,70 +349,6 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ settings, lang, us
           </button>
         </div>
       </form>
-
-      {/* Authorized Staff Admins */}
-      <div className="rounded-2xl bg-[#1C1C1C] border border-white/10 p-4 sm:p-6 space-y-4">
-        <div className="flex items-center gap-2">
-          <Shield className="w-5 h-5 text-[#D4AF37] shrink-0" />
-          <h3 className="text-base font-bold text-white">{t.adminsTitle}</h3>
-        </div>
-        <p className="text-xs text-[#BDBDBD] prose-measure">{t.adminsSubtitle}</p>
-
-        <form onSubmit={handleAddAdmin} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <input
-            required
-            dir="ltr"
-            value={newAdminUid}
-            onChange={(e) => setNewAdminUid(e.target.value)}
-            placeholder={t.uidPlaceholder}
-            className="min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white"
-          />
-          <input
-            required
-            type="email"
-            dir="ltr"
-            value={newAdminEmail}
-            onChange={(e) => setNewAdminEmail(e.target.value)}
-            placeholder={t.emailPlaceholder}
-            className="min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white"
-          />
-          <input
-            value={newAdminName}
-            onChange={(e) => setNewAdminName(e.target.value)}
-            placeholder={t.displayNamePlaceholder}
-            className="min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white"
-          />
-          <button
-            type="submit"
-            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-[#D4AF37] text-black text-xs font-bold cursor-pointer"
-          >
-            <Plus className="w-4 h-4 shrink-0" /> {t.authorizeBtn}
-          </button>
-        </form>
-
-        <div className="divide-y divide-white/8">
-          {admins.map((adm) => (
-            <div key={adm.uid} className="py-2.5 flex items-center justify-between gap-3 text-xs">
-              <div className="min-w-0 break-words">
-                <span className="font-semibold text-white">{adm.displayName}</span> ·{' '}
-                <span className="text-[#BDBDBD]">{adm.email}</span>{' '}
-                <span className="font-mono-num text-[#D4AF37] break-all">({adm.uid})</span>
-              </div>
-              <button
-                type="button"
-                onClick={async () => {
-                  await removeAdminUser(adm.uid, adm.email, user);
-                  setAdmins(await listAdmins());
-                }}
-                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#BDBDBD] hover:text-[#E53935] shrink-0 cursor-pointer"
-                aria-label="Remove admin"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
     </div>
   );
 };

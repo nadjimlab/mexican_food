@@ -174,6 +174,11 @@ export interface OrderStatusDoc {
   updatedAt?: unknown;
 }
 
+export interface AdminActor {
+  uid: string;
+  email: string;
+}
+
 export interface AdminUser {
   uid: string;
   email: string;
