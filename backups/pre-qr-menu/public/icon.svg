@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#101010"/>
+  <rect x="28" y="28" width="456" height="456" rx="76" fill="#1C1C1C" stroke="#D4AF37" stroke-width="8"/>
+  <path d="M96 156h320l-22 36H118z" fill="#E53935"/>
+  <path d="M126 356h260l-18-28H144z" fill="#D4AF37"/>
+  <text x="256" y="286" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="146" fill="#FFFFFF" letter-spacing="-4">39</text>
+  <text x="256" y="330" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="26" fill="#D4AF37" letter-spacing="6">MEXICAN</text>
+</svg>

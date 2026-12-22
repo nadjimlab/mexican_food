@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { jsPDF } from 'jspdf';
-import { Download, FileText, Plus, Printer, RefreshCw, Trash2 } from 'lucide-react';
+import { Download, Edit2, FileText, Plus, Power, Printer, RefreshCw, Trash2, X } from 'lucide-react';
 import { ADMIN_STRINGS } from '../../i18n/adminTranslations';
 import { tText } from '../../i18n/translations';
 import { deleteTable, saveTable } from '../../services/firestoreService';
@@ -13,6 +13,15 @@ interface AdminQRStudioProps {
   lang: Language;
   user: AdminActor;
   isSeeded: boolean;
+}
+
+function escapeXml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
 }
 
 /**
@@ -101,24 +110,33 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
   const [newType, setNewType] = useState<QRType>('table');
   const [creating, setCreating] = useState(false);
 
+  const [editingTable, setEditingTable] = useState<Omit<DiningTable, 'createdAt' | 'updatedAt'> | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
   const normalizedOrigin = baseUrl.replace(/\/+$/, '');
 
   useEffect(() => {
     localStorage.setItem('mf39_qr_base_url', baseUrl);
   }, [baseUrl]);
 
+  useEffect(() => {
+    if (!editingTable) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setEditingTable(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [editingTable]);
+
   const handleCreateTable = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanCode = newCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
     if (cleanCode.length < 2) return;
     setCreating(true);
+    setNotice(null);
     try {
-      const targetPath =
-        newType === 'restaurant'
-          ? '/menu'
-          : newType === 'takeaway'
-            ? '/menu?mode=takeaway'
-            : `/menu?table=${cleanCode}`;
+      const targetPath = newType === 'restaurant' ? '/menu' : `/menu?table=${cleanCode}`;
       await saveTable(
         {
           id: `table_${cleanCode.toLowerCase()}_${Date.now()}`,
@@ -129,7 +147,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
             en: newType === 'table' ? `Table ${cleanCode}` : cleanCode,
           },
           zone: newZone.trim() || 'Main Hall',
-          seats: newSeats,
+          seats: Math.max(1, Math.min(30, Number(newSeats) || 4)),
           qrType: newType,
           targetPath,
           isActive: true,
@@ -138,8 +156,48 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
         user,
       );
       setNewCode('');
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Failed to add table');
     } finally {
       setCreating(false);
+    }
+  };
+
+  const handleToggleActive = async (tbl: DiningTable) => {
+    setNotice(null);
+    try {
+      await saveTable({ ...tbl, isActive: !tbl.isActive }, false, user);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Failed to update table status');
+    }
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTable) return;
+    const cleanCode = editingTable.code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    if (cleanCode.length < 2) return;
+    setSavingEdit(true);
+    setNotice(null);
+    try {
+      const safeType: QRType = editingTable.qrType === 'restaurant' ? 'restaurant' : 'table';
+      const targetPath = safeType === 'restaurant' ? '/menu' : `/menu?table=${cleanCode}`;
+      await saveTable(
+        {
+          ...editingTable,
+          code: cleanCode,
+          qrType: safeType,
+          targetPath,
+          seats: Math.max(1, Math.min(30, Number(editingTable.seats) || 4)),
+        },
+        false,
+        user,
+      );
+      setEditingTable(null);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Failed to update table');
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -203,24 +261,51 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
 
   const downloadSvg = async (tbl: DiningTable) => {
     const fullUrl = `${normalizedOrigin}${tbl.targetPath}`;
-    const svgString = await QRCode.toString(fullUrl, {
+    const rawQrSvg = await QRCode.toString(fullUrl, {
       type: 'svg',
-      margin: 2,
+      margin: 1,
       errorCorrectionLevel: 'H',
       color: { dark: '#101010', light: '#FFFFFF' },
     });
-    const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+
+    const innerMatch = rawQrSvg.match(/<svg[^>]*viewBox="([^"]+)"[^>]*>([\s\S]*?)<\/svg>/i);
+    const qrViewBox = innerMatch?.[1] || '0 0 41 41';
+    const qrInner = innerMatch?.[2] || '';
+
+    const brandedSvg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 540" width="440" height="540">
+  <rect width="440" height="540" rx="20" fill="#101010"/>
+  <rect x="12" y="12" width="416" height="516" rx="14" fill="none" stroke="#D4AF37" stroke-width="4"/>
+  <text x="220" y="58" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="24" font-weight="700">${escapeXml(settings.restaurantName)}</text>
+  <text x="220" y="88" text-anchor="middle" fill="#D4AF37" font-family="sans-serif" font-size="17" font-weight="700">${escapeXml(`${tbl.code} · ${tbl.zone}`)}</text>
+  <rect x="55" y="108" width="330" height="330" rx="12" fill="#FFFFFF"/>
+  <svg x="65" y="118" width="310" height="310" viewBox="${escapeXml(qrViewBox)}">
+    ${qrInner}
+  </svg>
+  <rect x="195" y="248" width="50" height="50" rx="8" fill="#101010" stroke="#D4AF37" stroke-width="2.5"/>
+  <text x="220" y="281" text-anchor="middle" fill="#E53935" font-family="sans-serif" font-size="22" font-weight="800">39</text>
+  <text x="220" y="472" text-anchor="middle" fill="#BDBDBD" font-family="sans-serif" font-size="13">${escapeXml(t.scanCaption)}</text>
+  <text x="220" y="498" text-anchor="middle" fill="#9E9E9E" font-family="monospace" font-size="10">${escapeXml(fullUrl)}</text>
+</svg>`;
+
+    const blob = new Blob([brandedSvg], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.download = `QR_${tbl.code}.svg`;
+    link.download = `${settings.restaurantName.replace(/\s+/g, '_')}_QR_${tbl.code}.svg`;
     link.href = url;
     link.click();
     URL.revokeObjectURL(url);
   };
 
   const exportA4PdfSheet = async () => {
-    const docPdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
     const activeTables = tables.filter((tbl) => tbl.isActive);
+    if (activeTables.length === 0) {
+      setNotice(t.noActiveTablesPdf);
+      return;
+    }
+    setNotice(null);
+
+    const docPdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
     const cols = 2;
     const rows = 3;
     const perPage = cols * rows;
@@ -260,7 +345,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
 
       docPdf.setTextColor(200, 200, 200);
       docPdf.setFontSize(7.5);
-      docPdf.text('Scan to view menu & order', x + 43, y + 71, { align: 'center' });
+      docPdf.text(t.pdfTitleCaption, x + 43, y + 71, { align: 'center' });
       docPdf.text(tbl.targetPath, x + 43, y + 76, { align: 'center' });
     }
 
@@ -279,7 +364,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
-              onClick={exportA4PdfSheet}
+              onClick={() => void exportA4PdfSheet()}
               className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#D4AF37] hover:bg-[#c49f2d] text-black text-xs font-bold cursor-pointer"
             >
               <FileText className="w-4 h-4 shrink-0" /> {t.exportPdf}
@@ -293,6 +378,12 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
             </button>
           </div>
         </div>
+
+        {notice && (
+          <div className="text-xs text-[#D4AF37] bg-[#D4AF37]/10 border border-[#D4AF37]/30 p-3 rounded-xl">
+            {notice}
+          </div>
+        )}
 
         {/* Production Base URL Config */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-2 border-t border-white/10">
@@ -346,7 +437,6 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
             className="min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white"
           >
             <option value="table">{t.types.table}</option>
-            <option value="takeaway">{t.types.takeaway}</option>
             <option value="restaurant">{t.types.restaurant}</option>
           </select>
           <button
@@ -366,18 +456,33 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
           return (
             <div
               key={tbl.id}
-              className="rounded-2xl bg-[#1C1C1C] border border-white/10 p-4 sm:p-5 flex flex-col items-center text-center space-y-4 print:border-black print:bg-white print:text-black min-w-0"
+              className={`rounded-2xl bg-[#1C1C1C] border p-4 sm:p-5 flex flex-col items-center text-center space-y-4 print:border-black print:bg-white print:text-black min-w-0 transition-opacity ${
+                tbl.isActive ? 'border-white/10' : 'border-white/5 opacity-60'
+              }`}
             >
               <div className="w-full flex items-center justify-between gap-2 text-xs text-[#BDBDBD] no-print">
-                <span className="font-semibold text-[#D4AF37] uppercase truncate">{t.types[tbl.qrType]}</span>
+                <span className="font-semibold text-[#D4AF37] uppercase truncate">
+                  {t.types[tbl.qrType] || tbl.qrType}
+                </span>
                 <span className="shrink-0">
                   {tbl.zone} · {tbl.seats} {t.seatsUnit}
                 </span>
               </div>
 
-              <div>
-                <div className="font-display text-2xl font-bold text-white print:text-black">
-                  {tbl.code}
+              <div className="space-y-1">
+                <div className="flex items-center justify-center gap-2">
+                  <span className="font-display text-2xl font-bold text-white print:text-black">
+                    {tbl.code}
+                  </span>
+                  <span
+                    className={`no-print text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                      tbl.isActive
+                        ? 'bg-emerald-500/15 text-emerald-400'
+                        : 'bg-[#E53935]/15 text-[#E53935]'
+                    }`}
+                  >
+                    {tbl.isActive ? t.activeLabel : t.inactiveLabel}
+                  </span>
                 </div>
                 <div className="text-xs text-[#BDBDBD] print:text-black">{tText(tbl.label, lang)}</div>
               </div>
@@ -388,26 +493,49 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
                 {fullUrl}
               </div>
 
-              <div className="w-full flex items-center justify-center gap-2 pt-2 border-t border-white/10 no-print">
+              <div className="w-full flex flex-wrap items-center justify-center gap-2 pt-2 border-t border-white/10 no-print">
                 <button
                   type="button"
-                  onClick={() => downloadPng(tbl)}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-xl bg-[#101010] border border-white/15 text-xs font-semibold text-white hover:border-[#D4AF37] cursor-pointer"
+                  onClick={() => void downloadPng(tbl)}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-2.5 rounded-xl bg-[#101010] border border-white/15 text-xs font-semibold text-white hover:border-[#D4AF37] cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5 shrink-0" /> PNG
                 </button>
                 <button
                   type="button"
-                  onClick={() => downloadSvg(tbl)}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-xl bg-[#101010] border border-white/15 text-xs font-semibold text-white hover:border-[#D4AF37] cursor-pointer"
+                  onClick={() => void downloadSvg(tbl)}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-2.5 rounded-xl bg-[#101010] border border-white/15 text-xs font-semibold text-white hover:border-[#D4AF37] cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5 shrink-0" /> SVG
                 </button>
                 <button
                   type="button"
-                  onClick={() => deleteTable(tbl.id, tbl.code, user)}
-                  className="min-h-[44px] min-w-[44px] rounded-xl bg-[#101010] border border-white/15 flex items-center justify-center text-[#BDBDBD] hover:text-[#E53935] shrink-0 cursor-pointer"
+                  onClick={() => void handleToggleActive(tbl)}
+                  title={tbl.isActive ? t.inactiveLabel : t.activeLabel}
+                  aria-label={tbl.isActive ? t.inactiveLabel : t.activeLabel}
+                  className={`min-h-[44px] min-w-[44px] rounded-xl border flex items-center justify-center shrink-0 cursor-pointer ${
+                    tbl.isActive
+                      ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25'
+                      : 'bg-[#101010] border-white/15 text-[#BDBDBD] hover:text-white'
+                  }`}
+                >
+                  <Power className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingTable({ ...tbl })}
+                  title={t.editTable}
+                  aria-label={t.editTable}
+                  className="min-h-[44px] min-w-[44px] rounded-xl bg-[#101010] border border-white/15 flex items-center justify-center text-[#BDBDBD] hover:text-white shrink-0 cursor-pointer"
+                >
+                  <Edit2 className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void deleteTable(tbl.id, tbl.code, user)}
+                  title="Delete"
                   aria-label="Delete table"
+                  className="min-h-[44px] min-w-[44px] rounded-xl bg-[#101010] border border-white/15 flex items-center justify-center text-[#BDBDBD] hover:text-[#E53935] shrink-0 cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -416,6 +544,146 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
           );
         })}
       </div>
+
+      {/* Edit Table Modal */}
+      {editingTable && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="table-editor-title"
+          onClick={() => setEditingTable(null)}
+        >
+          <form
+            onSubmit={handleSaveEdit}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-2xl bg-[#1C1C1C] border border-white/10 p-5 sm:p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h4 id="table-editor-title" className="text-lg font-bold text-white">
+                {t.editTable}
+              </h4>
+              <button
+                type="button"
+                onClick={() => setEditingTable(null)}
+                aria-label="Close"
+                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#BDBDBD] hover:text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs text-[#BDBDBD] mb-1">{t.tableCodePlaceholder}</label>
+                <input
+                  required
+                  value={editingTable.code}
+                  onChange={(e) => setEditingTable({ ...editingTable, code: e.target.value })}
+                  className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white uppercase"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-[#BDBDBD] mb-1">{t.zonePlaceholder}</label>
+                <input
+                  value={editingTable.zone}
+                  onChange={(e) => setEditingTable({ ...editingTable, zone: e.target.value })}
+                  className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-[#BDBDBD] mb-1">{t.seatsPlaceholder}</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={30}
+                  value={editingTable.seats}
+                  onChange={(e) => setEditingTable({ ...editingTable, seats: Number(e.target.value) })}
+                  className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white font-mono-num"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs text-[#BDBDBD] mb-1">{t.labelFr}</label>
+                <input
+                  required
+                  value={editingTable.label.fr}
+                  onChange={(e) =>
+                    setEditingTable({
+                      ...editingTable,
+                      label: { ...editingTable.label, fr: e.target.value },
+                    })
+                  }
+                  className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-[#BDBDBD] mb-1">{t.labelEn}</label>
+                <input
+                  required
+                  value={editingTable.label.en}
+                  onChange={(e) =>
+                    setEditingTable({
+                      ...editingTable,
+                      label: { ...editingTable.label, en: e.target.value },
+                    })
+                  }
+                  className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-[#BDBDBD] mb-1">{t.labelAr}</label>
+                <input
+                  required
+                  dir="rtl"
+                  value={editingTable.label.ar}
+                  onChange={(e) =>
+                    setEditingTable({
+                      ...editingTable,
+                      label: { ...editingTable.label, ar: e.target.value },
+                    })
+                  }
+                  className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+              <select
+                value={editingTable.qrType === 'restaurant' ? 'restaurant' : 'table'}
+                onChange={(e) => setEditingTable({ ...editingTable, qrType: e.target.value as QRType })}
+                className="min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
+              >
+                <option value="table">{t.types.table}</option>
+                <option value="restaurant">{t.types.restaurant}</option>
+              </select>
+
+              <label className="inline-flex items-center gap-2 min-h-[44px] text-xs text-[#BDBDBD] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={editingTable.isActive}
+                  onChange={(e) => setEditingTable({ ...editingTable, isActive: e.target.checked })}
+                  className="w-4 h-4"
+                />
+                <span>{t.activeLabel}</span>
+              </label>
+            </div>
+
+            <div className="pt-2 flex justify-end">
+              <button
+                type="submit"
+                disabled={savingEdit}
+                className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#E53935] text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {savingEdit ? t.saving : t.saveTable}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };
+

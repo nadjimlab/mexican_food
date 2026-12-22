@@ -63,6 +63,7 @@ export const AdminProducts: React.FC<AdminProductsProps> = ({
       slug: '',
       name: { ar: '', fr: '', en: '' },
       description: { ar: '', fr: '', en: '' },
+      ingredients: { ar: '', fr: '', en: '' },
       imageUrl: GENERATED_IMAGES.burger,
       galleryUrls: [GENERATED_IMAGES.burger],
       price: 700,
@@ -81,7 +82,10 @@ export const AdminProducts: React.FC<AdminProductsProps> = ({
   const openEdit = (prod: Product) => {
     setIsNew(false);
     setErr(null);
-    setEditing({ ...prod });
+    setEditing({
+      ...prod,
+      ingredients: prod.ingredients || { ar: '', fr: '', en: '' },
+    });
   };
 
   const handleUploadImage = async (file: File) => {
@@ -459,6 +463,56 @@ export const AdminProducts: React.FC<AdminProductsProps> = ({
                 value={editing.description.ar}
                 onChange={(e) => setEditing({ ...editing, description: { ...editing.description, ar: e.target.value } })}
                 placeholder={t.descriptionAr}
+                className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="block text-xs text-[#BDBDBD]">{t.ingredientsLabel}</label>
+              <input
+                value={editing.ingredients?.fr || ''}
+                onChange={(e) =>
+                  setEditing({
+                    ...editing,
+                    ingredients: {
+                      ar: editing.ingredients?.ar || '',
+                      en: editing.ingredients?.en || '',
+                      fr: e.target.value,
+                    },
+                  })
+                }
+                placeholder={t.ingredientsFr}
+                className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
+              />
+              <input
+                value={editing.ingredients?.en || ''}
+                onChange={(e) =>
+                  setEditing({
+                    ...editing,
+                    ingredients: {
+                      ar: editing.ingredients?.ar || '',
+                      fr: editing.ingredients?.fr || '',
+                      en: e.target.value,
+                    },
+                  })
+                }
+                placeholder={t.ingredientsEn}
+                className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
+              />
+              <input
+                dir="rtl"
+                value={editing.ingredients?.ar || ''}
+                onChange={(e) =>
+                  setEditing({
+                    ...editing,
+                    ingredients: {
+                      fr: editing.ingredients?.fr || '',
+                      en: editing.ingredients?.en || '',
+                      ar: e.target.value,
+                    },
+                  })
+                }
+                placeholder={t.ingredientsAr}
                 className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
               />
             </div>

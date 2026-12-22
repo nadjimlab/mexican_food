@@ -12,12 +12,25 @@ service cloud.firestore {
       allow get: if true;
     }
 
-    // 1. Hardened Global Primitives
+    // 1. Hardened Global Primitives & Identity Helpers
     function incoming() {
       return request.resource.data;
     }
     function existing() {
       return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isOwner() {
+      return isVerified() && request.auth.token.email == 'jimiweb73@gmail.com';
+    }
+    function isAdmin() {
+      return isOwner()
+        || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
@@ -99,7 +112,7 @@ service cloud.firestore {
           'isDemo', 'spicyLevel', 'variants', 'extras', 'displayOrder', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'categoryId', 'slug', 'name', 'description', 'imageUrl', 'galleryUrls',
+          'categoryId', 'slug', 'name', 'description', 'ingredients', 'imageUrl', 'galleryUrls',
           'price', 'discountPrice', 'prepTimeMinutes', 'isAvailable', 'isFeatured',
           'isDemo', 'spicyLevel', 'variants', 'extras', 'displayOrder', 'createdAt', 'updatedAt'
         ])
@@ -107,6 +120,7 @@ service cloud.firestore {
         && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 100
         && isTrilingualMap(data.name, 120)
         && isTrilingualMap(data.description, 600)
+        && (!('ingredients' in data) || data.ingredients == null || isTrilingualMap(data.ingredients, 500))
         && data.imageUrl is string && data.imageUrl.size() <= 350000
         && data.galleryUrls is list && data.galleryUrls.size() <= 6
         && data.price is number && data.price >= 0 && data.price <= 1000000
@@ -151,87 +165,13 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'code', 'label', 'zone', 'seats', 'qrType', 'targetPath', 'isActive', 'createdAt', 'updatedAt'
         ])
-        && data.code is string && data.code.size() >= 2 && data.code.size() <= 32
+        && data.code is string && data.code.size() >= 2 && data.code.size() <= 32 && data.code.matches('^[A-Z0-9_\\-]+$')
         && isTrilingualMap(data.label, 80)
         && data.zone is string && data.zone.size() <= 64
         && data.seats is int && data.seats >= 1 && data.seats <= 30
         && data.qrType in ['restaurant', 'table', 'takeaway']
         && data.targetPath is string && data.targetPath.size() >= 1 && data.targetPath.size() <= 200
         && data.isActive is bool
-        && data.createdAt is timestamp
-        && data.updatedAt == request.time;
-    }
-
-    function isValidOrderShape(data) {
-      return data.keys().hasAll([
-          'orderNumber', 'orderType', 'tableCode', 'customerName', 'customerPhone',
-          'deliveryAddress', 'notes', 'language', 'items', 'subtotal', 'deliveryFee',
-          'total', 'status', 'channel', 'createdAt', 'updatedAt'
-        ])
-        && data.keys().hasOnly([
-          'orderNumber', 'orderType', 'tableCode', 'customerName', 'customerPhone',
-          'deliveryAddress', 'notes', 'language', 'items', 'subtotal', 'deliveryFee',
-          'total', 'status', 'channel', 'createdAt', 'updatedAt'
-        ])
-        && data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 32
-        && data.orderType in ['dine_in', 'takeaway', 'delivery']
-        && data.tableCode is string && data.tableCode.size() <= 32
-        && data.customerName is string && data.customerName.size() <= 100
-        && data.customerPhone is string && data.customerPhone.size() <= 32
-        && (data.orderType == 'dine_in' || (data.customerName.size() >= 2 && data.customerPhone.size() >= 6))
-        && data.deliveryAddress is string && data.deliveryAddress.size() <= 250
-        && (data.orderType != 'delivery' || data.deliveryAddress.size() >= 4)
-        && (data.orderType != 'dine_in' || data.tableCode.size() >= 1)
-        && data.notes is string && data.notes.size() <= 400
-        && data.language in ['ar', 'fr', 'en']
-        && data.items is list && data.items.size() >= 1 && data.items.size() <= 30
-        && data.items[0] is map
-        && data.items[0].keys().hasAll(['productId', 'productName', 'quantity', 'unitPrice', 'lineTotal'])
-        && isValidId(data.items[0].productId)
-        && data.items[0].quantity is int && data.items[0].quantity >= 1 && data.items[0].quantity <= 50
-        && data.items[0].unitPrice is number && data.items[0].unitPrice > 0
-        && data.items[0].lineTotal is number && data.items[0].lineTotal >= data.items[0].unitPrice * data.items[0].quantity
-        && data.subtotal is number && data.subtotal >= data.items[0].lineTotal && data.subtotal <= 500000
-        && data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 10000
-        && data.total is number && data.total == data.subtotal + data.deliveryFee
-        && data.status in ['pending', 'accepted', 'preparing', 'ready', 'completed', 'rejected', 'cancelled']
-        && data.channel in ['web', 'whatsapp']
-        && data.createdAt is timestamp
-        && data.updatedAt == request.time;
-    }
-
-    function isOrderPriceVerified(data) {
-      let prod = get(/databases/$(database)/documents/products/$(data.items[0].productId)).data;
-      let settings = get(/databases/$(database)/documents/restaurant_settings/default).data;
-      let basePrice = (prod.discountPrice != null && prod.discountPrice > 0) ? prod.discountPrice : prod.price;
-      let expectedDeliveryFee = (data.orderType == 'delivery' && settings.deliveryEnabled)
-        ? ((settings.freeDeliveryThreshold > 0 && data.subtotal >= settings.freeDeliveryThreshold) ? 0 : settings.deliveryFee)
-        : 0;
-      return exists(/databases/$(database)/documents/restaurant_settings/default)
-        && exists(/databases/$(database)/documents/products/$(data.items[0].productId))
-        && prod.isAvailable == true
-        && data.items[0].unitPrice >= basePrice
-        && data.deliveryFee == expectedDeliveryFee;
-    }
-
-    function isValidOrderStatus(data) {
-      return data.keys().hasAll([
-          'orderNumber', 'orderType', 'tableCode', 'itemCount', 'subtotal',
-          'deliveryFee', 'total', 'prepTimeMinutes', 'status', 'createdAt', 'updatedAt'
-        ])
-        && data.keys().hasOnly([
-          'orderNumber', 'orderType', 'tableCode', 'itemCount', 'subtotal',
-          'deliveryFee', 'total', 'prepTimeMinutes', 'status', 'createdAt', 'updatedAt'
-        ])
-        && data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 32
-        && data.orderType in ['dine_in', 'takeaway', 'delivery']
-        && data.tableCode is string && data.tableCode.size() <= 32
-        && data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 100
-        && data.subtotal is number && data.subtotal > 0 && data.subtotal <= 500000
-        && data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 10000
-        && data.total is number && data.total == data.subtotal + data.deliveryFee
-        && data.prepTimeMinutes is int && data.prepTimeMinutes >= 1 && data.prepTimeMinutes <= 240
-        && data.status in ['pending', 'accepted', 'preparing', 'ready', 'completed', 'rejected', 'cancelled']
         && data.createdAt is timestamp
         && data.updatedAt == request.time;
     }
@@ -251,89 +191,80 @@ service cloud.firestore {
     match /restaurant_settings/{settingId} {
       allow get: if isValidId(settingId);
       allow list: if true;
-      allow create: if isValidId(settingId) && isValidSettings(incoming());
-      allow update: if isValidId(settingId) && isValidSettings(incoming());
+      allow create: if isAdmin() && isValidId(settingId) && isValidSettings(incoming());
+      allow update: if isAdmin() && isValidId(settingId) && isValidSettings(incoming());
       allow delete: if false;
     }
 
     match /categories/{categoryId} {
       allow get: if isValidId(categoryId);
       allow list: if true;
-      allow create: if isValidId(categoryId) && isValidCategory(incoming()) && incoming().createdAt == request.time;
-      allow update: if isValidId(categoryId) && isValidCategory(incoming()) && incoming().createdAt == existing().createdAt;
-      allow delete: if isValidId(categoryId);
+      allow create: if isAdmin() && isValidId(categoryId) && isValidCategory(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(categoryId) && isValidCategory(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(categoryId);
     }
 
     match /products/{productId} {
       allow get: if isValidId(productId);
       allow list: if true;
-      allow create: if isValidId(productId) && isValidProduct(incoming())
+      allow create: if isAdmin()
+        && isValidId(productId)
+        && isValidProduct(incoming())
         && incoming().createdAt == request.time
-        && exists(/databases/$(database)/documents/categories/$(incoming().categoryId));
-      allow update: if isValidId(productId) && isValidProduct(incoming())
+        && existsAfter(/databases/$(database)/documents/categories/$(incoming().categoryId));
+      allow update: if isAdmin()
+        && isValidId(productId)
+        && isValidProduct(incoming())
         && incoming().createdAt == existing().createdAt
-        && exists(/databases/$(database)/documents/categories/$(incoming().categoryId));
-      allow delete: if isValidId(productId);
+        && existsAfter(/databases/$(database)/documents/categories/$(incoming().categoryId));
+      allow delete: if isAdmin() && isValidId(productId);
     }
 
     match /promotions/{promotionId} {
       allow get: if isValidId(promotionId);
       allow list: if true;
-      allow create: if isValidId(promotionId) && isValidPromotion(incoming()) && incoming().createdAt == request.time;
-      allow update: if isValidId(promotionId) && isValidPromotion(incoming()) && incoming().createdAt == existing().createdAt;
-      allow delete: if isValidId(promotionId);
+      allow create: if isAdmin() && isValidId(promotionId) && isValidPromotion(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(promotionId) && isValidPromotion(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(promotionId);
     }
 
     match /tables/{tableId} {
       allow get: if isValidId(tableId);
       allow list: if true;
-      allow create: if isValidId(tableId) && isValidTable(incoming()) && incoming().createdAt == request.time;
-      allow update: if isValidId(tableId) && isValidTable(incoming()) && incoming().createdAt == existing().createdAt;
-      allow delete: if isValidId(tableId);
+      allow create: if isAdmin() && isValidId(tableId) && isValidTable(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(tableId) && isValidTable(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(tableId);
     }
 
+    // Online ordering disabled: lock orders & order_status against all writes; legacy reads admin-only
     match /orders/{orderId} {
-      allow get: if isValidId(orderId);
-      allow list: if true;
-      allow create: if isValidId(orderId)
-        && isValidOrderShape(incoming())
-        && incoming().status == 'pending'
-        && incoming().createdAt == request.time
-        && isOrderPriceVerified(incoming())
-        && existsAfter(/databases/$(database)/documents/order_status/$(orderId));
-      allow update: if isValidId(orderId)
-        && isValidOrderShape(incoming())
-        && incoming().createdAt == existing().createdAt
-        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
-      allow delete: if isValidId(orderId);
+      allow get: if isAdmin() && isValidId(orderId);
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
     }
 
     match /order_status/{orderId} {
-      allow get: if isValidId(orderId);
-      allow list: if true;
-      allow create: if isValidId(orderId)
-        && isValidOrderStatus(incoming())
-        && incoming().status == 'pending'
-        && incoming().createdAt == request.time
-        && existsAfter(/databases/$(database)/documents/orders/$(orderId));
-      allow update: if isValidId(orderId)
-        && isValidOrderStatus(incoming())
-        && incoming().createdAt == existing().createdAt
-        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
-      allow delete: if isValidId(orderId);
+      allow get: if isAdmin() && isValidId(orderId);
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
     }
 
     match /admins/{uid} {
-      allow read, write: if false;
+      allow get: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(uid) && isValidAdmin(incoming(), uid) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(uid) && isValidAdmin(incoming(), uid) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(uid);
     }
 
     match /activity_logs/{logId} {
-      allow get: if isValidId(logId);
-      allow list: if true;
-      allow create: if isValidId(logId)
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(logId)
         && incoming().keys().hasAll(['actorUid', 'actorEmail', 'action', 'entityType', 'summary', 'createdAt'])
         && incoming().keys().hasOnly(['actorUid', 'actorEmail', 'action', 'entityType', 'summary', 'createdAt'])
-        && incoming().actorUid is string && incoming().actorUid.size() >= 1 && incoming().actorUid.size() <= 128
+        && incoming().actorUid == request.auth.uid
         && incoming().actorEmail is string && incoming().actorEmail.size() <= 160
         && incoming().action is string && incoming().action.size() <= 64
         && incoming().entityType is string && incoming().entityType.size() <= 64

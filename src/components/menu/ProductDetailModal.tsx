@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Clock, Flame, Minus, Plus, X } from 'lucide-react';
+import { Clock, Flame, ListChecks, Minus, Plus, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatDZD, tText, UI_STRINGS } from '../../i18n/translations';
 import type { Product, ProductExtra, ProductVariant } from '../../types/restaurant';
@@ -16,7 +16,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   onClose,
   onAdded,
 }) => {
-  const { lang, addToCart } = useApp();
+  const { lang, addToSelection } = useApp();
   const dict = UI_STRINGS[lang];
 
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
@@ -61,6 +61,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const extrasSum = selectedExtras.reduce((sum, e) => sum + e.price, 0);
   const unitTotal = basePrice + variantDelta + extrasSum;
   const grandTotal = unitTotal * quantity;
+  const ingredientsText = tText(product.ingredients, lang).trim();
 
   const toggleExtra = (extra: ProductExtra) => {
     setSelectedExtras((prev) =>
@@ -70,7 +71,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
   const handleAdd = () => {
     if (!product.isAvailable) return;
-    addToCart(product, quantity, selectedVariant, selectedExtras, instructions);
+    addToSelection(product, quantity, selectedVariant, selectedExtras, instructions);
     onAdded();
     onClose();
   };
@@ -164,6 +165,16 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             <p className="text-sm text-[#BDBDBD] mt-2 leading-relaxed prose-measure">
               {tText(product.description, lang)}
             </p>
+
+            {ingredientsText && (
+              <div className="mt-3.5 rounded-xl bg-[#141414] border border-white/10 p-3.5 space-y-1">
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4AF37]">
+                  <ListChecks className="w-3.5 h-3.5 shrink-0" />
+                  <span>{dict.ingredientsLabel}</span>
+                </div>
+                <p className="text-xs sm:text-sm text-[#BDBDBD] leading-relaxed">{ingredientsText}</p>
+              </div>
+            )}
           </div>
 
           {/* Variants / Sizes */}
@@ -226,7 +237,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             </div>
           )}
 
-          {/* Special Instructions */}
+          {/* Special Notes for Waiter */}
           <div>
             <label htmlFor="item-instructions" className="block text-sm font-semibold text-white mb-2">
               {dict.specialInstructions}
@@ -273,7 +284,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             onClick={handleAdd}
             className="flex-1 min-h-[48px] px-4 py-3 rounded-xl bg-[#E53935] hover:bg-[#d32f2f] disabled:bg-white/10 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
-            <span className="truncate">{dict.addToCart}</span>
+            <span className="truncate">{dict.addToSelection}</span>
             <span className="font-mono-num shrink-0">· {formatDZD(grandTotal, lang)}</span>
           </button>
         </div>

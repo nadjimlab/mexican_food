@@ -1,0 +1,279 @@
+{
+  "entities": {
+    "RestaurantSettings": {
+      "title": "RestaurantSettings",
+      "description": "Global restaurant configuration, branding, opening hours, delivery pricing, and WhatsApp integration.",
+      "type": "object",
+      "properties": {
+        "restaurantName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "tagline": { "type": "object" },
+        "welcomeMessage": { "type": "object" },
+        "address": { "type": "string", "maxLength": 200 },
+        "city": { "type": "string", "maxLength": 100 },
+        "country": { "type": "string", "maxLength": 100 },
+        "phoneNumber": { "type": "string", "maxLength": 40 },
+        "whatsappNumber": { "type": "string", "maxLength": 40 },
+        "openingHours": { "type": "object" },
+        "deliveryFee": { "type": "number" },
+        "freeDeliveryThreshold": { "type": "number" },
+        "deliveryEnabled": { "type": "boolean" },
+        "dineInEnabled": { "type": "boolean" },
+        "takeawayEnabled": { "type": "boolean" },
+        "currency": { "type": "string", "maxLength": 10 },
+        "defaultLanguage": { "type": "string", "enum": ["ar", "fr", "en"] },
+        "logoUrl": { "type": "string", "maxLength": 350000 },
+        "coverImageUrl": { "type": "string", "maxLength": 350000 },
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "facebookUrl": { "type": "string", "maxLength": 300 },
+        "tiktokUrl": { "type": "string", "maxLength": 300 },
+        "demoModeActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "restaurantName",
+        "address",
+        "city",
+        "country",
+        "deliveryFee",
+        "freeDeliveryThreshold",
+        "deliveryEnabled",
+        "dineInEnabled",
+        "takeawayEnabled",
+        "currency",
+        "defaultLanguage",
+        "demoModeActive",
+        "updatedAt"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Trilingual food category with display order and visibility toggle.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-z0-9\\-]+$" },
+        "name": { "type": "object" },
+        "description": { "type": "object" },
+        "imageUrl": { "type": "string", "maxLength": 350000 },
+        "displayOrder": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "name", "displayOrder", "isActive", "isDemo", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Menu item with trilingual translations, DZD pricing, sizes/variants, extras/sauces, and demo flag.",
+      "type": "object",
+      "properties": {
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "name": { "type": "object" },
+        "description": { "type": "object" },
+        "imageUrl": { "type": "string", "maxLength": 350000 },
+        "galleryUrls": { "type": "array" },
+        "price": { "type": "number" },
+        "discountPrice": { "type": "number" },
+        "prepTimeMinutes": { "type": "integer" },
+        "isAvailable": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "spicyLevel": { "type": "integer" },
+        "variants": { "type": "array" },
+        "extras": { "type": "array" },
+        "displayOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "categoryId",
+        "slug",
+        "name",
+        "description",
+        "price",
+        "prepTimeMinutes",
+        "isAvailable",
+        "isFeatured",
+        "isDemo",
+        "displayOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Promotion": {
+      "title": "Promotion",
+      "description": "Scheduled special offer banner or product discount.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "object" },
+        "subtitle": { "type": "object" },
+        "badgeText": { "type": "object" },
+        "discountPercent": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "productId": { "type": "string", "maxLength": 128 },
+        "startsAt": { "type": "string", "format": "date-time" },
+        "endsAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "discountPercent", "isActive", "createdAt", "updatedAt"]
+    },
+    "DiningTable": {
+      "title": "DiningTable",
+      "description": "Table and QR code entry point pointing to a permanent public URL.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[A-Z0-9_\\-]+$" },
+        "label": { "type": "object" },
+        "zone": { "type": "string", "maxLength": 64 },
+        "seats": { "type": "integer" },
+        "qrType": { "type": "string", "enum": ["restaurant", "table", "takeaway"] },
+        "targetPath": { "type": "string", "maxLength": 200 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "label", "qrType", "targetPath", "isActive", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order containing contact details, fulfillment type, line items, and verified totals.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "orderType": { "type": "string", "enum": ["dine_in", "takeaway", "delivery"] },
+        "tableCode": { "type": "string", "maxLength": 32 },
+        "customerName": { "type": "string", "maxLength": 100 },
+        "customerPhone": { "type": "string", "maxLength": 32 },
+        "deliveryAddress": { "type": "string", "maxLength": 250 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "language": { "type": "string", "enum": ["ar", "fr", "en"] },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "deliveryFee": { "type": "number" },
+        "total": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "preparing", "ready", "completed", "rejected", "cancelled"]
+        },
+        "channel": { "type": "string", "enum": ["web", "whatsapp"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderNumber",
+        "orderType",
+        "customerName",
+        "customerPhone",
+        "language",
+        "items",
+        "subtotal",
+        "deliveryFee",
+        "total",
+        "status",
+        "channel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderStatus": {
+      "title": "OrderStatus",
+      "description": "Non-PII live order tracking projection paired atomically with each Order.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "orderType": { "type": "string", "enum": ["dine_in", "takeaway", "delivery"] },
+        "tableCode": { "type": "string", "maxLength": 32 },
+        "itemCount": { "type": "integer" },
+        "subtotal": { "type": "number" },
+        "deliveryFee": { "type": "number" },
+        "total": { "type": "number" },
+        "prepTimeMinutes": { "type": "integer" },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "preparing", "ready", "completed", "rejected", "cancelled"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderNumber",
+        "orderType",
+        "itemCount",
+        "subtotal",
+        "deliveryFee",
+        "total",
+        "prepTimeMinutes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized restaurant administrator role record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 6, "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 160 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "role": { "type": "string", "enum": ["owner", "manager"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Immutable audit log of admin menu, order, and settings mutations.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "minLength": 6, "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "action": { "type": "string", "maxLength": 64 },
+        "entityType": { "type": "string", "maxLength": 64 },
+        "summary": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "entityType", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/restaurant_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/RestaurantSettings" },
+      "description": "Global restaurant configuration and settings (doc id: default)."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Trilingual menu categories."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Menu products with variants, extras, and DZD prices."
+    },
+    "/promotions/{promotionId}": {
+      "schema": { "$ref": "#/entities/Promotion" },
+      "description": "Scheduled special offers and promotions."
+    },
+    "/tables/{tableId}": {
+      "schema": { "$ref": "#/entities/DiningTable" },
+      "description": "Tables and QR entry points."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Full customer orders including PII, readable and manageable strictly by admins."
+    },
+    "/order_status/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderStatus" },
+      "description": "Non-PII live order tracking document accessible only by exact unguessable orderId or admin."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin accounts managed strictly by existing admins."
+    },
+    "/activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Immutable admin audit log."
+    }
+  }
+}

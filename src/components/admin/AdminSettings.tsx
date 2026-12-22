@@ -1,9 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { RotateCcw, Save, Upload } from 'lucide-react';
+import { RotateCcw, Save, ShieldCheck, Trash2, Upload, UserPlus } from 'lucide-react';
+import { OWNER_ADMIN_EMAIL } from '../../context/AppContext';
 import { DEFAULT_SETTINGS } from '../../data/demoSeed';
 import { ADMIN_STRINGS } from '../../i18n/adminTranslations';
-import { saveSettings, uploadImageAsset } from '../../services/firestoreService';
-import type { AdminActor, Language, RestaurantSettings } from '../../types/restaurant';
+import {
+  addAdminUser,
+  listAdmins,
+  removeAdminUser,
+  saveSettings,
+  uploadImageAsset,
+} from '../../services/firestoreService';
+import type { AdminActor, AdminUser, Language, RestaurantSettings } from '../../types/restaurant';
 
 interface AdminSettingsProps {
   settings: RestaurantSettings;
@@ -21,9 +28,30 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ settings, lang, us
   const [savedNotice, setSavedNotice] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
+  // Authorized Admins state
+  const [admins, setAdmins] = useState<AdminUser[]>([]);
+  const [newAdminUid, setNewAdminUid] = useState('');
+  const [newAdminEmail, setNewAdminEmail] = useState('');
+  const [newAdminName, setNewAdminName] = useState('');
+  const [adminErr, setAdminErr] = useState<string | null>(null);
+  const [savingAdmin, setSavingAdmin] = useState(false);
+
   useEffect(() => {
     setForm(settings);
   }, [settings]);
+
+  const refreshAdmins = async () => {
+    try {
+      const list = await listAdmins();
+      setAdmins(list);
+    } catch {
+      // Handled silently if permissions prevent non-owner reads
+    }
+  };
+
+  useEffect(() => {
+    void refreshAdmins();
+  }, []);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,7 +60,14 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ settings, lang, us
     setErr(null);
     try {
       const { id: _id, updatedAt: _u, seededAt: _s, ...payload } = form;
-      await saveSettings(payload, user);
+      await saveSettings(
+        {
+          ...payload,
+          deliveryEnabled: false,
+          takeawayEnabled: false,
+        },
+        user,
+      );
       setSavedNotice(true);
       setTimeout(() => setSavedNotice(false), 3000);
     } catch (error) {
@@ -59,6 +94,42 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ settings, lang, us
     }
   };
 
+  const handleAddAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newAdminUid.trim() || !newAdminEmail.trim()) return;
+    setSavingAdmin(true);
+    setAdminErr(null);
+    try {
+      await addAdminUser(
+        {
+          uid: newAdminUid.trim(),
+          email: newAdminEmail.trim(),
+          displayName: newAdminName.trim() || newAdminEmail.trim(),
+          role: 'manager',
+        },
+        user,
+      );
+      setNewAdminUid('');
+      setNewAdminEmail('');
+      setNewAdminName('');
+      await refreshAdmins();
+    } catch (error) {
+      setAdminErr(error instanceof Error ? error.message : 'Failed to authorize administrator');
+    } finally {
+      setSavingAdmin(false);
+    }
+  };
+
+  const handleRemoveAdmin = async (adm: AdminUser) => {
+    setAdminErr(null);
+    try {
+      await removeAdminUser(adm.uid, adm.email, user);
+      await refreshAdmins();
+    } catch (error) {
+      setAdminErr(error instanceof Error ? error.message : 'Failed to revoke administrator');
+    }
+  };
+
   return (
     <div className="space-y-8 max-w-5xl">
       <form onSubmit={handleSave} className="rounded-2xl bg-[#1C1C1C] border border-white/10 p-4 sm:p-6 space-y-6">
@@ -78,7 +149,7 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ settings, lang, us
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label className="block text-xs text-[#BDBDBD] mb-1">{t.restaurantName}</label>
             <input
@@ -104,18 +175,6 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ settings, lang, us
               onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })}
               placeholder="+213 ..."
               className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3.5 text-sm text-white font-mono-num"
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-[#D4AF37] font-semibold mb-1">
-              {t.whatsappLabel}
-            </label>
-            <input
-              dir="ltr"
-              value={form.whatsappNumber}
-              onChange={(e) => setForm({ ...form, whatsappNumber: e.target.value })}
-              placeholder="213XXXXXXXXX"
-              className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-[#D4AF37]/40 px-3.5 text-sm text-white font-mono-num"
             />
           </div>
         </div>
@@ -155,28 +214,8 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ settings, lang, us
           </div>
         </div>
 
-        {/* Delivery & Channels */}
-        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:grid-cols-4 gap-4">
-          <div>
-            <label className="block text-xs text-[#BDBDBD] mb-1">{t.deliveryFee}</label>
-            <input
-              type="number"
-              min={0}
-              value={form.deliveryFee}
-              onChange={(e) => setForm({ ...form, deliveryFee: Number(e.target.value) })}
-              className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white font-mono-num"
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-[#BDBDBD] mb-1">{t.freeDeliveryOver}</label>
-            <input
-              type="number"
-              min={0}
-              value={form.freeDeliveryThreshold}
-              onChange={(e) => setForm({ ...form, freeDeliveryThreshold: Number(e.target.value) })}
-              className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white font-mono-num"
-            />
-          </div>
+        {/* Currency & Default Language */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs text-[#BDBDBD] mb-1">{t.currency}</label>
             <input
@@ -298,35 +337,8 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ settings, lang, us
           </div>
         </div>
 
-        {/* Toggles */}
+        {/* Demo Mode Toggle */}
         <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-[#BDBDBD]">
-          <label className="inline-flex items-center gap-2 min-h-[44px] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={form.dineInEnabled}
-              onChange={(e) => setForm({ ...form, dineInEnabled: e.target.checked })}
-              className="w-4 h-4"
-            />
-            <span>{t.dineInOrdering}</span>
-          </label>
-          <label className="inline-flex items-center gap-2 min-h-[44px] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={form.takeawayEnabled}
-              onChange={(e) => setForm({ ...form, takeawayEnabled: e.target.checked })}
-              className="w-4 h-4"
-            />
-            <span>{t.takeawayOrdering}</span>
-          </label>
-          <label className="inline-flex items-center gap-2 min-h-[44px] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={form.deliveryEnabled}
-              onChange={(e) => setForm({ ...form, deliveryEnabled: e.target.checked })}
-              className="w-4 h-4"
-            />
-            <span>{t.deliveryOrdering}</span>
-          </label>
           <label className="inline-flex items-center gap-2 min-h-[44px] cursor-pointer">
             <input
               type="checkbox"
@@ -349,6 +361,90 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ settings, lang, us
           </button>
         </div>
       </form>
+
+      {/* Authorized Administrators Management */}
+      <section className="rounded-2xl bg-[#1C1C1C] border border-white/10 p-4 sm:p-6 space-y-5">
+        <div>
+          <div className="flex items-center gap-2 text-white font-bold text-base">
+            <ShieldCheck className="w-5 h-5 text-[#D4AF37]" />
+            <h3>{t.adminsTitle}</h3>
+          </div>
+          <p className="text-xs text-[#BDBDBD] mt-1 prose-measure">{t.adminsSubtitle}</p>
+        </div>
+
+        {adminErr && (
+          <div className="text-xs text-[#E53935] bg-[#E53935]/10 border border-[#E53935]/30 p-3 rounded-xl">
+            {adminErr}
+          </div>
+        )}
+
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#101010] border border-[#D4AF37]/30 px-4 py-3 text-xs">
+            <div>
+              <div className="font-semibold text-white">{OWNER_ADMIN_EMAIL}</div>
+              <div className="text-[#D4AF37] text-[11px]">{t.ownerTag}</div>
+            </div>
+            <span className="text-[11px] text-emerald-400 font-semibold">Owner</span>
+          </div>
+
+          {admins.map((adm) => (
+            <div
+              key={adm.uid}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#101010] border border-white/10 px-4 py-3 text-xs"
+            >
+              <div className="min-w-0">
+                <div className="font-semibold text-white truncate">
+                  {adm.displayName} ({adm.email})
+                </div>
+                <div className="font-mono-num text-[11px] text-[#BDBDBD] truncate">UID: {adm.uid}</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleRemoveAdmin(adm)}
+                className="min-h-[40px] min-w-[40px] rounded-xl bg-[#1C1C1C] border border-white/10 flex items-center justify-center text-[#BDBDBD] hover:text-[#E53935] cursor-pointer"
+                aria-label="Revoke admin"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <form onSubmit={handleAddAdmin} className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2 border-t border-white/10">
+          <input
+            required
+            dir="ltr"
+            value={newAdminUid}
+            onChange={(e) => setNewAdminUid(e.target.value)}
+            placeholder={t.uidPlaceholder}
+            className="min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white font-mono-num"
+          />
+          <input
+            required
+            type="email"
+            dir="ltr"
+            value={newAdminEmail}
+            onChange={(e) => setNewAdminEmail(e.target.value)}
+            placeholder={t.emailPlaceholder}
+            className="min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white"
+          />
+          <input
+            value={newAdminName}
+            onChange={(e) => setNewAdminName(e.target.value)}
+            placeholder={t.displayNamePlaceholder}
+            className="min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white"
+          />
+          <button
+            type="submit"
+            disabled={savingAdmin}
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-[#D4AF37] hover:bg-[#c49f2d] text-black text-xs font-bold cursor-pointer disabled:opacity-50"
+          >
+            <UserPlus className="w-4 h-4 shrink-0" />
+            <span>{t.authorizeBtn}</span>
+          </button>
+        </form>
+      </section>
     </div>
   );
 };
+

@@ -66,6 +66,7 @@ export interface Product {
   slug: string;
   name: TrilingualText;
   description: TrilingualText;
+  ingredients?: TrilingualText;
   imageUrl: string;
   galleryUrls: string[];
   price: number;
@@ -111,69 +112,6 @@ export interface DiningTable {
   updatedAt?: unknown;
 }
 
-export type OrderType = 'dine_in' | 'takeaway' | 'delivery';
-export type OrderStatusValue =
-  | 'pending'
-  | 'accepted'
-  | 'preparing'
-  | 'ready'
-  | 'completed'
-  | 'rejected'
-  | 'cancelled';
-
-export interface OrderItemExtra {
-  id: string;
-  name: string;
-  price: number;
-}
-
-export interface OrderItem {
-  productId: string;
-  productName: string;
-  quantity: number;
-  variantId?: string;
-  variantName?: string;
-  extras: OrderItemExtra[];
-  notes?: string;
-  unitPrice: number;
-  lineTotal: number;
-}
-
-export interface Order {
-  id: string;
-  orderNumber: string;
-  orderType: OrderType;
-  tableCode: string;
-  customerName: string;
-  customerPhone: string;
-  deliveryAddress: string;
-  notes: string;
-  language: Language;
-  items: OrderItem[];
-  subtotal: number;
-  deliveryFee: number;
-  total: number;
-  status: OrderStatusValue;
-  channel: 'web' | 'whatsapp';
-  createdAt?: unknown;
-  updatedAt?: unknown;
-}
-
-export interface OrderStatusDoc {
-  id: string;
-  orderNumber: string;
-  orderType: OrderType;
-  tableCode: string;
-  itemCount: number;
-  subtotal: number;
-  deliveryFee: number;
-  total: number;
-  prepTimeMinutes: number;
-  status: OrderStatusValue;
-  createdAt?: unknown;
-  updatedAt?: unknown;
-}
-
 export interface AdminActor {
   uid: string;
   email: string;
@@ -197,8 +135,8 @@ export interface ActivityLog {
   createdAt?: unknown;
 }
 
-export interface CartItem {
-  cartKey: string;
+export interface SelectionItem {
+  selectionKey: string;
   product: Product;
   quantity: number;
   variant?: ProductVariant;

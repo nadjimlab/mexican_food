@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { Search, ShoppingBag, X } from 'lucide-react';
+import { ClipboardList, Search, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatDZD, tText, UI_STRINGS } from '../i18n/translations';
 import { OfflineIndicator } from '../components/common/PWAHelpers';
@@ -9,8 +9,7 @@ import { HeroSection } from '../components/menu/HeroSection';
 import { FeaturedAndOffers } from '../components/menu/FeaturedAndOffers';
 import { ProductCard } from '../components/menu/ProductCard';
 import { ProductDetailModal } from '../components/menu/ProductDetailModal';
-import { CartDrawer } from '../components/menu/CartDrawer';
-import { OrderTrackerModal } from '../components/menu/OrderTrackerModal';
+import { SelectionDrawer } from '../components/menu/SelectionDrawer';
 import type { Product } from '../types/restaurant';
 
 export const MenuPage: React.FC = () => {
@@ -22,10 +21,9 @@ export const MenuPage: React.FC = () => {
     products,
     loadingData,
     setActiveTableCode,
-    setActiveOrderType,
-    cartCount,
-    cartSubtotal,
-    lastOrderId,
+    resolveTableFromCode,
+    selectionCount,
+    selectionSubtotal,
   } = useApp();
 
   const dict = UI_STRINGS[lang];
@@ -33,21 +31,21 @@ export const MenuPage: React.FC = () => {
   const [selectedCatId, setSelectedCatId] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [cartOpen, setCartOpen] = useState(false);
-  const [trackerOrderId, setTrackerOrderId] = useState<string | null>(null);
+  const [selectionOpen, setSelectionOpen] = useState(false);
 
-  // Parse QR query parameters (/menu?table=T01 or /menu?mode=takeaway)
+  const tableParam = searchParams.get('table');
+  const tableResolution = useMemo(
+    () => resolveTableFromCode(tableParam),
+    [resolveTableFromCode, tableParam],
+  );
+
   useEffect(() => {
-    const tableParam = searchParams.get('table');
-    const modeParam = searchParams.get('mode');
-    if (tableParam) {
-      setActiveTableCode(tableParam.toUpperCase());
-      setActiveOrderType('dine_in');
-    } else if (modeParam === 'takeaway') {
+    if (tableResolution.status === 'active' && tableResolution.table) {
+      setActiveTableCode(tableResolution.table.code);
+    } else {
       setActiveTableCode('');
-      setActiveOrderType('takeaway');
     }
-  }, [searchParams, setActiveTableCode, setActiveOrderType]);
+  }, [tableResolution, setActiveTableCode]);
 
   const activeCategories = useMemo(
     () => categories.filter((c) => c.isActive).sort((a, b) => a.displayOrder - b.displayOrder),
@@ -67,7 +65,10 @@ export const MenuPage: React.FC = () => {
           p.name.fr.toLowerCase().includes(q) ||
           p.name.en.toLowerCase().includes(q) ||
           p.description.fr.toLowerCase().includes(q) ||
-          p.description.en.toLowerCase().includes(q)
+          p.description.en.toLowerCase().includes(q) ||
+          (p.ingredients?.ar || '').toLowerCase().includes(q) ||
+          (p.ingredients?.fr || '').toLowerCase().includes(q) ||
+          (p.ingredients?.en || '').toLowerCase().includes(q)
         );
       })
       .sort((a, b) => a.displayOrder - b.displayOrder);
@@ -88,15 +89,10 @@ export const MenuPage: React.FC = () => {
       </a>
 
       <OfflineIndicator />
-      <MenuHeader
-        onOpenCart={() => setCartOpen(true)}
-        onOpenTracker={() => lastOrderId && setTrackerOrderId(lastOrderId)}
-      />
+      <MenuHeader onOpenSelection={() => setSelectionOpen(true)} />
 
       <main className="flex-1 pb-24 sm:pb-16">
-        <HeroSection
-          onOpenTracker={() => lastOrderId && setTrackerOrderId(lastOrderId)}
-        />
+        <HeroSection tableResolution={tableResolution} />
 
         <FeaturedAndOffers onSelectProduct={setSelectedProduct} />
 
@@ -224,21 +220,21 @@ export const MenuPage: React.FC = () => {
         </section>
       </main>
 
-      {/* Mobile Sticky Bottom Cart Pill (safe-area aware) */}
-      {cartCount > 0 && !cartOpen && !selectedProduct && (
+      {/* Mobile Sticky Bottom Selection Pill (safe-area aware) */}
+      {selectionCount > 0 && !selectionOpen && !selectedProduct && (
         <div className="sm:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] inset-x-4 z-40 no-print">
           <button
             type="button"
-            onClick={() => setCartOpen(true)}
+            onClick={() => setSelectionOpen(true)}
             className="w-full min-h-[48px] px-4 rounded-xl bg-[#E53935] hover:bg-[#d32f2f] text-white text-sm font-semibold shadow-xl flex items-center justify-between gap-2 cursor-pointer"
           >
             <span className="inline-flex items-center gap-2 min-w-0">
-              <ShoppingBag className="w-4 h-4 shrink-0" />
+              <ClipboardList className="w-4 h-4 shrink-0" />
               <span className="truncate">
-                {dict.yourOrder} ({cartCount})
+                {dict.selectionBtn} ({selectionCount})
               </span>
             </span>
-            <span className="font-mono-num font-bold shrink-0">{formatDZD(cartSubtotal, lang)}</span>
+            <span className="font-mono-num font-bold shrink-0">{formatDZD(selectionSubtotal, lang)}</span>
           </button>
         </div>
       )}
@@ -251,6 +247,7 @@ export const MenuPage: React.FC = () => {
             <p className="mt-1 prose-measure">
               {settings.address}, {settings.city}, {settings.country} · {tText(settings.openingHours, lang)}
             </p>
+            <p className="mt-1 text-[#D4AF37]/80">{dict.noOnlineOrderBadge}</p>
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {settings.instagramUrl && (
@@ -297,16 +294,12 @@ export const MenuPage: React.FC = () => {
       <ProductDetailModal
         product={selectedProduct}
         onClose={() => setSelectedProduct(null)}
-        onAdded={() => setCartOpen(true)}
+        onAdded={() => setSelectionOpen(true)}
       />
-      <CartDrawer
-        open={cartOpen}
-        onClose={() => setCartOpen(false)}
-        onOrderCreated={(newOrderId) => setTrackerOrderId(newOrderId)}
-      />
-      <OrderTrackerModal
-        orderId={trackerOrderId}
-        onClose={() => setTrackerOrderId(null)}
+      <SelectionDrawer
+        open={selectionOpen}
+        onClose={() => setSelectionOpen(false)}
+        tableResolution={tableResolution}
       />
     </div>
   );

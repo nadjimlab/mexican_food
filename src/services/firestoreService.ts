@@ -23,19 +23,12 @@ import {
   DEMO_PROMOTIONS,
   DEMO_TABLES,
 } from '../data/demoSeed';
-import { formatDZD, tText } from '../i18n/translations';
 import type {
   ActivityLog,
   AdminActor,
-  CartItem,
+  AdminUser,
   Category,
   DiningTable,
-  Language,
-  Order,
-  OrderItem,
-  OrderStatusDoc,
-  OrderStatusValue,
-  OrderType,
   Product,
   Promotion,
   RestaurantSettings,
@@ -136,46 +129,6 @@ export function subscribeTables(
   );
 }
 
-export function subscribeOrders(
-  onData: (orders: Order[]) => void,
-  onError?: (err: unknown) => void,
-): Unsubscribe {
-  const path = 'orders';
-  const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(150));
-  return onSnapshot(
-    q,
-    (snap) => {
-      onData(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Order, 'id'>) })));
-    },
-    (error) => {
-      if (onError) onError(error);
-      handleFirestoreError(error, OperationType.LIST, path);
-    },
-  );
-}
-
-export function subscribeOrderStatus(
-  orderId: string,
-  onData: (status: OrderStatusDoc | null) => void,
-  onError?: (err: unknown) => void,
-): Unsubscribe {
-  const path = `order_status/${orderId}`;
-  return onSnapshot(
-    doc(db, 'order_status', orderId),
-    (snap) => {
-      if (!snap.exists()) {
-        onData(null);
-        return;
-      }
-      onData({ id: snap.id, ...(snap.data() as Omit<OrderStatusDoc, 'id'>) });
-    },
-    (error) => {
-      if (onError) onError(error);
-      handleFirestoreError(error, OperationType.GET, path);
-    },
-  );
-}
-
 export function subscribeActivityLogs(
   onData: (logs: ActivityLog[]) => void,
   onError?: (err: unknown) => void,
@@ -192,6 +145,48 @@ export function subscribeActivityLogs(
       handleFirestoreError(error, OperationType.LIST, path);
     },
   );
+}
+
+// --- Admin Management (Restricted to Existing Admins) ---
+
+export async function listAdmins(): Promise<AdminUser[]> {
+  const path = 'admins';
+  try {
+    const q = query(collection(db, path), limit(50));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data() as AdminUser);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function addAdminUser(
+  admin: Omit<AdminUser, 'createdAt'>,
+  actor: AdminActor,
+): Promise<void> {
+  const path = `admins/${admin.uid}`;
+  try {
+    await setDoc(doc(db, 'admins', admin.uid), {
+      uid: admin.uid.trim(),
+      email: admin.email.trim(),
+      displayName: admin.displayName.trim() || admin.email.trim(),
+      role: admin.role,
+      createdAt: serverTimestamp(),
+    });
+    await logAdminActivity(actor, 'ADD_ADMIN', 'admins', `Authorized ${admin.email} (${admin.role})`);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function removeAdminUser(uid: string, email: string, actor: AdminActor): Promise<void> {
+  const path = `admins/${uid}`;
+  try {
+    await deleteDoc(doc(db, 'admins', uid));
+    await logAdminActivity(actor, 'REMOVE_ADMIN', 'admins', `Revoked admin ${email || uid}`);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
 }
 
 // --- Activity Log Helper ---
@@ -220,105 +215,113 @@ export async function logAdminActivity(
 // --- Seeding & Reset ---
 
 export async function seedDemoDatabase(user: AdminActor): Promise<void> {
-  const batch = writeBatch(db);
-  const ts = serverTimestamp();
-
-  const settingsPayload = {
-    restaurantName: DEFAULT_SETTINGS.restaurantName,
-    tagline: DEFAULT_SETTINGS.tagline,
-    welcomeMessage: DEFAULT_SETTINGS.welcomeMessage,
-    address: DEFAULT_SETTINGS.address,
-    city: DEFAULT_SETTINGS.city,
-    country: DEFAULT_SETTINGS.country,
-    phoneNumber: DEFAULT_SETTINGS.phoneNumber,
-    whatsappNumber: DEFAULT_SETTINGS.whatsappNumber,
-    openingHours: DEFAULT_SETTINGS.openingHours,
-    deliveryFee: DEFAULT_SETTINGS.deliveryFee,
-    freeDeliveryThreshold: DEFAULT_SETTINGS.freeDeliveryThreshold,
-    deliveryEnabled: DEFAULT_SETTINGS.deliveryEnabled,
-    dineInEnabled: DEFAULT_SETTINGS.dineInEnabled,
-    takeawayEnabled: DEFAULT_SETTINGS.takeawayEnabled,
-    currency: DEFAULT_SETTINGS.currency,
-    defaultLanguage: DEFAULT_SETTINGS.defaultLanguage,
-    logoUrl: DEFAULT_SETTINGS.logoUrl,
-    coverImageUrl: DEFAULT_SETTINGS.coverImageUrl,
-    instagramUrl: DEFAULT_SETTINGS.instagramUrl,
-    facebookUrl: DEFAULT_SETTINGS.facebookUrl,
-    tiktokUrl: DEFAULT_SETTINGS.tiktokUrl,
-    demoModeActive: true,
-    seededAt: ts,
-    updatedAt: ts,
-  };
-  batch.set(doc(db, 'restaurant_settings', 'default'), settingsPayload);
-
-  for (const cat of DEMO_CATEGORIES) {
-    batch.set(doc(db, 'categories', cat.id), {
-      slug: cat.slug,
-      name: cat.name,
-      description: cat.description,
-      imageUrl: cat.imageUrl,
-      displayOrder: cat.displayOrder,
-      isActive: cat.isActive,
-      isDemo: true,
-      createdAt: ts,
-      updatedAt: ts,
-    });
-  }
-
-  for (const prod of DEMO_PRODUCTS) {
-    batch.set(doc(db, 'products', prod.id), {
-      categoryId: prod.categoryId,
-      slug: prod.slug,
-      name: prod.name,
-      description: prod.description,
-      imageUrl: prod.imageUrl,
-      galleryUrls: prod.galleryUrls,
-      price: prod.price,
-      discountPrice: prod.discountPrice,
-      prepTimeMinutes: prod.prepTimeMinutes,
-      isAvailable: prod.isAvailable,
-      isFeatured: prod.isFeatured,
-      isDemo: true,
-      spicyLevel: prod.spicyLevel,
-      variants: prod.variants,
-      extras: prod.extras,
-      displayOrder: prod.displayOrder,
-      createdAt: ts,
-      updatedAt: ts,
-    });
-  }
-
-  for (const promo of DEMO_PROMOTIONS) {
-    batch.set(doc(db, 'promotions', promo.id), {
-      title: promo.title,
-      subtitle: promo.subtitle,
-      badgeText: promo.badgeText,
-      discountPercent: promo.discountPercent,
-      isActive: promo.isActive,
-      productId: promo.productId,
-      startsAt: null,
-      endsAt: null,
-      createdAt: ts,
-      updatedAt: ts,
-    });
-  }
-
-  for (const table of DEMO_TABLES) {
-    batch.set(doc(db, 'tables', table.id), {
-      code: table.code,
-      label: table.label,
-      zone: table.zone,
-      seats: table.seats,
-      qrType: table.qrType,
-      targetPath: table.targetPath,
-      isActive: table.isActive,
-      createdAt: ts,
-      updatedAt: ts,
-    });
-  }
-
   try {
-    await batch.commit();
+    const ts = serverTimestamp();
+    const setupBatch = writeBatch(db);
+
+    const settingsPayload = {
+      restaurantName: DEFAULT_SETTINGS.restaurantName,
+      tagline: DEFAULT_SETTINGS.tagline,
+      welcomeMessage: DEFAULT_SETTINGS.welcomeMessage,
+      address: DEFAULT_SETTINGS.address,
+      city: DEFAULT_SETTINGS.city,
+      country: DEFAULT_SETTINGS.country,
+      phoneNumber: DEFAULT_SETTINGS.phoneNumber,
+      whatsappNumber: DEFAULT_SETTINGS.whatsappNumber,
+      openingHours: DEFAULT_SETTINGS.openingHours,
+      deliveryFee: DEFAULT_SETTINGS.deliveryFee,
+      freeDeliveryThreshold: DEFAULT_SETTINGS.freeDeliveryThreshold,
+      deliveryEnabled: DEFAULT_SETTINGS.deliveryEnabled,
+      dineInEnabled: DEFAULT_SETTINGS.dineInEnabled,
+      takeawayEnabled: DEFAULT_SETTINGS.takeawayEnabled,
+      currency: DEFAULT_SETTINGS.currency,
+      defaultLanguage: DEFAULT_SETTINGS.defaultLanguage,
+      logoUrl: DEFAULT_SETTINGS.logoUrl,
+      coverImageUrl: DEFAULT_SETTINGS.coverImageUrl,
+      instagramUrl: DEFAULT_SETTINGS.instagramUrl,
+      facebookUrl: DEFAULT_SETTINGS.facebookUrl,
+      tiktokUrl: DEFAULT_SETTINGS.tiktokUrl,
+      demoModeActive: true,
+      seededAt: ts,
+      updatedAt: ts,
+    };
+    setupBatch.set(doc(db, 'restaurant_settings', 'default'), settingsPayload);
+
+    for (const cat of DEMO_CATEGORIES) {
+      setupBatch.set(doc(db, 'categories', cat.id), {
+        slug: cat.slug,
+        name: cat.name,
+        description: cat.description,
+        imageUrl: cat.imageUrl,
+        displayOrder: cat.displayOrder,
+        isActive: cat.isActive,
+        isDemo: true,
+        createdAt: ts,
+        updatedAt: ts,
+      });
+    }
+
+    for (const promo of DEMO_PROMOTIONS) {
+      setupBatch.set(doc(db, 'promotions', promo.id), {
+        title: promo.title,
+        subtitle: promo.subtitle,
+        badgeText: promo.badgeText,
+        discountPercent: promo.discountPercent,
+        isActive: promo.isActive,
+        productId: promo.productId,
+        startsAt: null,
+        endsAt: null,
+        createdAt: ts,
+        updatedAt: ts,
+      });
+    }
+
+    for (const table of DEMO_TABLES) {
+      setupBatch.set(doc(db, 'tables', table.id), {
+        code: table.code,
+        label: table.label,
+        zone: table.zone,
+        seats: table.seats,
+        qrType: table.qrType,
+        targetPath: table.targetPath,
+        isActive: table.isActive,
+        createdAt: ts,
+        updatedAt: ts,
+      });
+    }
+
+    await setupBatch.commit();
+
+    const chunkSize = 8;
+    for (let i = 0; i < DEMO_PRODUCTS.length; i += chunkSize) {
+      const prodBatch = writeBatch(db);
+      const prodTs = serverTimestamp();
+      for (const prod of DEMO_PRODUCTS.slice(i, i + chunkSize)) {
+        prodBatch.set(doc(db, 'products', prod.id), {
+          categoryId: prod.categoryId,
+          slug: prod.slug,
+          name: prod.name,
+          description: prod.description,
+          ingredients: prod.ingredients || { ar: '', fr: '', en: '' },
+          imageUrl: prod.imageUrl,
+          galleryUrls: prod.galleryUrls,
+          price: prod.price,
+          discountPrice: prod.discountPrice,
+          prepTimeMinutes: prod.prepTimeMinutes,
+          isAvailable: prod.isAvailable,
+          isFeatured: prod.isFeatured,
+          isDemo: true,
+          spicyLevel: prod.spicyLevel,
+          variants: prod.variants,
+          extras: prod.extras,
+          displayOrder: prod.displayOrder,
+          createdAt: prodTs,
+          updatedAt: prodTs,
+        });
+      }
+      await prodBatch.commit();
+    }
+
     await logAdminActivity(user, 'SEED_DEMO', 'catalog', 'Seeded MEXICAN FOOD 39 demo catalog, tables, and settings');
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'batch_seed');
@@ -328,8 +331,8 @@ export async function seedDemoDatabase(user: AdminActor): Promise<void> {
 export async function clearDemoItems(user: AdminActor): Promise<void> {
   try {
     const [prodSnap, catSnap] = await Promise.all([
-      getDocs(collection(db, 'products')),
-      getDocs(collection(db, 'categories')),
+      getDocs(query(collection(db, 'products'), limit(250))),
+      getDocs(query(collection(db, 'categories'), limit(100))),
     ]);
     const batch = writeBatch(db);
     prodSnap.docs.forEach((d) => {
@@ -349,7 +352,6 @@ export async function clearDemoItems(user: AdminActor): Promise<void> {
   }
 }
 
-// Ensure live Firestore catalog is initialized before an explicit admin mutation if untouched
 async function ensureCatalogInitialized(user: AdminActor): Promise<void> {
   const settingsSnap = await getDoc(doc(db, 'restaurant_settings', 'default'));
   if (!settingsSnap.exists()) {
@@ -543,10 +545,6 @@ export async function uploadImageAsset(
   }
 }
 
-export async function uploadProductImage(file: File): Promise<string> {
-  return uploadImageAsset(file, 'products');
-}
-
 export async function saveProduct(
   product: Omit<Product, 'createdAt' | 'updatedAt'>,
   _isNew: boolean,
@@ -556,7 +554,6 @@ export async function saveProduct(
   try {
     await ensureCatalogInitialized(user);
 
-    // Ensure referenced category exists in Firestore so rule exists(categories/$(categoryId)) passes
     const catRef = doc(db, 'categories', product.categoryId);
     const catSnap = await getDoc(catRef);
     if (!catSnap.exists()) {
@@ -597,6 +594,11 @@ export async function saveProduct(
         ar: product.description.ar.trim(),
         fr: product.description.fr.trim(),
         en: product.description.en.trim(),
+      },
+      ingredients: {
+        ar: (product.ingredients?.ar || '').trim().slice(0, 500),
+        fr: (product.ingredients?.fr || '').trim().slice(0, 500),
+        en: (product.ingredients?.en || '').trim().slice(0, 500),
       },
       imageUrl: primaryImage,
       galleryUrls: compactGallery,
@@ -702,7 +704,7 @@ export async function deletePromotion(promoId: string, title: string, user: Admi
   }
 }
 
-// --- Tables & QR ---
+// --- Dining Tables & QR ---
 
 export async function saveTable(
   table: Omit<DiningTable, 'createdAt' | 'updatedAt'>,
@@ -715,14 +717,22 @@ export async function saveTable(
     const tblRef = doc(db, 'tables', table.id);
     const existingSnap = await getDoc(tblRef);
     const actuallyNew = !existingSnap.exists();
+    const cleanCode = table.code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
 
     const payload: Record<string, unknown> = {
-      code: table.code.toUpperCase(),
-      label: table.label,
-      zone: table.zone,
-      seats: Math.max(1, Math.round(table.seats)),
+      code: cleanCode,
+      label: {
+        ar: table.label.ar.trim() || table.label.fr.trim() || cleanCode,
+        fr: table.label.fr.trim() || table.label.ar.trim() || cleanCode,
+        en: table.label.en.trim() || table.label.fr.trim() || cleanCode,
+      },
+      zone: table.zone.trim().slice(0, 64) || 'Main Hall',
+      seats: Math.max(1, Math.min(30, Math.round(table.seats))),
       qrType: table.qrType,
-      targetPath: table.targetPath,
+      targetPath:
+        table.qrType === 'restaurant'
+          ? '/menu'
+          : `/menu?table=${cleanCode}`,
       isActive: table.isActive,
       updatedAt: serverTimestamp(),
     };
@@ -732,7 +742,12 @@ export async function saveTable(
     } else {
       await updateDoc(tblRef, payload);
     }
-    await logAdminActivity(user, actuallyNew ? 'CREATE_TABLE' : 'UPDATE_TABLE', 'tables', table.code);
+    await logAdminActivity(
+      user,
+      actuallyNew ? 'CREATE_TABLE' : 'UPDATE_TABLE',
+      'tables',
+      `${cleanCode} (${table.isActive ? 'active' : 'inactive'})`,
+    );
   } catch (error) {
     handleFirestoreError(error, _isNew ? OperationType.CREATE : OperationType.UPDATE, path);
   }
@@ -747,260 +762,4 @@ export async function deleteTable(tableId: string, code: string, user: AdminActo
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
-}
-
-// --- Order Submission with Authoritative Price Verification ---
-
-export interface SubmitOrderInput {
-  cart: CartItem[];
-  orderType: OrderType;
-  tableCode: string;
-  customerName: string;
-  customerPhone: string;
-  deliveryAddress: string;
-  notes: string;
-  language: Language;
-  channel: 'web' | 'whatsapp';
-}
-
-export interface SubmitOrderResult {
-  orderId: string;
-  orderNumber: string;
-  subtotal: number;
-  deliveryFee: number;
-  total: number;
-  items: OrderItem[];
-}
-
-export async function submitOrderToFirestore(
-  input: SubmitOrderInput,
-  settings: RestaurantSettings,
-): Promise<SubmitOrderResult> {
-  if (input.cart.length === 0) {
-    throw new Error('Cart is empty');
-  }
-
-  // Re-fetch authoritative product records from Firestore so browser prices are never trusted
-  const verifiedItems: OrderItem[] = [];
-  let maxPrepTime = 10;
-  let totalItemCount = 0;
-
-  for (const cartItem of input.cart) {
-    const prodRef = doc(db, 'products', cartItem.product.id);
-    const prodSnap = await getDoc(prodRef);
-    if (!prodSnap.exists()) {
-      throw new Error(`Product ${cartItem.product.name.en} is not published in the live database yet.`);
-    }
-    const dbProduct = { id: prodSnap.id, ...(prodSnap.data() as Omit<Product, 'id'>) };
-    if (!dbProduct.isAvailable) {
-      throw new Error(`${tText(dbProduct.name, input.language)} is currently unavailable.`);
-    }
-
-    const basePrice =
-      dbProduct.discountPrice !== null && dbProduct.discountPrice > 0
-        ? dbProduct.discountPrice
-        : dbProduct.price;
-
-    // Verify variant price delta from authoritative product
-    let variantDelta = 0;
-    let variantName: string | undefined;
-    if (cartItem.variant) {
-      const dbVariant = dbProduct.variants?.find((v) => v.id === cartItem.variant?.id);
-      if (dbVariant) {
-        variantDelta = dbVariant.priceDelta;
-        variantName = tText(dbVariant.name, input.language);
-      }
-    }
-
-    // Verify extras prices from authoritative product
-    const verifiedExtras = cartItem.selectedExtras
-      .map((ex) => dbProduct.extras?.find((e) => e.id === ex.id))
-      .filter((e): e is NonNullable<typeof e> => Boolean(e))
-      .map((e) => ({
-        id: e.id,
-        name: tText(e.name, input.language),
-        price: e.price,
-      }));
-
-    const extrasSum = verifiedExtras.reduce((acc, e) => acc + e.price, 0);
-    const unitPrice = basePrice + variantDelta + extrasSum;
-    const qty = Math.max(1, Math.min(50, Math.round(cartItem.quantity)));
-    const lineTotal = unitPrice * qty;
-
-    verifiedItems.push({
-      productId: dbProduct.id,
-      productName: tText(dbProduct.name, input.language),
-      quantity: qty,
-      variantId: cartItem.variant?.id,
-      variantName,
-      extras: verifiedExtras,
-      notes: cartItem.instructions.trim().slice(0, 200),
-      unitPrice,
-      lineTotal,
-    });
-
-    totalItemCount += qty;
-    if (dbProduct.prepTimeMinutes > maxPrepTime) {
-      maxPrepTime = dbProduct.prepTimeMinutes;
-    }
-  }
-
-  // Re-fetch authoritative restaurant_settings/default
-  const settingsSnap = await getDoc(doc(db, 'restaurant_settings', 'default'));
-  const authSettings = settingsSnap.exists()
-    ? ({ id: settingsSnap.id, ...(settingsSnap.data() as Omit<RestaurantSettings, 'id'>) })
-    : settings;
-
-  const subtotal = verifiedItems.reduce((sum, item) => sum + item.lineTotal, 0);
-  const deliveryFee =
-    input.orderType === 'delivery' && authSettings.deliveryEnabled
-      ? authSettings.freeDeliveryThreshold > 0 && subtotal >= authSettings.freeDeliveryThreshold
-        ? 0
-        : authSettings.deliveryFee
-      : 0;
-  const total = subtotal + deliveryFee;
-
-  const orderId = `ord_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-  const orderNumber = `MF39-${String(Date.now()).slice(-4)}${Math.floor(10 + Math.random() * 89)}`;
-  const now = serverTimestamp();
-
-  const batch = writeBatch(db);
-
-  batch.set(doc(db, 'orders', orderId), {
-    orderNumber,
-    orderType: input.orderType,
-    tableCode: input.orderType === 'dine_in' ? input.tableCode.trim().toUpperCase() : '',
-    customerName: input.customerName.trim().slice(0, 100),
-    customerPhone: input.customerPhone.trim().slice(0, 32),
-    deliveryAddress: input.orderType === 'delivery' ? input.deliveryAddress.trim().slice(0, 250) : '',
-    notes: input.notes.trim().slice(0, 400),
-    language: input.language,
-    items: verifiedItems,
-    subtotal,
-    deliveryFee,
-    total,
-    status: 'pending',
-    channel: input.channel,
-    createdAt: now,
-    updatedAt: now,
-  });
-
-  batch.set(doc(db, 'order_status', orderId), {
-    orderNumber,
-    orderType: input.orderType,
-    tableCode: input.orderType === 'dine_in' ? input.tableCode.trim().toUpperCase() : '',
-    itemCount: totalItemCount,
-    subtotal,
-    deliveryFee,
-    total,
-    prepTimeMinutes: maxPrepTime,
-    status: 'pending',
-    createdAt: now,
-    updatedAt: now,
-  });
-
-  try {
-    await batch.commit();
-    return {
-      orderId,
-      orderNumber,
-      subtotal,
-      deliveryFee,
-      total,
-      items: verifiedItems,
-    };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, `orders/${orderId}`);
-  }
-}
-
-export async function updateOrderStatus(
-  orderId: string,
-  orderNumber: string,
-  status: OrderStatusValue,
-  user: AdminActor,
-): Promise<void> {
-  const now = serverTimestamp();
-  const batch = writeBatch(db);
-  batch.update(doc(db, 'orders', orderId), { status, updatedAt: now });
-  batch.update(doc(db, 'order_status', orderId), { status, updatedAt: now });
-  try {
-    await batch.commit();
-    await logAdminActivity(user, 'UPDATE_ORDER_STATUS', 'orders', `Order ${orderNumber} -> ${status}`);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, `orders/${orderId}`);
-  }
-}
-
-// --- WhatsApp Order Formatter ---
-
-export function buildWhatsAppOrderText(params: {
-  restaurantName: string;
-  orderNumber: string;
-  orderType: OrderType;
-  tableCode: string;
-  customerName: string;
-  customerPhone: string;
-  deliveryAddress: string;
-  notes: string;
-  items: OrderItem[];
-  subtotal: number;
-  deliveryFee: number;
-  total: number;
-  lang: Language;
-}): string {
-  const methodLabel =
-    params.orderType === 'dine_in'
-      ? `Dine-In via Table QR (Table ${params.tableCode})`
-      : params.orderType === 'takeaway'
-        ? 'External Order · Takeaway'
-        : 'External Order · Delivery';
-
-  const lines: string[] = [
-    `*${params.restaurantName}*`,
-    `Order: *#${params.orderNumber}*`,
-    `Method: ${methodLabel}`,
-  ];
-
-  if (params.customerName) {
-    lines.push(`Customer: ${params.customerName}`);
-  }
-  if (params.customerPhone) {
-    lines.push(`Phone: ${params.customerPhone}`);
-  }
-
-  if (params.orderType === 'delivery' && params.deliveryAddress) {
-    lines.push(`Address: ${params.deliveryAddress}`);
-  }
-
-  lines.push('', '*Items:*');
-  params.items.forEach((item) => {
-    const variantStr = item.variantName ? ` (${item.variantName})` : '';
-    lines.push(`• ${item.quantity}x ${item.productName}${variantStr} — ${formatDZD(item.lineTotal, params.lang)}`);
-    if (item.extras.length > 0) {
-      lines.push(`   + ${item.extras.map((e) => e.name).join(', ')}`);
-    }
-    if (item.notes) {
-      lines.push(`   Note: ${item.notes}`);
-    }
-  });
-
-  lines.push('');
-  lines.push(`Subtotal: ${formatDZD(params.subtotal, params.lang)}`);
-  if (params.deliveryFee > 0) {
-    lines.push(`Delivery: ${formatDZD(params.deliveryFee, params.lang)}`);
-  }
-  lines.push(`*Total: ${formatDZD(params.total, params.lang)}*`);
-
-  if (params.notes) {
-    lines.push(`Order Notes: ${params.notes}`);
-  }
-
-  return lines.join('\n');
-}
-
-export function buildWhatsAppUrl(phone: string, message: string): string | null {
-  const clean = phone.replace(/[^\d]/g, '');
-  if (clean.length < 8) return null;
-  return `https://wa.me/${clean}?text=${encodeURIComponent(message)}`;
 }

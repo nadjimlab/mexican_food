@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Menu, ShoppingBag, X } from 'lucide-react';
+import { ClipboardList, Menu, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatDZD, UI_STRINGS } from '../../i18n/translations';
 import { BrandLogo } from '../common/BrandLogo';
@@ -8,12 +8,11 @@ import { LanguageSwitcher } from '../common/LanguageSwitcher';
 import { PWAInstallButton } from '../common/PWAHelpers';
 
 interface MenuHeaderProps {
-  onOpenCart: () => void;
-  onOpenTracker: () => void;
+  onOpenSelection: () => void;
 }
 
-export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenCart, onOpenTracker }) => {
-  const { lang, settings, cartCount, cartSubtotal, lastOrderId } = useApp();
+export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenSelection }) => {
+  const { lang, settings, selectionCount, selectionSubtotal, activeTableCode } = useApp();
   const dict = UI_STRINGS[lang];
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -25,6 +24,8 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenCart, onOpenTracke
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [mobileMenuOpen]);
+
+  const menuLinkHref = activeTableCode ? `/menu?table=${encodeURIComponent(activeTableCode)}` : '/menu';
 
   return (
     <>
@@ -41,7 +42,7 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenCart, onOpenTracke
             >
               <Menu className="w-5 h-5" />
             </button>
-            <Link to="/menu" className="min-w-0 rounded-lg py-1">
+            <Link to={menuLinkHref} className="min-w-0 rounded-lg py-1">
               <BrandLogo name={settings.restaurantName} logoUrl={settings.logoUrl} compact />
             </Link>
           </div>
@@ -63,15 +64,6 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenCart, onOpenTracke
             >
               {dict.navOffers}
             </a>
-            {lastOrderId && (
-              <button
-                type="button"
-                onClick={onOpenTracker}
-                className="inline-flex items-center min-h-[44px] px-1 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {dict.navTracker}
-              </button>
-            )}
             <Link
               to="/admin"
               className="inline-flex items-center min-h-[44px] px-1 hover:text-[#D4AF37] transition-colors whitespace-nowrap shrink-0"
@@ -80,20 +72,20 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenCart, onOpenTracke
             </Link>
           </nav>
 
-          {/* Primary Cart CTA */}
+          {/* Local Selection Summary CTA */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button
               type="button"
-              onClick={onOpenCart}
-              aria-label={`${dict.cart} (${cartCount})`}
+              onClick={onOpenSelection}
+              aria-label={`${dict.selectionBtn} (${selectionCount})`}
               className="inline-flex items-center gap-1.5 sm:gap-2.5 min-h-[44px] min-w-[44px] px-3 sm:px-4 py-2 rounded-xl bg-[#E53935] hover:bg-[#d32f2f] text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <ShoppingBag className="w-4 h-4 shrink-0" />
-              <span className="hidden min-[380px]:inline">{dict.cart}</span>
-              {cartCount > 0 && (
+              <ClipboardList className="w-4 h-4 shrink-0" />
+              <span className="hidden min-[380px]:inline">{dict.selectionBtn}</span>
+              {selectionCount > 0 && (
                 <span className="font-mono-num text-[11px] sm:text-xs bg-black/25 px-1.5 sm:px-2 py-0.5 rounded-md">
-                  {cartCount}
-                  <span className="hidden sm:inline"> · {formatDZD(cartSubtotal, lang)}</span>
+                  {selectionCount}
+                  <span className="hidden sm:inline"> · {formatDZD(selectionSubtotal, lang)}</span>
                 </span>
               )}
             </button>
@@ -142,18 +134,6 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenCart, onOpenTracke
                 >
                   {dict.navOffers}
                 </a>
-                {lastOrderId && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      onOpenTracker();
-                    }}
-                    className="min-h-[44px] px-4 rounded-xl flex items-center text-start text-sm font-semibold text-[#D4AF37] hover:bg-white/5 cursor-pointer"
-                  >
-                    {dict.navTracker}
-                  </button>
-                )}
                 <Link
                   to="/admin"
                   onClick={() => setMobileMenuOpen(false)}

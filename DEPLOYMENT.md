@@ -8,12 +8,17 @@
    - **Output Directory**: `dist`
 3. `vercel.json` is already included to rewrite all routes (`/menu`, `/admin`, `/offline`) to `/index.html` so scanned QR URLs like `/menu?table=T01` resolve cleanly on direct navigation.
 
-## 2. Production Domain & QR Codes
-1. After deploying, attach your custom domain in Vercel (e.g., `https://menu.mexicanfood39.com`).
-2. Add your production domain to **Firebase Console -> Authentication -> Settings -> Authorized domains** so Admin Google Sign-In works on the live domain.
-3. Open `/admin` -> **QR & Tables** -> set **Public Production Domain** to your final production URL before exporting PNG, SVG, or A4 PDF QR sheets.
+## 2. Firebase Security & Storage Rules
+1. Ensure **Firebase Authentication -> Sign-in method -> Google** is enabled and add your production domain under **Authentication -> Settings -> Authorized domains**.
+2. Deploy `firestore.rules` and `storage.rules` to your Firebase project (`gen-lang-client-0294436636`):
+   ```bash
+   firebase deploy --only firestore:rules,storage
+   ```
+3. Only the owner email (`jimiweb73@gmail.com`) and UIDs added under `/admin` -> **Settings** -> **Authorized Administrators** can sign in and edit products, categories, branding, or dining tables.
 
-## 3. Going Live Checklist
-- Open `/admin` -> **Settings** and enter the verified **Phone Number** and **WhatsApp Ordering Number** (`213...`).
-- Review or replace all **Demo** categories and products with live prices in **DZD**, or click **Remove Demo Data** to start clean.
-- Print A4 QR tent sheets from **QR & Tables** and place them on tables `T01`–`T08` and the takeaway counter.
+## 3. Production Domain & Table QR Codes
+1. Open `/admin` -> **QR & Tables** -> set **Public Production Domain** to your final production URL (e.g., `https://menu.mexicanfood39.com`) before exporting PNG, SVG, or A4 PDF QR sheets.
+2. Print A4 QR tent sheets for dining tables `T01`–`T08` and place them on tables.
+3. Menu, ingredients, availability, and DZD price edits synchronize to customers in real time via Firestore without reprinting table QR codes.
+4. Customer selections in the **Selection Summary** remain local to the customer's device so guests can read or show their choices to their waiter manually.
+

@@ -1,13 +1,17 @@
 import React, { useMemo } from 'react';
 import { ADMIN_STRINGS } from '../../i18n/adminTranslations';
-import { formatDZD } from '../../i18n/translations';
-import type { ActivityLog, Language, Order } from '../../types/restaurant';
+import { tText } from '../../i18n/translations';
+import type { ActivityLog, Category, DiningTable, Language, Product, Promotion } from '../../types/restaurant';
 
 interface AdminOverviewProps {
-  orders: Order[];
+  categories: Category[];
+  products: Product[];
+  promotions: Promotion[];
+  tables: DiningTable[];
   logs: ActivityLog[];
   lang: Language;
-  onNavigateOrders: () => void;
+  onNavigateProducts: () => void;
+  onNavigateQr: () => void;
 }
 
 function getDateFromTimestamp(ts: unknown): Date | null {
@@ -19,74 +23,77 @@ function getDateFromTimestamp(ts: unknown): Date | null {
 }
 
 export const AdminOverview: React.FC<AdminOverviewProps> = ({
-  orders,
+  categories,
+  products,
+  promotions,
+  tables,
   logs,
   lang,
-  onNavigateOrders,
+  onNavigateProducts,
+  onNavigateQr,
 }) => {
   const t = ADMIN_STRINGS[lang].overview;
 
   const stats = useMemo(() => {
-    const today = new Date();
-    const isToday = (d: Date | null) =>
-      Boolean(
-        d &&
-          d.getDate() === today.getDate() &&
-          d.getMonth() === today.getMonth() &&
-          d.getFullYear() === today.getFullYear(),
-      );
+    const activeCats = categories.filter((c) => c.isActive).length;
+    const availProds = products.filter((p) => p.isAvailable).length;
+    const featuredCount = products.filter((p) => p.isFeatured).length;
+    const activePromos = promotions.filter((p) => p.isActive).length;
+    const activeTbls = tables.filter((tbl) => tbl.qrType === 'table' && tbl.isActive).length;
+    const totalTbls = tables.filter((tbl) => tbl.qrType === 'table').length;
 
-    let todayOrders = 0;
-    let todaySales = 0;
-    let pendingOrders = 0;
-    let completedOrders = 0;
-    const productCounts: Record<string, { name: string; qty: number; revenue: number }> = {};
-
-    for (const o of orders) {
-      const created = getDateFromTimestamp(o.createdAt);
-      if (isToday(created)) {
-        todayOrders += 1;
-        if (o.status !== 'rejected' && o.status !== 'cancelled') {
-          todaySales += o.total;
-        }
-      }
-      if (o.status === 'pending' || o.status === 'accepted' || o.status === 'preparing') {
-        pendingOrders += 1;
-      }
-      if (o.status === 'completed') {
-        completedOrders += 1;
-      }
-      if (o.status !== 'rejected' && o.status !== 'cancelled') {
-        for (const item of o.items || []) {
-          if (!productCounts[item.productId]) {
-            productCounts[item.productId] = { name: item.productName, qty: 0, revenue: 0 };
-          }
-          productCounts[item.productId].qty += item.quantity;
-          productCounts[item.productId].revenue += item.lineTotal;
-        }
-      }
-    }
-
-    const bestSellers = Object.values(productCounts)
-      .sort((a, b) => b.qty - a.qty)
-      .slice(0, 6);
+    const byCategory = [...categories]
+      .sort((a, b) => a.displayOrder - b.displayOrder)
+      .map((cat) => {
+        const items = products.filter((p) => p.categoryId === cat.id);
+        return {
+          id: cat.id,
+          name: tText(cat.name, lang),
+          total: items.length,
+          available: items.filter((p) => p.isAvailable).length,
+          isActive: cat.isActive,
+        };
+      });
 
     return {
-      totalOrders: orders.length,
-      todayOrders,
-      todaySales,
-      pendingOrders,
-      completedOrders,
-      bestSellers,
+      activeCats,
+      totalCats: categories.length,
+      availProds,
+      totalProds: products.length,
+      featuredCount,
+      activePromos,
+      activeTbls,
+      totalTbls,
+      byCategory,
     };
-  }, [orders]);
+  }, [categories, products, promotions, tables, lang]);
 
   const kpis = [
-    { label: t.totalOrders, value: String(stats.totalOrders), accent: 'text-white' },
-    { label: t.todayOrders, value: String(stats.todayOrders), accent: 'text-white' },
-    { label: t.todaySales, value: formatDZD(stats.todaySales, lang), accent: 'text-[#D4AF37]' },
-    { label: t.activePending, value: String(stats.pendingOrders), accent: 'text-[#E53935]' },
-    { label: t.completed, value: String(stats.completedOrders), accent: 'text-emerald-400' },
+    {
+      label: t.activeCategories,
+      value: `${stats.activeCats} / ${stats.totalCats}`,
+      accent: 'text-white',
+    },
+    {
+      label: t.availableProducts,
+      value: `${stats.availProds} / ${stats.totalProds}`,
+      accent: 'text-emerald-400',
+    },
+    {
+      label: t.featuredItems,
+      value: String(stats.featuredCount),
+      accent: 'text-[#D4AF37]',
+    },
+    {
+      label: t.activePromotions,
+      value: String(stats.activePromos),
+      accent: 'text-[#E53935]',
+    },
+    {
+      label: t.activeTables,
+      value: `${stats.activeTbls} / ${stats.totalTbls}`,
+      accent: 'text-[#D4AF37]',
+    },
   ];
 
   return (
@@ -107,66 +114,44 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Best-Selling Products */}
+        {/* Category Catalog Summary */}
         <div className="rounded-2xl bg-[#1C1C1C] border border-white/10 overflow-hidden min-w-0">
-          <div className="px-4 sm:px-5 py-3.5 border-b border-white/10 flex items-center justify-between gap-3">
-            <h3 className="text-base font-bold text-white truncate">{t.bestSelling}</h3>
-            <button
-              type="button"
-              onClick={onNavigateOrders}
-              className="min-h-[44px] px-2 text-xs font-semibold text-[#D4AF37] hover:underline shrink-0 cursor-pointer"
-            >
-              {t.viewOrders}
-            </button>
-          </div>
-          {stats.bestSellers.length === 0 ? (
-            <div className="p-8 text-center text-sm text-[#BDBDBD]">
-              {t.noOrdersYet}
+          <div className="px-4 sm:px-5 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-base font-bold text-white truncate">{t.categorySummary}</h3>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={onNavigateProducts}
+                className="min-h-[44px] px-2 text-xs font-semibold text-[#D4AF37] hover:underline shrink-0 cursor-pointer"
+              >
+                {t.manageProducts}
+              </button>
+              <button
+                type="button"
+                onClick={onNavigateQr}
+                className="min-h-[44px] px-2 text-xs font-semibold text-[#BDBDBD] hover:text-white hover:underline shrink-0 cursor-pointer"
+              >
+                {t.manageQr}
+              </button>
             </div>
-          ) : (
-            <>
-              {/* Mobile Stacked Cards */}
-              <div className="sm:hidden divide-y divide-white/8">
-                {stats.bestSellers.map((row) => (
-                  <div key={row.name} className="p-4 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="font-medium text-sm text-white truncate">{row.name}</div>
-                      <div className="text-xs text-[#BDBDBD] font-mono-num mt-0.5">
-                        {t.qtyCol}: {row.qty}
-                      </div>
-                    </div>
-                    <div className="font-mono-num text-sm font-semibold text-[#D4AF37] shrink-0">
-                      {formatDZD(row.revenue, lang)}
-                    </div>
-                  </div>
-                ))}
+          </div>
+          <div className="divide-y divide-white/8 max-h-80 overflow-y-auto">
+            {stats.byCategory.map((row) => (
+              <div key={row.id} className="px-4 sm:px-5 py-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className={`w-2 h-2 rounded-full shrink-0 ${
+                      row.isActive ? 'bg-emerald-400' : 'bg-white/20'
+                    }`}
+                  />
+                  <span className="text-sm font-medium text-white truncate">{row.name}</span>
+                </div>
+                <span className="font-mono-num text-xs text-[#BDBDBD] shrink-0">
+                  {row.available} / {row.total} {t.itemsUnit}
+                </span>
               </div>
-
-              {/* Tablet/Desktop Table */}
-              <div className="hidden sm:block overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-white/10 text-xs text-[#BDBDBD]">
-                      <th className="text-start px-5 py-3 font-medium">{t.productCol}</th>
-                      <th className="text-end px-4 py-3 font-medium">{t.qtyCol}</th>
-                      <th className="text-end px-5 py-3 font-medium">{t.revenueCol}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {stats.bestSellers.map((row) => (
-                      <tr key={row.name} className="border-b border-white/5 hover:bg-white/[0.02]">
-                        <td className="px-5 py-3 font-medium text-white">{row.name}</td>
-                        <td className="px-4 py-3 text-end font-mono-num text-[#BDBDBD]">{row.qty}</td>
-                        <td className="px-5 py-3 text-end font-mono-num font-semibold text-[#D4AF37]">
-                          {formatDZD(row.revenue, lang)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
+            ))}
+          </div>
         </div>
 
         {/* Recent Activity Log */}

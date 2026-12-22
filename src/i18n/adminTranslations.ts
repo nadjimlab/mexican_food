@@ -1,19 +1,16 @@
-import type { Language, OrderStatusValue, QRType } from '../types/restaurant';
+import type { Language, QRType } from '../types/restaurant';
 
 export interface AdminDictionary {
   verifyingSession: string;
   portalTitle: string;
   portalSubtitle: string;
-  pinLabel: string;
-  pinPlaceholder: string;
-  showPin: string;
-  hidePin: string;
-  signInPin: string;
+  signInGoogle: string;
   signingIn: string;
-  invalidPin: string;
-  tooManyAttempts: string;
-  networkError: string;
-  adminSessionLabel: string;
+  accessRestrictedTitle: string;
+  accessRestrictedBody: string;
+  signedInAs: string;
+  yourUid: string;
+  authError: string;
   returnToMenu: string;
   signOut: string;
   customerMenu: string;
@@ -29,7 +26,6 @@ export interface AdminDictionary {
   closeSidebar: string;
   tabs: {
     overview: string;
-    orders: string;
     categories: string;
     products: string;
     promotions: string;
@@ -37,42 +33,17 @@ export interface AdminDictionary {
     settings: string;
   };
   overview: {
-    totalOrders: string;
-    todayOrders: string;
-    todaySales: string;
-    activePending: string;
-    completed: string;
-    bestSelling: string;
-    viewOrders: string;
-    noOrdersYet: string;
-    productCol: string;
-    qtyCol: string;
-    revenueCol: string;
+    activeCategories: string;
+    availableProducts: string;
+    activePromotions: string;
+    activeTables: string;
+    featuredItems: string;
+    categorySummary: string;
+    manageProducts: string;
+    manageQr: string;
+    itemsUnit: string;
     recentActivity: string;
     noActivityYet: string;
-  };
-  orders: {
-    all: string;
-    statusLabels: Record<OrderStatusValue, string>;
-    noOrdersQueue: string;
-    dineInTable: string;
-    takeaway: string;
-    delivery: string;
-    orderHeading: string;
-    tableLabel: string;
-    priceVerified: string;
-    customPrice: string;
-    noteLabel: string;
-    orderNoteLabel: string;
-    subtotal: string;
-    deliveryFee: string;
-    total: string;
-    accept: string;
-    preparing: string;
-    markReady: string;
-    complete: string;
-    reject: string;
-    cancelOrder: string;
   };
   categories: {
     title: string;
@@ -117,6 +88,10 @@ export interface AdminDictionary {
     nameEn: string;
     nameAr: string;
     descriptionsLabel: string;
+    ingredientsLabel: string;
+    ingredientsFr: string;
+    ingredientsEn: string;
+    ingredientsAr: string;
     category: string;
     priceLabel: string;
     discountLabel: string;
@@ -126,7 +101,7 @@ export interface AdminDictionary {
     upload: string;
     uploading: string;
     sizesVariants: string;
-    addSize: string;
+    addSize: '+ Add Size' | string;
     extrasSauces: string;
     addExtra: string;
     remove: string;
@@ -171,10 +146,19 @@ export interface AdminDictionary {
     seatsPlaceholder: string;
     types: Record<QRType, string>;
     addQrBtn: string;
+    editTable: string;
+    saveTable: string;
+    saving: string;
+    activeLabel: string;
+    inactiveLabel: string;
+    labelFr: string;
+    labelEn: string;
+    labelAr: string;
     seatsUnit: string;
     generating: string;
     scanCaption: string;
     pdfTitleCaption: string;
+    noActiveTablesPdf: string;
   };
   settings: {
     title: string;
@@ -183,17 +167,11 @@ export interface AdminDictionary {
     restaurantName: string;
     address: string;
     phone: string;
-    whatsappLabel: string;
     hoursFr: string;
     hoursEn: string;
     hoursAr: string;
-    deliveryFee: string;
-    freeDeliveryOver: string;
     currency: string;
     defaultLanguage: string;
-    dineInOrdering: string;
-    takeawayOrdering: string;
-    deliveryOrdering: string;
     showDemoBanner: string;
     saving: string;
     saveSettings: string;
@@ -203,6 +181,7 @@ export interface AdminDictionary {
     emailPlaceholder: string;
     displayNamePlaceholder: string;
     authorizeBtn: string;
+    ownerTag: string;
     brandingTitle: string;
     logoLabel: string;
     coverLabel: string;
@@ -216,17 +195,14 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
   ar: {
     verifyingSession: 'جاري التحقق من جلسة المدير...',
     portalTitle: 'بوابة إدارة المطعم',
-    portalSubtitle: 'أدخل رمز الدخول الخاص بالإدارة للوصول إلى الطلبات المباشرة، قائمة الطعام، الأسعار، ورموز QR.',
-    pinLabel: 'رمز الدخول (PIN)',
-    pinPlaceholder: 'أدخل رمز الدخول',
-    showPin: 'إظهار الرمز',
-    hidePin: 'إخفاء الرمز',
-    signInPin: 'دخول لوحة الإدارة',
-    signingIn: 'جاري التحقق...',
-    invalidPin: 'رمز الدخول غير صحيح. يرجى المحاولة مرة أخرى.',
-    tooManyAttempts: 'محاولات كثيرة جداً. يرجى الانتظار قليلاً ثم المحاولة مجدداً.',
-    networkError: 'تعذر الاتصال بالخادم. يرجى المحاولة مرة أخرى.',
-    adminSessionLabel: 'جلسة الإدارة (PIN)',
+    portalSubtitle: 'سجل الدخول بحساب Google المصرح به لإدارة القائمة، الأسعار، الأصناف، وطاولات QR.',
+    signInGoogle: 'تسجيل الدخول عبر Google',
+    signingIn: 'جاري فتح نافذة Google...',
+    accessRestrictedTitle: 'الوصول مقتصر على الإدارة',
+    accessRestrictedBody: 'التسجيل العام معطّل. يجب أن يضيف المالك معرف حسابك (UID) في إعدادات المدراء المصرح لهم.',
+    signedInAs: 'مسجل الدخول باسم:',
+    yourUid: 'معرف الحساب (UID):',
+    authError: 'تعذر تسجيل الدخول عبر Google. يرجى المحاولة مرة أخرى.',
     returnToMenu: 'العودة إلى القائمة الرقمية',
     signOut: 'تسجيل الخروج',
     customerMenu: 'قائمة الزبائن',
@@ -242,58 +218,24 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
     closeSidebar: 'إغلاق قائمة الإدارة',
     tabs: {
       overview: 'نظرة عامة',
-      orders: 'الطلبات المباشرة',
       categories: 'الأصناف',
       products: 'المنتجات',
       promotions: 'العروض',
-      qr: 'رموز QR والطاولات',
+      qr: 'طاولات ورموز QR',
       settings: 'الإعدادات',
     },
     overview: {
-      totalOrders: 'إجمالي الطلبات',
-      todayOrders: 'طلبات اليوم',
-      todaySales: 'مبيعات اليوم',
-      activePending: 'قيد الانتظار / التحضير',
-      completed: 'الطلبات المكتملة',
-      bestSelling: 'الأطباق الأكثر مبيعاً',
-      viewOrders: 'عرض الطلبات',
-      noOrdersYet: 'لا توجد طلبات بعد. ستظهر الإحصائيات تلقائياً عند استلام أول طلب.',
-      productCol: 'المنتج',
-      qtyCol: 'الكمية',
-      revenueCol: 'الإيرادات',
+      activeCategories: 'الأصناف المفعلة',
+      availableProducts: 'الأطباق المتوفرة',
+      activePromotions: 'العروض النشطة',
+      activeTables: 'طاولات QR النشطة',
+      featuredItems: 'الأطباق المميزة',
+      categorySummary: 'توزيع الأطباق حسب الصنف',
+      manageProducts: 'إدارة المنتجات',
+      manageQr: 'إدارة طاولات QR',
+      itemsUnit: 'أطباق',
       recentActivity: 'النشاط الأخير',
       noActivityYet: 'لا يوجد نشاط مسجل بعد.',
-    },
-    orders: {
-      all: 'الكل',
-      statusLabels: {
-        pending: 'قيد الانتظار',
-        accepted: 'مقبول',
-        preparing: 'قيد التحضير',
-        ready: 'جاهز',
-        completed: 'مكتمل',
-        rejected: 'مرفوض',
-        cancelled: 'ملغى',
-      },
-      noOrdersQueue: 'لا توجد طلبات في هذه الحالة حالياً. الطلبات الجديدة تظهر هنا مباشرة.',
-      dineInTable: 'داخل المطعم · طاولة',
-      takeaway: 'سفري',
-      delivery: 'توصيل',
-      orderHeading: 'طلب رقم',
-      tableLabel: 'طاولة',
-      priceVerified: 'السعر موثق',
-      customPrice: 'سعر مخصص / سابق',
-      noteLabel: 'ملاحظة:',
-      orderNoteLabel: 'ملاحظة الطلب:',
-      subtotal: 'المجموع الفرعي',
-      deliveryFee: 'رسوم التوصيل',
-      total: 'المجموع النهائي',
-      accept: 'قبول',
-      preparing: 'قيد التحضير',
-      markReady: 'جاهز',
-      complete: 'إتمام',
-      reject: 'رفض',
-      cancelOrder: 'إلغاء الطلب',
     },
     categories: {
       title: 'أصناف القائمة',
@@ -338,6 +280,10 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
       nameEn: 'الاسم (إنجليزية)',
       nameAr: 'الاسم (عربية)',
       descriptionsLabel: 'الأوصاف (FR / EN / AR)',
+      ingredientsLabel: 'المكونات (FR / EN / AR)',
+      ingredientsFr: 'المكونات بالفرنسية (اختياري)',
+      ingredientsEn: 'المكونات بالإنجليزية (اختياري)',
+      ingredientsAr: 'المكونات بالعربية (اختياري)',
       category: 'الصنف',
       priceLabel: 'السعر (دج)',
       discountLabel: 'سعر التخفيض (دج)',
@@ -381,44 +327,47 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
       saveOffer: 'حفظ العرض',
     },
     qr: {
-      title: 'استوديو رموز QR والطاولات',
-      subtitle: 'كل رمز QR يشير إلى رابط عام دائم يستمر بالعمل عند تحديث المنتجات أو الأسعار.',
-      exportPdf: 'تصدير ملف PDF للطباعة (A4)',
-      printSheet: 'طباعة الصفحة',
-      productionDomain: 'نطاق الموقع العام:',
-      resetOrigin: 'إعادة للنطاق الحالي',
+      title: 'استوديو طاولات ورموز QR',
+      subtitle: 'كل رمز QR يشير إلى رابط دائم للطاولة. تحديث الأسعار والأطباق يتزامن فوراً دون إعادة طباعة الرموز.',
+      exportPdf: 'تصدير PDF للطباعة (A4)',
+      printSheet: 'طباعة الورقة',
+      productionDomain: 'نطاق القائمة العام:',
+      resetOrigin: 'النطاق الحالي',
       tableCodePlaceholder: 'رمز الطاولة (مثل T09)',
       zonePlaceholder: 'المنطقة (مثل الشرفة)',
       seatsPlaceholder: 'المقاعد',
       types: {
         table: 'QR للطاولة',
-        takeaway: 'QR للاستلام السفري',
+        takeaway: 'QR قديم',
         restaurant: 'QR عام للمطعم',
       },
       addQrBtn: 'إضافة طاولة / QR',
+      editTable: 'تعديل الطاولة',
+      saveTable: 'حفظ الطاولة',
+      saving: 'جاري الحفظ...',
+      activeLabel: 'مفعّلة',
+      inactiveLabel: 'معطّلة',
+      labelFr: 'الاسم (FR)',
+      labelEn: 'الاسم (EN)',
+      labelAr: 'الاسم (AR)',
       seatsUnit: 'مقاعد',
       generating: 'جاري التوليد...',
-      scanCaption: 'امسح للطلب · القائمة الرقمية',
-      pdfTitleCaption: 'امسح الرمز لعرض القائمة والطلب',
+      scanCaption: 'امسح لعرض القائمة الرقمية',
+      pdfTitleCaption: 'امسح الرمز لتصفح القائمة الرقمية',
+      noActiveTablesPdf: 'لا توجد طاولات مفعلة للتصدير.',
     },
     settings: {
-      title: 'إعدادات المطعم والتوصيل',
-      subtitle: 'تخصيص الهوية، رقم الطلب عبر واتساب، رسوم التوصيل، واللغة الافتراضية.',
+      title: 'إعدادات المطعم والهوية',
+      subtitle: 'تخصيص الاسم، العنوان، أوقات العمل، الشعار، واللغة الافتراضية.',
       savedBadge: 'تم الحفظ في قاعدة البيانات',
       restaurantName: 'اسم المطعم',
       address: 'العنوان (الوادي)',
       phone: 'رقم الهاتف العام',
-      whatsappLabel: 'رقم واتساب للطلبات (مع رمز الدولة، مثال 213...)',
       hoursFr: 'أوقات العمل (FR)',
       hoursEn: 'أوقات العمل (EN)',
       hoursAr: 'أوقات العمل (AR)',
-      deliveryFee: 'رسوم التوصيل (دج)',
-      freeDeliveryOver: 'توصيل مجاني فوق (دج)',
       currency: 'العملة',
       defaultLanguage: 'اللغة الافتراضية',
-      dineInOrdering: 'الطلب داخل المطعم',
-      takeawayOrdering: 'الطلب السفري',
-      deliveryOrdering: 'خدمة التوصيل',
       showDemoBanner: 'إظهار شريط البيانات التجريبية',
       saving: 'جاري الحفظ...',
       saveSettings: 'حفظ الإعدادات',
@@ -428,6 +377,7 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
       emailPlaceholder: 'البريد الإلكتروني (Google)',
       displayNamePlaceholder: 'الاسم',
       authorizeBtn: 'منح صلاحية مدير',
+      ownerTag: 'المالك الأساسي',
       brandingTitle: 'صور المطعم (الشعار وصورة الغلاف)',
       logoLabel: 'شعار المطعم',
       coverLabel: 'صورة الغلاف الرئيسية',
@@ -439,17 +389,14 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
   fr: {
     verifyingSession: 'Vérification de la session administrateur...',
     portalTitle: 'Portail Administration',
-    portalSubtitle: 'Entrez le code d’accès administrateur pour gérer les commandes en direct, le menu, les prix et les QR codes.',
-    pinLabel: 'Code d’accès (PIN)',
-    pinPlaceholder: 'Entrez le code d’accès',
-    showPin: 'Afficher le code',
-    hidePin: 'Masquer le code',
-    signInPin: 'Accéder au panneau',
-    signingIn: 'Vérification...',
-    invalidPin: 'Code d’accès incorrect. Veuillez réessayer.',
-    tooManyAttempts: 'Trop de tentatives. Veuillez patienter avant de réessayer.',
-    networkError: 'Impossible de contacter le serveur. Veuillez réessayer.',
-    adminSessionLabel: 'Session Admin (PIN)',
+    portalSubtitle: 'Connectez-vous avec un compte Google autorisé pour gérer le menu, les prix, les ingrédients et les QR de tables.',
+    signInGoogle: 'Connexion avec Google',
+    signingIn: 'Connexion Google...',
+    accessRestrictedTitle: 'Accès Administrateur Restreint',
+    accessRestrictedBody: 'L’inscription publique est désactivée. Demandez au propriétaire d’autoriser votre UID ci-dessous.',
+    signedInAs: 'Connecté en tant que :',
+    yourUid: 'Votre UID :',
+    authError: 'Échec de la connexion Google. Veuillez réessayer.',
     returnToMenu: 'Retour au Menu Digital',
     signOut: 'Déconnexion',
     customerMenu: 'Menu Client',
@@ -465,7 +412,6 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
     closeSidebar: 'Fermer le menu admin',
     tabs: {
       overview: 'Vue d’ensemble',
-      orders: 'Commandes',
       categories: 'Catégories',
       products: 'Produits',
       promotions: 'Promotions',
@@ -473,50 +419,17 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
       settings: 'Paramètres',
     },
     overview: {
-      totalOrders: 'Total Commandes',
-      todayOrders: 'Commandes du jour',
-      todaySales: 'Ventes du jour',
-      activePending: 'En cours / Attente',
-      completed: 'Terminées',
-      bestSelling: 'Produits les plus vendus',
-      viewOrders: 'Voir commandes',
-      noOrdersYet: 'Aucune commande pour le moment.',
-      productCol: 'Produit',
-      qtyCol: 'Qté',
-      revenueCol: 'Revenus',
+      activeCategories: 'Catégories Actives',
+      availableProducts: 'Plats Disponibles',
+      activePromotions: 'Promotions Actives',
+      activeTables: 'Tables QR Actives',
+      featuredItems: 'Plats Vedettes',
+      categorySummary: 'Répartition par Catégorie',
+      manageProducts: 'Gérer Produits',
+      manageQr: 'Gérer Tables QR',
+      itemsUnit: 'plats',
       recentActivity: 'Activité récente',
       noActivityYet: 'Aucune activité enregistrée.',
-    },
-    orders: {
-      all: 'Toutes',
-      statusLabels: {
-        pending: 'En attente',
-        accepted: 'Acceptée',
-        preparing: 'En préparation',
-        ready: 'Prête',
-        completed: 'Terminée',
-        rejected: 'Refusée',
-        cancelled: 'Annulée',
-      },
-      noOrdersQueue: 'Aucune commande dans cette file.',
-      dineInTable: 'Sur place · Table',
-      takeaway: 'À emporter',
-      delivery: 'Livraison',
-      orderHeading: 'Commande',
-      tableLabel: 'Table',
-      priceVerified: 'Prix vérifié',
-      customPrice: 'Prix personnalisé',
-      noteLabel: 'Note :',
-      orderNoteLabel: 'Note commande :',
-      subtotal: 'Sous-total',
-      deliveryFee: 'Frais de livraison',
-      total: 'Total',
-      accept: 'Accepter',
-      preparing: 'Préparer',
-      markReady: 'Prête',
-      complete: 'Terminer',
-      reject: 'Refuser',
-      cancelOrder: 'Annuler',
     },
     categories: {
       title: 'Catégories du Menu',
@@ -561,6 +474,10 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
       nameEn: 'Nom (EN)',
       nameAr: 'Nom (AR)',
       descriptionsLabel: 'Descriptions (FR / EN / AR)',
+      ingredientsLabel: 'Ingrédients (FR / EN / AR)',
+      ingredientsFr: 'Ingrédients (FR) — optionnel',
+      ingredientsEn: 'Ingrédients (EN) — optionnel',
+      ingredientsAr: 'المكونات بالعربية (اختياري)',
       category: 'Catégorie',
       priceLabel: 'Prix (DA)',
       discountLabel: 'Prix Promo (DA)',
@@ -605,7 +522,7 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
     },
     qr: {
       title: 'Studio QR & Tables',
-      subtitle: 'Chaque QR pointe vers une URL publique permanente qui reste valide après mise à jour des prix.',
+      subtitle: 'Chaque QR pointe vers une URL permanente de table. Les changements de menu se synchronisent sans régénérer les QR codes.',
       exportPdf: 'Exporter PDF A4',
       printSheet: 'Imprimer',
       productionDomain: 'Domaine public :',
@@ -615,33 +532,36 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
       seatsPlaceholder: 'Places',
       types: {
         table: 'QR Table',
-        takeaway: 'QR À Emporter',
+        takeaway: 'QR Ancien',
         restaurant: 'QR Menu Global',
       },
-      addQrBtn: 'Ajouter QR / Table',
+      addQrBtn: 'Ajouter Table / QR',
+      editTable: 'Modifier la table',
+      saveTable: 'Enregistrer',
+      saving: 'Enregistrement...',
+      activeLabel: 'Active',
+      inactiveLabel: 'Désactivée',
+      labelFr: 'Libellé (FR)',
+      labelEn: 'Libellé (EN)',
+      labelAr: 'الاسم بالعربية',
       seatsUnit: 'places',
       generating: 'Génération...',
-      scanCaption: 'Scanner pour commander · Menu Digital',
-      pdfTitleCaption: 'Scan to view menu & order',
+      scanCaption: 'Scanner pour voir le menu digital',
+      pdfTitleCaption: 'Scan to view digital menu',
+      noActiveTablesPdf: 'Aucune table active à exporter.',
     },
     settings: {
-      title: 'Paramètres Restaurant & Livraison',
-      subtitle: 'Configurer l’enseigne, le numéro WhatsApp, les frais de livraison et la langue par défaut.',
+      title: 'Paramètres du Restaurant',
+      subtitle: 'Configurer l’enseigne, les horaires, le logo, la couverture et la langue par défaut.',
       savedBadge: 'Enregistré dans Firestore',
       restaurantName: 'Nom du restaurant',
       address: 'Adresse (El Oued)',
       phone: 'Téléphone public',
-      whatsappLabel: 'Numéro WhatsApp commandes (avec indicatif, ex: 213...)',
       hoursFr: 'Horaires (FR)',
       hoursEn: 'Horaires (EN)',
       hoursAr: 'Horaires (AR)',
-      deliveryFee: 'Frais livraison (DA)',
-      freeDeliveryOver: 'Livraison gratuite dès (DA)',
       currency: 'Devise',
       defaultLanguage: 'Langue par défaut',
-      dineInOrdering: 'Commandes Sur Place',
-      takeawayOrdering: 'Commandes À Emporter',
-      deliveryOrdering: 'Commandes Livraison',
       showDemoBanner: 'Afficher bannière démo',
       saving: 'Enregistrement...',
       saveSettings: 'Enregistrer Paramètres',
@@ -651,6 +571,7 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
       emailPlaceholder: 'Email Google',
       displayNamePlaceholder: 'Nom',
       authorizeBtn: 'Autoriser Admin',
+      ownerTag: 'Propriétaire principal',
       brandingTitle: 'Images du restaurant (Logo & Couverture)',
       logoLabel: 'Logo du restaurant',
       coverLabel: 'Image de couverture',
@@ -662,17 +583,14 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
   en: {
     verifyingSession: 'Verifying administrator session...',
     portalTitle: 'Restaurant Admin Portal',
-    portalSubtitle: 'Enter the administrator access code to manage live orders, menu catalog, pricing, and QR tables.',
-    pinLabel: 'Access Code (PIN)',
-    pinPlaceholder: 'Enter access code',
-    showPin: 'Show code',
-    hidePin: 'Hide code',
-    signInPin: 'Unlock Admin Dashboard',
-    signingIn: 'Verifying...',
-    invalidPin: 'Invalid access code. Please try again.',
-    tooManyAttempts: 'Too many failed attempts. Please wait before trying again.',
-    networkError: 'Could not reach server. Please try again.',
-    adminSessionLabel: 'Admin Session (PIN)',
+    portalSubtitle: 'Sign in with an authorized Google account to manage the digital menu, prices, ingredients, and dining table QR codes.',
+    signInGoogle: 'Sign in with Google',
+    signingIn: 'Opening Google Sign-In...',
+    accessRestrictedTitle: 'Administrator Access Restricted',
+    accessRestrictedBody: 'Public admin registration is disabled. Ask the restaurant owner to authorize your Firebase UID in Settings.',
+    signedInAs: 'Signed in as:',
+    yourUid: 'Your Firebase UID:',
+    authError: 'Google sign-in failed. Please try again.',
     returnToMenu: 'Return to Digital Menu',
     signOut: 'Sign Out',
     customerMenu: 'Customer Menu',
@@ -688,7 +606,6 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
     closeSidebar: 'Close admin navigation',
     tabs: {
       overview: 'Overview',
-      orders: 'Live Orders',
       categories: 'Categories',
       products: 'Products',
       promotions: 'Promotions',
@@ -696,50 +613,17 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
       settings: 'Settings',
     },
     overview: {
-      totalOrders: 'Total Orders',
-      todayOrders: "Today's Orders",
-      todaySales: "Today's Sales",
-      activePending: 'Active / Pending',
-      completed: 'Completed',
-      bestSelling: 'Best-Selling Products',
-      viewOrders: 'View Orders',
-      noOrdersYet: 'No completed or active orders yet. Orders placed via the digital menu will rank here automatically.',
-      productCol: 'Product',
-      qtyCol: 'Qty',
-      revenueCol: 'Revenue',
+      activeCategories: 'Active Categories',
+      availableProducts: 'Available Dishes',
+      activePromotions: 'Active Promotions',
+      activeTables: 'Active QR Tables',
+      featuredItems: 'Featured Dishes',
+      categorySummary: 'Catalog by Category',
+      manageProducts: 'Manage Products',
+      manageQr: 'Manage QR Tables',
+      itemsUnit: 'items',
       recentActivity: 'Recent Activity',
       noActivityYet: 'No admin activity logged yet.',
-    },
-    orders: {
-      all: 'All',
-      statusLabels: {
-        pending: 'Pending',
-        accepted: 'Accepted',
-        preparing: 'Preparing',
-        ready: 'Ready',
-        completed: 'Completed',
-        rejected: 'Rejected',
-        cancelled: 'Cancelled',
-      },
-      noOrdersQueue: 'No orders in this status queue yet. Live customer orders appear here in real time.',
-      dineInTable: 'Dine-In · Table',
-      takeaway: 'Takeaway',
-      delivery: 'Delivery',
-      orderHeading: 'Order',
-      tableLabel: 'Table',
-      priceVerified: 'Price Verified',
-      customPrice: 'Custom / Legacy Price',
-      noteLabel: 'Note:',
-      orderNoteLabel: 'Order Note:',
-      subtotal: 'Subtotal',
-      deliveryFee: 'Delivery Fee',
-      total: 'Total',
-      accept: 'Accept',
-      preparing: 'Preparing',
-      markReady: 'Mark Ready',
-      complete: 'Complete',
-      reject: 'Reject',
-      cancelOrder: 'Cancel Order',
     },
     categories: {
       title: 'Menu Categories',
@@ -784,6 +668,10 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
       nameEn: 'Name (EN)',
       nameAr: 'Name (AR)',
       descriptionsLabel: 'Descriptions (FR / EN / AR)',
+      ingredientsLabel: 'Ingredients (FR / EN / AR)',
+      ingredientsFr: 'Ingredients FR (optional)',
+      ingredientsEn: 'Ingredients EN (optional)',
+      ingredientsAr: 'المكونات بالعربية (اختياري)',
       category: 'Category',
       priceLabel: 'Price (DA)',
       discountLabel: 'Discount (DA)',
@@ -828,7 +716,7 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
     },
     qr: {
       title: 'QR Code & Table Studio',
-      subtitle: 'Every QR code encodes a permanent public menu path that keeps working when dishes or prices change.',
+      subtitle: 'Each QR code points to a permanent table URL. Menu and price updates sync in real time without reprinting QR codes.',
       exportPdf: 'Export Printable A4 PDF',
       printSheet: 'Print Sheet',
       productionDomain: 'Public Production Domain:',
@@ -838,33 +726,36 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
       seatsPlaceholder: 'Seats',
       types: {
         table: 'Table QR',
-        takeaway: 'Takeaway QR',
+        takeaway: 'Legacy QR',
         restaurant: 'Restaurant-Wide QR',
       },
-      addQrBtn: 'Add QR / Table',
+      addQrBtn: 'Add Table / QR',
+      editTable: 'Edit Table',
+      saveTable: 'Save Table',
+      saving: 'Saving...',
+      activeLabel: 'Active',
+      inactiveLabel: 'Disabled',
+      labelFr: 'Label (FR)',
+      labelEn: 'Label (EN)',
+      labelAr: 'الاسم بالعربية',
       seatsUnit: 'seats',
       generating: 'Generating...',
-      scanCaption: 'Scan to Order · Digital Menu',
-      pdfTitleCaption: 'Scan to view menu & order',
+      scanCaption: 'Scan to View Digital Menu',
+      pdfTitleCaption: 'Scan to view digital menu',
+      noActiveTablesPdf: 'No active tables available to export.',
     },
     settings: {
-      title: 'Restaurant & Delivery Settings',
-      subtitle: 'Configure branding, WhatsApp ordering phone, delivery fees, and default language.',
+      title: 'Restaurant & Branding Settings',
+      subtitle: 'Configure branding, contact info, opening hours, logo, cover image, and default language.',
       savedBadge: 'Saved to Firestore',
       restaurantName: 'Restaurant Name',
       address: 'Address (El Oued)',
       phone: 'Public Phone Number',
-      whatsappLabel: 'WhatsApp Ordering Number (with country code, e.g. 213...)',
       hoursFr: 'Opening Hours (FR)',
       hoursEn: 'Opening Hours (EN)',
       hoursAr: 'Opening Hours (AR)',
-      deliveryFee: 'Delivery Fee (DA)',
-      freeDeliveryOver: 'Free Delivery Over (DA)',
       currency: 'Currency',
       defaultLanguage: 'Default Language',
-      dineInOrdering: 'Dine-In Ordering',
-      takeawayOrdering: 'Takeaway Ordering',
-      deliveryOrdering: 'Delivery Ordering',
       showDemoBanner: 'Show Demo Banner on Menu',
       saving: 'Saving...',
       saveSettings: 'Save Settings',
@@ -874,6 +765,7 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
       emailPlaceholder: 'Staff Google Email',
       displayNamePlaceholder: 'Display Name',
       authorizeBtn: 'Authorize Admin',
+      ownerTag: 'Primary Owner',
       brandingTitle: 'Restaurant Branding Photos (Logo & Cover)',
       logoLabel: 'Restaurant Logo',
       coverLabel: 'Hero Cover Photo',

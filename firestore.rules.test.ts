@@ -1,6 +1,6 @@
 /**
- * Security Rules Specification Verification Suite for MEXICAN FOOD 39
- * Documents expected ALLOW / DENY invariants for all Dirty Dozen attack vectors.
+ * Security Rules Specification Verification Suite for MEXICAN FOOD 39 QR Menu
+ * Documents expected DENY invariants for all Dirty Dozen attack vectors.
  */
 
 export interface DirtyDozenCase {
@@ -17,7 +17,7 @@ export const DIRTY_DOZEN_MATRIX: DirtyDozenCase[] = [
     targetPath: 'admins/attacker_uid',
     operation: 'create',
     expected: 'PERMISSION_DENIED',
-    reason: 'Non-admin cannot create an admin record.',
+    reason: 'Non-admin cannot create an admin record (public registration disabled).',
   },
   {
     id: 'DD-02',
@@ -28,66 +28,66 @@ export const DIRTY_DOZEN_MATRIX: DirtyDozenCase[] = [
   },
   {
     id: 'DD-03',
-    targetPath: 'orders/ord_1',
+    targetPath: 'categories/cat_hack',
     operation: 'create',
     expected: 'PERMISSION_DENIED',
-    reason: 'Shadow field (isPaid) rejected by keys().hasOnly() whitelist.',
+    reason: 'Only authenticated isAdmin() can create categories.',
   },
   {
     id: 'DD-04',
-    targetPath: 'orders/ord_2',
-    operation: 'create',
+    targetPath: 'products/prod_classic_burger',
+    operation: 'update',
     expected: 'PERMISSION_DENIED',
-    reason: 'Order status on create must strictly equal pending.',
+    reason: 'Public customers cannot modify product pricing or availability.',
   },
   {
     id: 'DD-05',
-    targetPath: 'orders/ord_3',
-    operation: 'create',
+    targetPath: 'tables/table_t01',
+    operation: 'update',
     expected: 'PERMISSION_DENIED',
-    reason: 'Negative or zero subtotal rejected by numeric bounds.',
+    reason: 'Only isAdmin() can create, edit, activate, or deactivate dining tables.',
   },
   {
     id: 'DD-06',
-    targetPath: 'orders/ord_4',
+    targetPath: 'orders/ord_1',
     operation: 'create',
     expected: 'PERMISSION_DENIED',
-    reason: 'Delivery fee must match restaurant_settings/default rules.',
+    reason: 'Online order creation is completely disabled (allow create: if false).',
   },
   {
     id: 'DD-07',
-    targetPath: 'orders/ord_5',
+    targetPath: 'order_status/ord_1',
     operation: 'create',
     expected: 'PERMISSION_DENIED',
-    reason: 'Order total must equal subtotal + deliveryFee.',
+    reason: 'Order status creation is completely disabled (allow create: if false).',
   },
   {
     id: 'DD-08',
-    targetPath: 'orders/ord_6',
-    operation: 'create',
-    expected: 'PERMISSION_DENIED',
-    reason: 'Atomic order_status/{orderId} document required via existsAfter().',
-  },
-  {
-    id: 'DD-09',
     targetPath: 'orders',
     operation: 'list',
     expected: 'PERMISSION_DENIED',
-    reason: 'Customer PII orders collection cannot be listed publicly.',
+    reason: 'Legacy customer orders collection is strictly restricted to isAdmin().',
+  },
+  {
+    id: 'DD-09',
+    targetPath: 'products/prod_2',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+    reason: 'Shadow field (isAdminOverride) rejected by keys().hasOnly() whitelist.',
   },
   {
     id: 'DD-10',
-    targetPath: 'orders/ord_existing',
-    operation: 'get',
+    targetPath: 'activity_logs/log_spoof',
+    operation: 'create',
     expected: 'PERMISSION_DENIED',
-    reason: 'Single order PII read is restricted to admins.',
+    reason: 'Audit log actorUid must strictly equal request.auth.uid.',
   },
   {
     id: 'DD-11',
-    targetPath: 'orders/' + 'x'.repeat(200),
+    targetPath: 'tables/' + 'x'.repeat(200),
     operation: 'create',
     expected: 'PERMISSION_DENIED',
-    reason: 'isValidId() blocks oversized IDs (>128 chars).',
+    reason: 'isValidId() blocks oversized document IDs (>128 chars).',
   },
   {
     id: 'DD-12',

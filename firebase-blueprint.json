@@ -2,7 +2,7 @@
   "entities": {
     "RestaurantSettings": {
       "title": "RestaurantSettings",
-      "description": "Global restaurant configuration, branding, opening hours, delivery pricing, and WhatsApp integration.",
+      "description": "Global restaurant configuration, branding, opening hours, contact details, currency, and default language.",
       "type": "object",
       "properties": {
         "restaurantName": { "type": "string", "minLength": 2, "maxLength": 100 },
@@ -34,11 +34,6 @@
         "address",
         "city",
         "country",
-        "deliveryFee",
-        "freeDeliveryThreshold",
-        "deliveryEnabled",
-        "dineInEnabled",
-        "takeawayEnabled",
         "currency",
         "defaultLanguage",
         "demoModeActive",
@@ -64,13 +59,14 @@
     },
     "Product": {
       "title": "Product",
-      "description": "Menu item with trilingual translations, DZD pricing, sizes/variants, extras/sauces, and demo flag.",
+      "description": "Menu item with trilingual translations, ingredients, DZD pricing, sizes/variants, extras/sauces, and availability.",
       "type": "object",
       "properties": {
         "categoryId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "slug": { "type": "string", "minLength": 2, "maxLength": 100 },
         "name": { "type": "object" },
         "description": { "type": "object" },
+        "ingredients": { "type": "object" },
         "imageUrl": { "type": "string", "maxLength": 350000 },
         "galleryUrls": { "type": "array" },
         "price": { "type": "number" },
@@ -103,7 +99,7 @@
     },
     "Promotion": {
       "title": "Promotion",
-      "description": "Scheduled special offer banner or product discount.",
+      "description": "Scheduled special offer banner or featured dish discount.",
       "type": "object",
       "properties": {
         "title": { "type": "object" },
@@ -121,7 +117,7 @@
     },
     "DiningTable": {
       "title": "DiningTable",
-      "description": "Table and QR code entry point pointing to a permanent public URL.",
+      "description": "Dining table QR entry point with activation status and permanent URL path.",
       "type": "object",
       "properties": {
         "code": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[A-Z0-9_\\-]+$" },
@@ -135,80 +131,6 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["code", "label", "qrType", "targetPath", "isActive", "createdAt", "updatedAt"]
-    },
-    "Order": {
-      "title": "Order",
-      "description": "Customer order containing contact details, fulfillment type, line items, and verified totals.",
-      "type": "object",
-      "properties": {
-        "orderNumber": { "type": "string", "minLength": 4, "maxLength": 32 },
-        "orderType": { "type": "string", "enum": ["dine_in", "takeaway", "delivery"] },
-        "tableCode": { "type": "string", "maxLength": 32 },
-        "customerName": { "type": "string", "maxLength": 100 },
-        "customerPhone": { "type": "string", "maxLength": 32 },
-        "deliveryAddress": { "type": "string", "maxLength": 250 },
-        "notes": { "type": "string", "maxLength": 400 },
-        "language": { "type": "string", "enum": ["ar", "fr", "en"] },
-        "items": { "type": "array" },
-        "subtotal": { "type": "number" },
-        "deliveryFee": { "type": "number" },
-        "total": { "type": "number" },
-        "status": {
-          "type": "string",
-          "enum": ["pending", "accepted", "preparing", "ready", "completed", "rejected", "cancelled"]
-        },
-        "channel": { "type": "string", "enum": ["web", "whatsapp"] },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": [
-        "orderNumber",
-        "orderType",
-        "customerName",
-        "customerPhone",
-        "language",
-        "items",
-        "subtotal",
-        "deliveryFee",
-        "total",
-        "status",
-        "channel",
-        "createdAt",
-        "updatedAt"
-      ]
-    },
-    "OrderStatus": {
-      "title": "OrderStatus",
-      "description": "Non-PII live order tracking projection paired atomically with each Order.",
-      "type": "object",
-      "properties": {
-        "orderNumber": { "type": "string", "minLength": 4, "maxLength": 32 },
-        "orderType": { "type": "string", "enum": ["dine_in", "takeaway", "delivery"] },
-        "tableCode": { "type": "string", "maxLength": 32 },
-        "itemCount": { "type": "integer" },
-        "subtotal": { "type": "number" },
-        "deliveryFee": { "type": "number" },
-        "total": { "type": "number" },
-        "prepTimeMinutes": { "type": "integer" },
-        "status": {
-          "type": "string",
-          "enum": ["pending", "accepted", "preparing", "ready", "completed", "rejected", "cancelled"]
-        },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": [
-        "orderNumber",
-        "orderType",
-        "itemCount",
-        "subtotal",
-        "deliveryFee",
-        "total",
-        "prepTimeMinutes",
-        "status",
-        "createdAt",
-        "updatedAt"
-      ]
     },
     "AdminUser": {
       "title": "AdminUser",
@@ -225,7 +147,7 @@
     },
     "ActivityLog": {
       "title": "ActivityLog",
-      "description": "Immutable audit log of admin menu, order, and settings mutations.",
+      "description": "Immutable audit log of admin menu, table, and settings mutations.",
       "type": "object",
       "properties": {
         "actorUid": { "type": "string", "minLength": 6, "maxLength": 128 },
@@ -249,23 +171,15 @@
     },
     "/products/{productId}": {
       "schema": { "$ref": "#/entities/Product" },
-      "description": "Menu products with variants, extras, and DZD prices."
+      "description": "Menu products with ingredients, variants, extras, and DZD prices."
     },
     "/promotions/{promotionId}": {
       "schema": { "$ref": "#/entities/Promotion" },
-      "description": "Scheduled special offers and promotions."
+      "description": "Special offers and promotions."
     },
     "/tables/{tableId}": {
       "schema": { "$ref": "#/entities/DiningTable" },
-      "description": "Tables and QR entry points."
-    },
-    "/orders/{orderId}": {
-      "schema": { "$ref": "#/entities/Order" },
-      "description": "Full customer orders including PII, readable and manageable strictly by admins."
-    },
-    "/order_status/{orderId}": {
-      "schema": { "$ref": "#/entities/OrderStatus" },
-      "description": "Non-PII live order tracking document accessible only by exact unguessable orderId or admin."
+      "description": "Dining tables and QR entry points."
     },
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminUser" },

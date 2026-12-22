@@ -1,4 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
+import { auth, db, googleProvider } from '../lib/firebase';
 import {
   DEFAULT_SETTINGS,
   DEMO_CATEGORIES,
@@ -15,17 +18,24 @@ import {
 } from '../services/firestoreService';
 import type {
   AdminActor,
-  CartItem,
   Category,
   DiningTable,
   Language,
-  OrderType,
   Product,
   ProductExtra,
   ProductVariant,
   Promotion,
   RestaurantSettings,
+  SelectionItem,
 } from '../types/restaurant';
+
+export const OWNER_ADMIN_EMAIL = 'jimiweb73@gmail.com';
+
+export interface TableResolution {
+  requestedCode: string;
+  status: 'none' | 'loading' | 'active' | 'inactive' | 'invalid';
+  table: DiningTable | null;
+}
 
 interface AppContextValue {
   lang: Language;
@@ -40,43 +50,39 @@ interface AppContextValue {
   isDatabaseSeeded: boolean;
   loadingData: boolean;
 
-  // Admin actor state (direct access)
+  // Secure Google Admin Auth
   authReady: boolean;
-  user: AdminActor;
+  firebaseUser: User | null;
+  user: AdminActor | null;
   isAdmin: boolean;
+  signInWithGoogle: () => Promise<void>;
+  signOutAdmin: () => Promise<void>;
 
-  // QR Context & Cart
+  // QR Table Context & Local-Only Selection Summary
   activeTableCode: string;
   setActiveTableCode: (code: string) => void;
-  activeOrderType: OrderType;
-  setActiveOrderType: (type: OrderType) => void;
-  cart: CartItem[];
-  addToCart: (
+  resolveTableFromCode: (rawCode: string | null) => TableResolution;
+  selection: SelectionItem[];
+  addToSelection: (
     product: Product,
     quantity: number,
     variant?: ProductVariant,
     selectedExtras?: ProductExtra[],
     instructions?: string,
   ) => void;
-  updateCartQty: (cartKey: string, delta: number) => void;
-  removeFromCart: (cartKey: string) => void;
-  clearCart: () => void;
-  cartCount: number;
-  cartSubtotal: number;
-  lastOrderId: string | null;
-  setLastOrderId: (id: string | null) => void;
+  updateSelectionQty: (selectionKey: string, delta: number) => void;
+  removeFromSelection: (selectionKey: string) => void;
+  clearSelection: () => void;
+  selectionCount: number;
+  selectionSubtotal: number;
 }
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
-const CART_STORAGE_KEY = 'mf39_cart_v1';
+const SELECTION_STORAGE_KEY = 'mf39_selection_v1';
+const LEGACY_CART_KEY = 'mf39_cart_v1';
+const LEGACY_LAST_ORDER_KEY = 'mf39_last_order_v1';
 const LANG_STORAGE_KEY = 'mf39_lang_v1';
-const LAST_ORDER_KEY = 'mf39_last_order_v1';
-
-const DEFAULT_ADMIN_ACTOR: AdminActor = {
-  uid: 'admin-local',
-  email: 'admin@mexicanfood39.dz',
-};
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [lang, setLangState] = useState<Language>(() => {
@@ -92,16 +98,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [dbTables, setDbTables] = useState<DiningTable[]>([]);
   const [loadingData, setLoadingData] = useState(true);
 
-  const [activeTableCode, setActiveTableCode] = useState<string>('');
-  const [activeOrderType, setActiveOrderType] = useState<OrderType>('dine_in');
-  const [lastOrderId, setLastOrderIdState] = useState<string | null>(() => {
-    return localStorage.getItem(LAST_ORDER_KEY);
-  });
+  const [authReady, setAuthReady] = useState(false);
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
-  const [cart, setCart] = useState<CartItem[]>(() => {
+  const [activeTableCode, setActiveTableCode] = useState<string>('');
+
+  const [selection, setSelection] = useState<SelectionItem[]>(() => {
     try {
-      const raw = localStorage.getItem(CART_STORAGE_KEY);
-      if (raw) return JSON.parse(raw) as CartItem[];
+      localStorage.removeItem(LEGACY_CART_KEY);
+      localStorage.removeItem(LEGACY_LAST_ORDER_KEY);
+      const raw = localStorage.getItem(SELECTION_STORAGE_KEY);
+      if (raw) return JSON.parse(raw) as SelectionItem[];
     } catch {
       // ignore corrupted storage
     }
@@ -113,15 +121,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem(LANG_STORAGE_KEY, next);
   };
 
-  const setLastOrderId = (id: string | null) => {
-    setLastOrderIdState(id);
-    if (id) {
-      localStorage.setItem(LAST_ORDER_KEY, id);
-    } else {
-      localStorage.removeItem(LAST_ORDER_KEY);
-    }
-  };
-
   useEffect(() => {
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     document.documentElement.lang = lang;
@@ -129,18 +128,60 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   useEffect(() => {
     try {
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+      localStorage.setItem(SELECTION_STORAGE_KEY, JSON.stringify(selection));
     } catch {
       // ignore storage quota errors
     }
-  }, [cart]);
+  }, [selection]);
 
-  // Firestore real-time catalog listeners
+  // Firebase Google Auth & Admin Authorization Gate
   useEffect(() => {
-    let settled = false;
-    const markSettled = () => {
-      if (!settled) {
-        settled = true;
+    const unsub = onAuthStateChanged(auth, async (nextUser) => {
+      setFirebaseUser(nextUser);
+      if (!nextUser) {
+        setIsAdmin(false);
+        setAuthReady(true);
+        return;
+      }
+
+      const emailLower = (nextUser.email || '').toLowerCase();
+      if (nextUser.emailVerified && emailLower === OWNER_ADMIN_EMAIL) {
+        setIsAdmin(true);
+        setAuthReady(true);
+        return;
+      }
+
+      if (nextUser.emailVerified) {
+        try {
+          const adminDoc = await getDoc(doc(db, 'admins', nextUser.uid));
+          setIsAdmin(adminDoc.exists());
+        } catch {
+          setIsAdmin(false);
+        }
+      } else {
+        setIsAdmin(false);
+      }
+      setAuthReady(true);
+    });
+    return () => unsub();
+  }, []);
+
+  const signInWithGoogle = async () => {
+    await signInWithPopup(auth, googleProvider);
+  };
+
+  const signOutAdmin = async () => {
+    await signOut(auth);
+  };
+
+  // Firestore real-time catalog & table listeners (public read-only)
+  useEffect(() => {
+    let settingsDone = false;
+    let catsDone = false;
+    let prodsDone = false;
+    let tablesDone = false;
+    const maybeSettle = () => {
+      if (settingsDone && catsDone && prodsDone && tablesDone) {
         setLoadingData(false);
       }
     };
@@ -148,28 +189,53 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const u1 = subscribeSettings(
       (s) => {
         setDbSettings(s);
-        markSettled();
+        settingsDone = true;
+        maybeSettle();
       },
-      () => markSettled(),
+      () => {
+        settingsDone = true;
+        maybeSettle();
+      },
     );
     const u2 = subscribeCategories(
       (c) => {
         setDbCategories(c);
-        markSettled();
+        catsDone = true;
+        maybeSettle();
       },
-      () => markSettled(),
+      () => {
+        catsDone = true;
+        maybeSettle();
+      },
     );
     const u3 = subscribeProducts(
       (p) => {
         setDbProducts(p);
-        markSettled();
+        prodsDone = true;
+        maybeSettle();
       },
-      () => markSettled(),
+      () => {
+        prodsDone = true;
+        maybeSettle();
+      },
     );
     const u4 = subscribePromotions(setDbPromotions, () => {});
-    const u5 = subscribeTables(setDbTables, () => {});
+    const u5 = subscribeTables(
+      (tbls) => {
+        setDbTables(tbls);
+        tablesDone = true;
+        maybeSettle();
+      },
+      () => {
+        tablesDone = true;
+        maybeSettle();
+      },
+    );
+
+    const safetyTimer = setTimeout(() => setLoadingData(false), 3500);
 
     return () => {
+      clearTimeout(safetyTimer);
       u1();
       u2();
       u3();
@@ -186,7 +252,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const promotions = isDatabaseSeeded ? dbPromotions : DEMO_PROMOTIONS;
   const tables = isDatabaseSeeded ? dbTables : DEMO_TABLES;
 
-  const addToCart = (
+  const resolveTableFromCode = (rawCode: string | null): TableResolution => {
+    const clean = (rawCode || '').trim().toUpperCase();
+    if (!clean) {
+      return { requestedCode: '', status: 'none', table: null };
+    }
+    if (loadingData) {
+      return { requestedCode: clean, status: 'loading', table: null };
+    }
+    const found = tables.find(
+      (t) => t.code.toUpperCase() === clean && t.qrType !== 'takeaway',
+    );
+    if (!found) {
+      return { requestedCode: clean, status: 'invalid', table: null };
+    }
+    if (!found.isActive) {
+      return { requestedCode: clean, status: 'inactive', table: found };
+    }
+    return { requestedCode: clean, status: 'active', table: found };
+  };
+
+  const addToSelection = (
     product: Product,
     quantity: number,
     variant?: ProductVariant,
@@ -197,19 +283,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       .map((e) => e.id)
       .sort()
       .join(',');
-    const cartKey = `${product.id}__${variant?.id || 'base'}__${extrasKey}__${instructions.trim()}`;
+    const selectionKey = `${product.id}__${variant?.id || 'base'}__${extrasKey}__${instructions.trim()}`;
 
-    setCart((prev) => {
-      const existing = prev.find((i) => i.cartKey === cartKey);
+    setSelection((prev) => {
+      const existing = prev.find((i) => i.selectionKey === selectionKey);
       if (existing) {
         return prev.map((i) =>
-          i.cartKey === cartKey ? { ...i, quantity: Math.min(50, i.quantity + quantity) } : i,
+          i.selectionKey === selectionKey
+            ? { ...i, quantity: Math.min(50, i.quantity + quantity) }
+            : i,
         );
       }
       return [
         ...prev,
         {
-          cartKey,
+          selectionKey,
           product,
           quantity,
           variant,
@@ -220,26 +308,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
-  const updateCartQty = (cartKey: string, delta: number) => {
-    setCart((prev) =>
+  const updateSelectionQty = (selectionKey: string, delta: number) => {
+    setSelection((prev) =>
       prev
-        .map((item) => (item.cartKey === cartKey ? { ...item, quantity: item.quantity + delta } : item))
+        .map((item) =>
+          item.selectionKey === selectionKey ? { ...item, quantity: item.quantity + delta } : item,
+        )
         .filter((item) => item.quantity > 0),
     );
   };
 
-  const removeFromCart = (cartKey: string) => {
-    setCart((prev) => prev.filter((item) => item.cartKey !== cartKey));
+  const removeFromSelection = (selectionKey: string) => {
+    setSelection((prev) => prev.filter((item) => item.selectionKey !== selectionKey));
   };
 
-  const clearCart = () => setCart([]);
+  const clearSelection = () => setSelection([]);
 
-  const { cartCount, cartSubtotal } = useMemo(() => {
+  const { selectionCount, selectionSubtotal } = useMemo(() => {
     let count = 0;
     let subtotal = 0;
-    for (const item of cart) {
+    for (const item of selection) {
       const base =
-        item.product.discountPrice !== null && item.product.discountPrice > 0
+        item.product.discountPrice !== null &&
+        item.product.discountPrice > 0 &&
+        item.product.discountPrice < item.product.price
           ? item.product.discountPrice
           : item.product.price;
       const variantDelta = item.variant ? item.variant.priceDelta : 0;
@@ -247,8 +339,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       count += item.quantity;
       subtotal += (base + variantDelta + extrasSum) * item.quantity;
     }
-    return { cartCount: count, cartSubtotal: subtotal };
-  }, [cart]);
+    return { selectionCount: count, selectionSubtotal: subtotal };
+  }, [selection]);
+
+  const user: AdminActor | null = firebaseUser
+    ? { uid: firebaseUser.uid, email: firebaseUser.email || '' }
+    : null;
 
   return (
     <AppContext.Provider
@@ -263,22 +359,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         tables,
         isDatabaseSeeded,
         loadingData,
-        authReady: true,
-        user: DEFAULT_ADMIN_ACTOR,
-        isAdmin: true,
+        authReady,
+        firebaseUser,
+        user,
+        isAdmin,
+        signInWithGoogle,
+        signOutAdmin,
         activeTableCode,
         setActiveTableCode,
-        activeOrderType,
-        setActiveOrderType,
-        cart,
-        addToCart,
-        updateCartQty,
-        removeFromCart,
-        clearCart,
-        cartCount,
-        cartSubtotal,
-        lastOrderId,
-        setLastOrderId,
+        resolveTableFromCode,
+        selection,
+        addToSelection,
+        updateSelectionQty,
+        removeFromSelection,
+        clearSelection,
+        selectionCount,
+        selectionSubtotal,
       }}
     >
       {children}

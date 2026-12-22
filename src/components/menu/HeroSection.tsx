@@ -1,18 +1,18 @@
 import React from 'react';
-import { Clock, MapPin, Phone, QrCode, ShoppingBag } from 'lucide-react';
+import { AlertTriangle, Ban, Clock, MapPin, Phone, QrCode } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useApp } from '../../context/AppContext';
+import { useApp, type TableResolution } from '../../context/AppContext';
 import { tText, UI_STRINGS } from '../../i18n/translations';
 import { GENERATED_IMAGES } from '../../data/demoSeed';
 import { LanguageSwitcher } from '../common/LanguageSwitcher';
 import { PWAInstallButton } from '../common/PWAHelpers';
 
 interface HeroSectionProps {
-  onOpenTracker: () => void;
+  tableResolution: TableResolution;
 }
 
-export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenTracker }) => {
-  const { lang, settings, activeTableCode, activeOrderType, isDatabaseSeeded, lastOrderId } = useApp();
+export const HeroSection: React.FC<HeroSectionProps> = ({ tableResolution }) => {
+  const { lang, settings, isDatabaseSeeded } = useApp();
   const dict = UI_STRINGS[lang];
 
   const coverSrc = settings.coverImageUrl || GENERATED_IMAGES.hero;
@@ -31,20 +31,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenTracker }) => {
       </div>
 
       <div className="relative container-fluid pt-6 pb-9 sm:pt-12 sm:pb-14">
-        {/* Top Utility Strip: Language Switcher + PWA Install + Quick Mobile Links */}
+        {/* Top Utility Strip: Language Switcher + PWA Install + Quick Admin Link */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 mb-6 sm:mb-8">
           <LanguageSwitcher />
           <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
             <PWAInstallButton />
-            {lastOrderId && (
-              <button
-                type="button"
-                onClick={onOpenTracker}
-                className="md:hidden inline-flex items-center min-h-[44px] px-3.5 py-2 rounded-xl bg-[#1C1C1C] border border-[#D4AF37]/40 text-xs font-semibold text-[#D4AF37] whitespace-nowrap cursor-pointer"
-              >
-                {dict.navTracker}
-              </button>
-            )}
             <Link
               to="/admin"
               className="md:hidden inline-flex items-center min-h-[44px] px-3.5 py-2 rounded-xl bg-[#1C1C1C] border border-white/15 text-xs font-semibold text-[#BDBDBD] hover:text-white whitespace-nowrap"
@@ -54,19 +45,71 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenTracker }) => {
           </div>
         </div>
 
-        {/* Context Banner for QR Table or Takeaway */}
-        {activeTableCode && (
-          <div className="mb-5 inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#D4AF37] text-sm font-semibold max-w-full">
+        {/* QR Dining Table Validation States */}
+        {tableResolution.status === 'active' && tableResolution.table && (
+          <div
+            role="status"
+            className="mb-5 inline-flex flex-wrap items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/45 text-[#D4AF37] text-sm font-semibold max-w-full"
+          >
             <QrCode className="w-4 h-4 shrink-0" />
-            <span className="truncate">
-              {dict.tableBanner}: <strong className="font-mono-num">{activeTableCode}</strong>
+            <span>
+              {dict.tableBanner}:{' '}
+              <strong className="font-mono-num text-white">{tableResolution.table.code}</strong>
+              {' · '}
+              <span className="text-white/90">{tText(tableResolution.table.label, lang)}</span>
+              {tableResolution.table.zone && (
+                <span className="text-[#BDBDBD] font-normal">
+                  {' '}
+                  ({tableResolution.table.zone})
+                </span>
+              )}
             </span>
           </div>
         )}
-        {!activeTableCode && activeOrderType === 'takeaway' && (
-          <div className="mb-5 inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#E53935]/15 border border-[#E53935]/40 text-white text-sm font-semibold max-w-full">
-            <ShoppingBag className="w-4 h-4 text-[#E53935] shrink-0" />
-            <span className="truncate">{dict.takeawayBanner}</span>
+
+        {tableResolution.status === 'inactive' && (
+          <div
+            role="alert"
+            className="mb-6 rounded-2xl bg-[#E53935]/15 border border-[#E53935]/45 p-4 sm:p-5 max-w-2xl space-y-2"
+          >
+            <div className="flex items-center gap-2 text-[#E53935] font-bold text-sm">
+              <Ban className="w-4 h-4 shrink-0" />
+              <span>
+                {dict.tableInactiveTitle} ({tableResolution.requestedCode})
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm text-[#BDBDBD] leading-relaxed">
+              {dict.tableInactiveDesc}
+            </p>
+            <Link
+              to="/menu"
+              className="inline-flex items-center min-h-[44px] px-4 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white"
+            >
+              {dict.openGeneralMenu}
+            </Link>
+          </div>
+        )}
+
+        {tableResolution.status === 'invalid' && (
+          <div
+            role="alert"
+            className="mb-6 rounded-2xl bg-amber-500/15 border border-amber-500/45 p-4 sm:p-5 max-w-2xl space-y-2"
+          >
+            <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>
+                {dict.tableInvalidTitle} ({tableResolution.requestedCode})
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm text-[#BDBDBD] leading-relaxed">
+              {dict.tableInvalidDesc}
+            </p>
+            <Link
+              to="/menu"
+              className="inline-flex items-center min-h-[44px] px-4 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white"
+            >
+              {dict.openGeneralMenu}
+            </Link>
           </div>
         )}
 

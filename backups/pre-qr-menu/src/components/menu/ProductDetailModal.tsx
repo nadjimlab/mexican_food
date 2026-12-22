@@ -1,0 +1,283 @@
+import React, { useEffect, useState } from 'react';
+import { Clock, Flame, Minus, Plus, X } from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { formatDZD, tText, UI_STRINGS } from '../../i18n/translations';
+import type { Product, ProductExtra, ProductVariant } from '../../types/restaurant';
+import { ProductVisual } from '../common/ProductVisual';
+
+interface ProductDetailModalProps {
+  product: Product | null;
+  onClose: () => void;
+  onAdded: () => void;
+}
+
+export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
+  product,
+  onClose,
+  onAdded,
+}) => {
+  const { lang, addToCart } = useApp();
+  const dict = UI_STRINGS[lang];
+
+  const [selectedImageIdx, setSelectedImageIdx] = useState(0);
+  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | undefined>(undefined);
+  const [selectedExtras, setSelectedExtras] = useState<ProductExtra[]>([]);
+  const [quantity, setQuantity] = useState(1);
+  const [instructions, setInstructions] = useState('');
+
+  useEffect(() => {
+    if (!product) return;
+    setSelectedImageIdx(0);
+    setSelectedVariant(product.variants?.[0]);
+    setSelectedExtras([]);
+    setQuantity(1);
+    setInstructions('');
+  }, [product]);
+
+  useEffect(() => {
+    if (!product) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [product, onClose]);
+
+  if (!product) return null;
+
+  const images =
+    product.galleryUrls && product.galleryUrls.length > 0
+      ? product.galleryUrls
+      : product.imageUrl
+        ? [product.imageUrl]
+        : [];
+
+  const basePrice =
+    product.discountPrice !== null && product.discountPrice > 0 && product.discountPrice < product.price
+      ? product.discountPrice
+      : product.price;
+
+  const variantDelta = selectedVariant ? selectedVariant.priceDelta : 0;
+  const extrasSum = selectedExtras.reduce((sum, e) => sum + e.price, 0);
+  const unitTotal = basePrice + variantDelta + extrasSum;
+  const grandTotal = unitTotal * quantity;
+
+  const toggleExtra = (extra: ProductExtra) => {
+    setSelectedExtras((prev) =>
+      prev.some((e) => e.id === extra.id) ? prev.filter((e) => e.id !== extra.id) : [...prev, extra],
+    );
+  };
+
+  const handleAdd = () => {
+    if (!product.isAvailable) return;
+    addToCart(product, quantity, selectedVariant, selectedExtras, instructions);
+    onAdded();
+    onClose();
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="product-modal-title"
+      onClick={onClose}
+    >
+      <div
+        className="w-full sm:max-w-2xl max-h-[92dvh] bg-[#1C1C1C] border border-white/10 rounded-t-3xl sm:rounded-2xl overflow-hidden flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Top Gallery / Image */}
+        <div className="relative aspect-[16/9] sm:aspect-[16/8] w-full bg-[#101010] shrink-0">
+          <ProductVisual
+            src={images[selectedImageIdx] || product.imageUrl}
+            alt={tText(product.name, lang)}
+            categoryId={product.categoryId}
+          />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="absolute top-3 end-3 min-w-[44px] min-h-[44px] rounded-full bg-black/70 hover:bg-black text-white flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+
+          {images.length > 1 && (
+            <div className="absolute bottom-3 start-3 flex items-center gap-2 overflow-x-auto max-w-[calc(100%-1.5rem)]">
+              {images.map((imgUrl, idx) => (
+                <button
+                  key={`${imgUrl}_${idx}`}
+                  type="button"
+                  onClick={() => setSelectedImageIdx(idx)}
+                  aria-label={`Photo ${idx + 1}`}
+                  className={`min-w-[48px] min-h-[44px] w-12 h-11 rounded-lg overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${
+                    idx === selectedImageIdx ? 'border-[#D4AF37]' : 'border-white/25 opacity-75'
+                  }`}
+                >
+                  <img src={imgUrl} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Scrollable Details */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+          <div>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#BDBDBD] mb-1.5">
+              <span className="inline-flex items-center gap-1 font-mono-num">
+                <Clock className="w-3.5 h-3.5 text-[#D4AF37]" />
+                {product.prepTimeMinutes} {dict.minutes}
+              </span>
+              {product.spicyLevel > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1 text-[#E53935] font-medium">
+                    <Flame className="w-3.5 h-3.5" />
+                    {dict.spicy} ({product.spicyLevel}/3)
+                  </span>
+                </>
+              )}
+              {product.isDemo && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="text-[#D4AF37]">Demo Item</span>
+                </>
+              )}
+            </div>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <h2 id="product-modal-title" className="font-display text-fluid-h2 font-bold text-white">
+                {tText(product.name, lang)}
+              </h2>
+              <div className="text-end shrink-0">
+                <div className="font-mono-num text-xl font-bold text-[#D4AF37]">
+                  {formatDZD(basePrice, lang)}
+                </div>
+                {product.discountPrice !== null && product.discountPrice > 0 && product.discountPrice < product.price && (
+                  <div className="font-mono-num text-xs text-[#BDBDBD] line-through">
+                    {formatDZD(product.price, lang)}
+                  </div>
+                )}
+              </div>
+            </div>
+            <p className="text-sm text-[#BDBDBD] mt-2 leading-relaxed prose-measure">
+              {tText(product.description, lang)}
+            </p>
+          </div>
+
+          {/* Variants / Sizes */}
+          {product.variants && product.variants.length > 0 && (
+            <div>
+              <h3 className="text-sm font-semibold text-white mb-2.5">{dict.sizeOrVariant}</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {product.variants.map((variant) => {
+                  const active = selectedVariant?.id === variant.id;
+                  return (
+                    <button
+                      key={variant.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setSelectedVariant(variant)}
+                      className={`min-h-[44px] px-4 py-2.5 rounded-xl border text-sm flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                        active
+                          ? 'border-[#E53935] bg-[#E53935]/15 text-white font-semibold'
+                          : 'border-white/10 bg-[#141414] text-[#BDBDBD] hover:border-white/25'
+                      }`}
+                    >
+                      <span className="truncate">{tText(variant.name, lang)}</span>
+                      <span className="font-mono-num text-xs text-[#D4AF37] shrink-0">
+                        {variant.priceDelta > 0 ? `+${formatDZD(variant.priceDelta, lang)}` : '—'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Extras & Sauces */}
+          {product.extras && product.extras.length > 0 && (
+            <div>
+              <h3 className="text-sm font-semibold text-white mb-2.5">{dict.extrasAndSauces}</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {product.extras.map((extra) => {
+                  const checked = selectedExtras.some((e) => e.id === extra.id);
+                  return (
+                    <button
+                      key={extra.id}
+                      type="button"
+                      aria-pressed={checked}
+                      onClick={() => toggleExtra(extra)}
+                      className={`min-h-[44px] px-4 py-2.5 rounded-xl border text-sm flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                        checked
+                          ? 'border-[#D4AF37] bg-[#D4AF37]/15 text-white font-semibold'
+                          : 'border-white/10 bg-[#141414] text-[#BDBDBD] hover:border-white/25'
+                      }`}
+                    >
+                      <span className="truncate">{tText(extra.name, lang)}</span>
+                      <span className="font-mono-num text-xs text-[#D4AF37] shrink-0">
+                        +{formatDZD(extra.price, lang)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Special Instructions */}
+          <div>
+            <label htmlFor="item-instructions" className="block text-sm font-semibold text-white mb-2">
+              {dict.specialInstructions}
+            </label>
+            <textarea
+              id="item-instructions"
+              rows={2}
+              maxLength={200}
+              value={instructions}
+              onChange={(e) => setInstructions(e.target.value)}
+              placeholder={dict.instructionsPlaceholder}
+              className="w-full rounded-xl bg-[#141414] border border-white/10 px-4 py-2.5 text-sm text-white placeholder:text-[#BDBDBD]/50 focus:outline-none focus:border-[#D4AF37]"
+            />
+          </div>
+        </div>
+
+        {/* Sticky Bottom Add Bar */}
+        <div className="p-4 sm:p-5 pb-safe bg-[#141414] border-t border-white/10 flex flex-wrap min-[360px]:flex-nowrap items-center justify-between gap-3 shrink-0">
+          <div className="inline-flex items-center rounded-xl bg-[#1C1C1C] border border-white/10 p-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-white hover:bg-white/10 cursor-pointer"
+              aria-label="Decrease quantity"
+            >
+              <Minus className="w-4 h-4" />
+            </button>
+            <span className="font-mono-num w-8 text-center text-sm font-bold text-white">
+              {quantity}
+            </span>
+            <button
+              type="button"
+              onClick={() => setQuantity((q) => Math.min(50, q + 1))}
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-white hover:bg-white/10 cursor-pointer"
+              aria-label="Increase quantity"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            disabled={!product.isAvailable}
+            onClick={handleAdd}
+            className="flex-1 min-h-[48px] px-4 py-3 rounded-xl bg-[#E53935] hover:bg-[#d32f2f] disabled:bg-white/10 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+          >
+            <span className="truncate">{dict.addToCart}</span>
+            <span className="font-mono-num shrink-0">· {formatDZD(grandTotal, lang)}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
