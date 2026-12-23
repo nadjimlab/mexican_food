@@ -24,6 +24,16 @@ export interface AdminDictionary {
   menuLink: string;
   openSidebar: string;
   closeSidebar: string;
+  pinTitle: string;
+  pinSubtitle: string;
+  pinPlaceholder: string;
+  pinUnlock: string;
+  pinInvalid: string;
+  pinHint: string;
+  lockAdmin: string;
+  cloudSyncTitle: string;
+  cloudSyncBody: string;
+  cloudSyncConnect: string;
   tabs: {
     overview: string;
     categories: string;
@@ -159,6 +169,7 @@ export interface AdminDictionary {
     scanCaption: string;
     pdfTitleCaption: string;
     noActiveTablesPdf: string;
+    openMenuBtn: string;
   };
   settings: {
     title: string;
@@ -175,6 +186,16 @@ export interface AdminDictionary {
     showDemoBanner: string;
     saving: string;
     saveSettings: string;
+    pinSectionTitle: string;
+    pinSectionSubtitle: string;
+    currentPin: string;
+    newPin: string;
+    confirmPin: string;
+    updatePinBtn: string;
+    pinUpdated: string;
+    pinWrongCurrent: string;
+    pinTooShort: string;
+    pinMismatch: string;
     adminsTitle: string;
     adminsSubtitle: string;
     uidPlaceholder: string;
@@ -216,6 +237,16 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
     menuLink: 'القائمة',
     openSidebar: 'فتح قائمة الإدارة',
     closeSidebar: 'إغلاق قائمة الإدارة',
+    pinTitle: 'دخول الإدارة',
+    pinSubtitle: 'أدخل كود الدخول لفتح لوحة تحكم المطعم.',
+    pinPlaceholder: 'كود الدخول (مثال: 1234)',
+    pinUnlock: 'دخول',
+    pinInvalid: 'كود الدخول غير صحيح. حاول مرة أخرى.',
+    pinHint: 'الكود الافتراضي: 1234 (يمكنك تغييره لاحقاً من الإعدادات)',
+    lockAdmin: 'قفل الإدارة',
+    cloudSyncTitle: 'مزامنة قاعدة البيانات (Firebase):',
+    cloudSyncBody: 'سجّل الدخول بحساب Google المصرح به لحفظ التعديلات في السحابة لجميع الطاولات.',
+    cloudSyncConnect: 'ربط حساب Google',
     tabs: {
       overview: 'نظرة عامة',
       categories: 'الأصناف',
@@ -355,6 +386,7 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
       scanCaption: 'امسح لعرض القائمة الرقمية',
       pdfTitleCaption: 'امسح الرمز لتصفح القائمة الرقمية',
       noActiveTablesPdf: 'لا توجد طاولات مفعلة للتصدير.',
+      openMenuBtn: 'عرض قائمة الطعام',
     },
     settings: {
       title: 'إعدادات المطعم والهوية',
@@ -371,6 +403,16 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
       showDemoBanner: 'إظهار شريط البيانات التجريبية',
       saving: 'جاري الحفظ...',
       saveSettings: 'حفظ الإعدادات',
+      pinSectionTitle: 'تغيير كود دخول الإدارة',
+      pinSectionSubtitle: 'الكود الافتراضي هو 1234. يمكنك تغييره إلى أي كود سري جديد لا يقل عن 4 رموز.',
+      currentPin: 'الكود الحالي',
+      newPin: 'الكود الجديد',
+      confirmPin: 'تأكيد الكود الجديد',
+      updatePinBtn: 'تحديث كود الدخول',
+      pinUpdated: 'تم تغيير كود الدخول بنجاح',
+      pinWrongCurrent: 'الكود الحالي غير صحيح.',
+      pinTooShort: 'يجب أن يتكون الكود الجديد من 4 رموز على الأقل.',
+      pinMismatch: 'الكود الجديد وتأكيده غير متطابقين.',
       adminsTitle: 'المدراء المصرح لهم',
       adminsSubtitle: 'التسجيل العام معطل. فقط المالك والحسابات المضافة هنا يمكنهم الدخول للوحة الإدارة.',
       uidPlaceholder: 'معرف المستخدم (Firebase UID)',
@@ -410,6 +452,16 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
     menuLink: 'Menu',
     openSidebar: 'Ouvrir le menu admin',
     closeSidebar: 'Fermer le menu admin',
+    pinTitle: 'Accès Administration',
+    pinSubtitle: 'Entrez le code d’accès pour ouvrir le tableau de bord.',
+    pinPlaceholder: 'Code d’accès (ex: 1234)',
+    pinUnlock: 'Déverrouiller',
+    pinInvalid: 'Code d’accès incorrect. Veuillez réessayer.',
+    pinHint: 'Code par défaut : 1234 (modifiable dans Paramètres)',
+    lockAdmin: 'Verrouiller',
+    cloudSyncTitle: 'Synchronisation Firebase :',
+    cloudSyncBody: 'Connectez votre compte Google autorisé pour enregistrer les modifications dans le cloud.',
+    cloudSyncConnect: 'Connecter Google',
     tabs: {
       overview: 'Vue d’ensemble',
       categories: 'Catégories',
@@ -549,6 +601,7 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
       scanCaption: 'Scanner pour voir le menu digital',
       pdfTitleCaption: 'Scan to view digital menu',
       noActiveTablesPdf: 'Aucune table active à exporter.',
+      openMenuBtn: 'Voir le Menu',
     },
     settings: {
       title: 'Paramètres du Restaurant',
@@ -565,6 +618,16 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
       showDemoBanner: 'Afficher bannière démo',
       saving: 'Enregistrement...',
       saveSettings: 'Enregistrer Paramètres',
+      pinSectionTitle: 'Modifier le code d’accès Admin',
+      pinSectionSubtitle: 'Le code par défaut est 1234. Changez-le à tout moment (minimum 4 caractères).',
+      currentPin: 'Code actuel',
+      newPin: 'Nouveau code',
+      confirmPin: 'Confirmer le code',
+      updatePinBtn: 'Mettre à jour le code',
+      pinUpdated: 'Code d’accès mis à jour',
+      pinWrongCurrent: 'Code actuel incorrect.',
+      pinTooShort: 'Le nouveau code doit contenir au moins 4 caractères.',
+      pinMismatch: 'La confirmation ne correspond pas.',
       adminsTitle: 'Administrateurs Autorisés',
       adminsSubtitle: 'L’inscription publique est désactivée. Seul le propriétaire et les UID autorisés ont accès.',
       uidPlaceholder: 'UID Firebase',
@@ -604,6 +667,16 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
     menuLink: 'Menu',
     openSidebar: 'Open admin navigation',
     closeSidebar: 'Close admin navigation',
+    pinTitle: 'Admin Access',
+    pinSubtitle: 'Enter the access code to open the restaurant management portal.',
+    pinPlaceholder: 'Access Code (e.g. 1234)',
+    pinUnlock: 'Unlock Admin',
+    pinInvalid: 'Incorrect access code. Please try again.',
+    pinHint: 'Default code: 1234 (changeable anytime in Settings)',
+    lockAdmin: 'Lock Admin',
+    cloudSyncTitle: 'Firebase Cloud Sync:',
+    cloudSyncBody: 'Connect an authorized Google account to save changes to Cloud Firestore.',
+    cloudSyncConnect: 'Connect Google',
     tabs: {
       overview: 'Overview',
       categories: 'Categories',
@@ -743,6 +816,7 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
       scanCaption: 'Scan to View Digital Menu',
       pdfTitleCaption: 'Scan to view digital menu',
       noActiveTablesPdf: 'No active tables available to export.',
+      openMenuBtn: 'View Food Menu',
     },
     settings: {
       title: 'Restaurant & Branding Settings',
@@ -759,6 +833,16 @@ export const ADMIN_STRINGS: Record<Language, AdminDictionary> = {
       showDemoBanner: 'Show Demo Banner on Menu',
       saving: 'Saving...',
       saveSettings: 'Save Settings',
+      pinSectionTitle: 'Change Admin Access Code',
+      pinSectionSubtitle: 'Default code is 1234. Change it to any new secret code (minimum 4 characters).',
+      currentPin: 'Current Code',
+      newPin: 'New Code',
+      confirmPin: 'Confirm New Code',
+      updatePinBtn: 'Update Access Code',
+      pinUpdated: 'Access code updated',
+      pinWrongCurrent: 'Current access code is incorrect.',
+      pinTooShort: 'New access code must be at least 4 characters.',
+      pinMismatch: 'New code and confirmation do not match.',
       adminsTitle: 'Authorized Administrators',
       adminsSubtitle: 'Public admin registration is disabled. Only the primary owner and explicitly listed Firebase UIDs can access this dashboard.',
       uidPlaceholder: 'Firebase User UID',

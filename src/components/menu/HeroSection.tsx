@@ -16,6 +16,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ tableResolution }) => 
   const dict = UI_STRINGS[lang];
 
   const coverSrc = settings.coverImageUrl || GENERATED_IMAGES.hero;
+  const isTableLanding = tableResolution.status === 'active' && Boolean(tableResolution.table);
 
   return (
     <section className="relative overflow-hidden border-b border-white/10">
@@ -30,18 +31,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ tableResolution }) => 
         <div className="absolute inset-0 bg-gradient-to-t from-[#101010] via-[#101010]/80 to-[#101010]/45" />
       </div>
 
-      <div className="relative container-fluid pt-6 pb-9 sm:pt-12 sm:pb-14">
-        {/* Top Utility Strip: Language Switcher + PWA Install + Quick Admin Link */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 mb-6 sm:mb-8">
+      <div className={`relative container-fluid ${isTableLanding ? 'pt-4 pb-5 sm:pt-7 sm:pb-8' : 'pt-6 pb-9 sm:pt-12 sm:pb-14'}`}>
+        {/* Top Utility Strip: Language Switcher + PWA Install */}
+        <div className={`flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 ${isTableLanding ? 'mb-4' : 'mb-6 sm:mb-8'}`}>
           <LanguageSwitcher />
           <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
             <PWAInstallButton />
-            <Link
-              to="/admin"
-              className="md:hidden inline-flex items-center min-h-[44px] px-3.5 py-2 rounded-xl bg-[#1C1C1C] border border-white/15 text-xs font-semibold text-[#BDBDBD] hover:text-white whitespace-nowrap"
-            >
-              {dict.navAdmin}
-            </Link>
           </div>
         </div>
 
@@ -115,21 +110,25 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ tableResolution }) => 
 
         {/* Headline & Welcome Copy */}
         <div className="max-w-3xl">
-          <p className="text-xs sm:text-sm font-semibold tracking-wide text-[#D4AF37] mb-2">
-            {tText(settings.tagline, lang)}
-          </p>
+          {!isTableLanding && (
+            <p className="text-xs sm:text-sm font-semibold tracking-wide text-[#D4AF37] mb-2">
+              {tText(settings.tagline, lang)}
+            </p>
+          )}
           <h1
-            className="font-display text-fluid-hero font-bold tracking-tight text-white mb-4"
+            className={`font-display font-bold tracking-tight text-white ${isTableLanding ? 'text-2xl sm:text-3xl mb-2' : 'text-fluid-hero mb-4'}`}
             style={{ textWrap: 'balance' }}
           >
             {settings.restaurantName}
           </h1>
-          <p className="text-fluid-body text-[#BDBDBD] prose-measure mb-6">
-            {tText(settings.welcomeMessage, lang)}
-          </p>
+          {!isTableLanding && (
+            <p className="text-fluid-body text-[#BDBDBD] prose-measure mb-6">
+              {tText(settings.welcomeMessage, lang)}
+            </p>
+          )}
 
           {/* Unboxed Restaurant Metadata */}
-          <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-5 gap-y-2 text-xs sm:text-sm text-[#BDBDBD] mb-7">
+          <div className={`flex flex-wrap items-center gap-x-4 sm:gap-x-5 gap-y-2 text-xs sm:text-sm text-[#BDBDBD] ${isTableLanding ? 'mb-4' : 'mb-7'}`}>
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="w-4 h-4 text-[#E53935] shrink-0" />
               <span>
@@ -158,7 +157,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ tableResolution }) => 
           <div className="flex flex-wrap items-center gap-4">
             <a
               href="#catalog"
-              className="inline-flex items-center justify-center min-h-[48px] px-6 py-3 rounded-xl bg-[#E53935] hover:bg-[#d32f2f] text-white text-sm font-semibold transition-colors whitespace-nowrap"
+              className={`inline-flex items-center justify-center rounded-xl bg-[#E53935] hover:bg-[#d32f2f] text-white text-sm font-semibold transition-colors whitespace-nowrap ${isTableLanding ? 'min-h-[44px] px-5 py-2.5' : 'min-h-[48px] px-6 py-3'}`}
             >
               {dict.exploreMenu}
             </a>

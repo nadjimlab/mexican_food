@@ -763,3 +763,63 @@ export async function deleteTable(tableId: string, code: string, user: AdminActo
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
+
+// --- Admin Access Code (Default: 1234, Changeable in Settings) ---
+
+export const DEFAULT_ADMIN_PIN = '1234';
+export const ADMIN_PIN_STORAGE_KEY = 'mf39_admin_pin_v1';
+
+export function getLocalAdminPin(): string {
+  try {
+    const saved = localStorage.getItem(ADMIN_PIN_STORAGE_KEY);
+    if (saved && saved.trim().length >= 4) return saved.trim();
+  } catch {
+    // ignore storage read error
+  }
+  return DEFAULT_ADMIN_PIN;
+}
+
+export function setLocalAdminPin(nextPin: string): void {
+  const clean = nextPin.trim();
+  if (clean.length < 4) return;
+  try {
+    localStorage.setItem(ADMIN_PIN_STORAGE_KEY, clean);
+  } catch {
+    // ignore storage write error
+  }
+}
+
+export async function fetchAdminAccessCode(): Promise<string | null> {
+  try {
+    const snap = await getDoc(doc(db, 'admin_settings', 'security'));
+    if (snap.exists()) {
+      const code = snap.data()?.accessCode;
+      if (typeof code === 'string' && code.length >= 4) {
+        setLocalAdminPin(code);
+        return code;
+      }
+    }
+  } catch {
+    // Silently fall back to local code when unauthenticated
+  }
+  return null;
+}
+
+export async function saveAdminAccessCode(accessCode: string, user: AdminActor): Promise<void> {
+  const clean = accessCode.trim();
+  if (clean.length < 4 || clean.length > 32) {
+    throw new Error('Access code must be between 4 and 32 characters.');
+  }
+  setLocalAdminPin(clean);
+  const path = 'admin_settings/security';
+  try {
+    await setDoc(doc(db, 'admin_settings', 'security'), {
+      accessCode: clean,
+      updatedAt: serverTimestamp(),
+    });
+    await logAdminActivity(user, 'UPDATE_ADMIN_PIN', 'admin_settings', 'Updated admin portal access code');
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+

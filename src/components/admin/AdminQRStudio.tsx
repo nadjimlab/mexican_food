@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { jsPDF } from 'jspdf';
-import { Download, Edit2, FileText, Plus, Power, Printer, RefreshCw, Trash2, X } from 'lucide-react';
+import { Download, Edit2, ExternalLink, FileText, Plus, Power, Printer, RefreshCw, Trash2, X } from 'lucide-react';
 import { ADMIN_STRINGS } from '../../i18n/adminTranslations';
 import { tText } from '../../i18n/translations';
 import { deleteTable, saveTable } from '../../services/firestoreService';
@@ -102,7 +103,10 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
   const t = ADMIN_STRINGS[lang].qr;
   const [baseUrl, setBaseUrl] = useState<string>(() => {
     const saved = localStorage.getItem('mf39_qr_base_url');
-    return saved || window.location.origin;
+    if (saved && !(saved.includes('localhost') && !window.location.origin.includes('localhost'))) {
+      return saved;
+    }
+    return window.location.origin;
   });
   const [newCode, setNewCode] = useState('');
   const [newZone, setNewZone] = useState('Main Hall');
@@ -488,6 +492,14 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
               </div>
 
               <ResponsiveQRCanvas value={fullUrl} code={tbl.code} generatingLabel={t.generating} />
+
+              <Link
+                to={tbl.targetPath}
+                className="no-print inline-flex items-center justify-center gap-1.5 min-h-[40px] w-full px-3 rounded-xl bg-[#E53935]/15 border border-[#E53935]/40 text-xs font-semibold text-white hover:bg-[#E53935] transition-colors"
+              >
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                <span>{t.openMenuBtn}</span>
+              </Link>
 
               <div className="w-full text-[11px] font-mono-num text-[#BDBDBD] truncate px-2">
                 {fullUrl}

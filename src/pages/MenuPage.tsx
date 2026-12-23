@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { ClipboardList, Search, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatDZD, tText, UI_STRINGS } from '../i18n/translations';
@@ -280,9 +280,6 @@ export const MenuPage: React.FC = () => {
                 TikTok
               </a>
             )}
-            <Link to="/admin" className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-[#D4AF37]">
-              {dict.navAdmin}
-            </Link>
             <span>
               © {new Date().getFullYear()} {settings.restaurantName}. {dict.footerRights}
             </span>

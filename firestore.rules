@@ -257,6 +257,28 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(uid);
     }
 
+    match /admin_settings/{docId} {
+      allow get: if isAdmin() && isValidId(docId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(docId)
+        && incoming().keys().hasAll(['accessCode', 'updatedAt'])
+        && incoming().keys().hasOnly(['accessCode', 'updatedAt'])
+        && incoming().accessCode is string
+        && incoming().accessCode.size() >= 4
+        && incoming().accessCode.size() <= 32
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(docId)
+        && incoming().keys().hasAll(['accessCode', 'updatedAt'])
+        && incoming().keys().hasOnly(['accessCode', 'updatedAt'])
+        && incoming().accessCode is string
+        && incoming().accessCode.size() >= 4
+        && incoming().accessCode.size() <= 32
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
     match /activity_logs/{logId} {
       allow get: if isAdmin() && isValidId(logId);
       allow list: if isAdmin();

@@ -64,12 +64,6 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenSelection }) => {
             >
               {dict.navOffers}
             </a>
-            <Link
-              to="/admin"
-              className="inline-flex items-center min-h-[44px] px-1 hover:text-[#D4AF37] transition-colors whitespace-nowrap shrink-0"
-            >
-              {dict.navAdmin}
-            </Link>
           </nav>
 
           {/* Local Selection Summary CTA */}
@@ -134,13 +128,6 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenSelection }) => {
                 >
                   {dict.navOffers}
                 </a>
-                <Link
-                  to="/admin"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="min-h-[44px] px-4 rounded-xl flex items-center text-sm font-semibold text-[#BDBDBD] hover:text-[#D4AF37] hover:bg-white/5"
-                >
-                  {dict.navAdmin}
-                </Link>
               </nav>
 
               <div className="pt-4 border-t border-white/10 space-y-3">

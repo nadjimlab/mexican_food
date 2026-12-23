@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { RotateCcw, Save, ShieldCheck, Trash2, Upload, UserPlus } from 'lucide-react';
+import { KeyRound, RotateCcw, Save, ShieldCheck, Trash2, Upload, UserPlus } from 'lucide-react';
 import { OWNER_ADMIN_EMAIL } from '../../context/AppContext';
 import { DEFAULT_SETTINGS } from '../../data/demoSeed';
 import { ADMIN_STRINGS } from '../../i18n/adminTranslations';
 import {
   addAdminUser,
+  getLocalAdminPin,
   listAdmins,
   removeAdminUser,
+  saveAdminAccessCode,
   saveSettings,
+  setLocalAdminPin,
   uploadImageAsset,
 } from '../../services/firestoreService';
 import type { AdminActor, AdminUser, Language, RestaurantSettings } from '../../types/restaurant';
@@ -17,9 +20,15 @@ interface AdminSettingsProps {
   lang: Language;
   user: AdminActor;
   isSeeded: boolean;
+  isAdminCloudConnected?: boolean;
 }
 
-export const AdminSettings: React.FC<AdminSettingsProps> = ({ settings, lang, user }) => {
+export const AdminSettings: React.FC<AdminSettingsProps> = ({
+  settings,
+  lang,
+  user,
+  isAdminCloudConnected = true,
+}) => {
   const t = ADMIN_STRINGS[lang].settings;
   const [form, setForm] = useState<RestaurantSettings>(settings);
   const [saving, setSaving] = useState(false);
@@ -27,6 +36,14 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ settings, lang, us
   const [uploadingCover, setUploadingCover] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  // Admin Access Code state
+  const [currentPin, setCurrentPin] = useState('');
+  const [newPin, setNewPin] = useState('');
+  const [confirmPin, setConfirmPin] = useState('');
+  const [pinMsg, setPinMsg] = useState<string | null>(null);
+  const [pinErr, setPinErr] = useState<string | null>(null);
+  const [savingPin, setSavingPin] = useState(false);
 
   // Authorized Admins state
   const [admins, setAdmins] = useState<AdminUser[]>([]);
@@ -45,13 +62,15 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ settings, lang, us
       const list = await listAdmins();
       setAdmins(list);
     } catch {
-      // Handled silently if permissions prevent non-owner reads
+      // Handled silently if permissions prevent reads
     }
   };
 
   useEffect(() => {
-    void refreshAdmins();
-  }, []);
+    if (isAdminCloudConnected) {
+      void refreshAdmins();
+    }
+  }, [isAdminCloudConnected]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,6 +93,44 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ settings, lang, us
       setErr(error instanceof Error ? error.message : 'Failed to save settings');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleUpdatePin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPinErr(null);
+    setPinMsg(null);
+    const activePin = getLocalAdminPin();
+    if (currentPin.trim() !== activePin) {
+      setPinErr(t.pinWrongCurrent);
+      return;
+    }
+    if (newPin.trim().length < 4) {
+      setPinErr(t.pinTooShort);
+      return;
+    }
+    if (newPin.trim() !== confirmPin.trim()) {
+      setPinErr(t.pinMismatch);
+      return;
+    }
+
+    setSavingPin(true);
+    try {
+      if (isAdminCloudConnected) {
+        await saveAdminAccessCode(newPin.trim(), user);
+      } else {
+        setLocalAdminPin(newPin.trim());
+      }
+      setCurrentPin('');
+      setNewPin('');
+      setConfirmPin('');
+      setPinMsg(t.pinUpdated);
+      setTimeout(() => setPinMsg(null), 4000);
+    } catch (error) {
+      setLocalAdminPin(newPin.trim());
+      setPinErr(error instanceof Error ? error.message : 'Saved locally, cloud sync failed');
+    } finally {
+      setSavingPin(false);
     }
   };
 
@@ -362,6 +419,67 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ settings, lang, us
         </div>
       </form>
 
+      {/* Change Admin Access Code (Default: 1234) */}
+      <form onSubmit={handleUpdatePin} className="rounded-2xl bg-[#1C1C1C] border border-white/10 p-4 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-2 text-white font-bold text-base">
+              <KeyRound className="w-5 h-5 text-[#E53935]" />
+              <h3>{t.pinSectionTitle}</h3>
+            </div>
+            <p className="text-xs text-[#BDBDBD] mt-1 prose-measure">{t.pinSectionSubtitle}</p>
+          </div>
+          {pinMsg && <span className="text-xs font-semibold text-emerald-400">{pinMsg}</span>}
+        </div>
+
+        {pinErr && (
+          <div className="text-xs text-[#E53935] bg-[#E53935]/10 border border-[#E53935]/30 p-3 rounded-xl">
+            {pinErr}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <input
+            type="password"
+            inputMode="numeric"
+            required
+            dir="ltr"
+            value={currentPin}
+            onChange={(e) => setCurrentPin(e.target.value)}
+            placeholder={t.currentPin}
+            className="min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white font-mono-num"
+          />
+          <input
+            type="password"
+            inputMode="numeric"
+            required
+            dir="ltr"
+            value={newPin}
+            onChange={(e) => setNewPin(e.target.value)}
+            placeholder={t.newPin}
+            className="min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white font-mono-num"
+          />
+          <input
+            type="password"
+            inputMode="numeric"
+            required
+            dir="ltr"
+            value={confirmPin}
+            onChange={(e) => setConfirmPin(e.target.value)}
+            placeholder={t.confirmPin}
+            className="min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white font-mono-num"
+          />
+          <button
+            type="submit"
+            disabled={savingPin}
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-[#E53935] hover:bg-[#d32f2f] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+          >
+            <KeyRound className="w-4 h-4 shrink-0" />
+            <span>{t.updatePinBtn}</span>
+          </button>
+        </div>
+      </form>
+
       {/* Authorized Administrators Management */}
       <section className="rounded-2xl bg-[#1C1C1C] border border-white/10 p-4 sm:p-6 space-y-5">
         <div>
@@ -447,4 +565,5 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ settings, lang, us
     </div>
   );
 };
+
 
