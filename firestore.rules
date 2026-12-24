@@ -48,14 +48,14 @@ service cloud.firestore {
     function isValidSettings(data) {
       return data.keys().hasAll([
           'restaurantName', 'tagline', 'welcomeMessage', 'address', 'city', 'country',
-          'phoneNumber', 'whatsappNumber', 'openingHours', 'deliveryFee', 'freeDeliveryThreshold',
+          'phoneNumber', 'whatsappNumber', 'whatsappUrl', 'openingHours', 'deliveryFee', 'freeDeliveryThreshold',
           'deliveryEnabled', 'dineInEnabled', 'takeawayEnabled', 'currency', 'defaultLanguage',
           'logoUrl', 'coverImageUrl', 'instagramUrl', 'facebookUrl', 'tiktokUrl',
           'demoModeActive', 'updatedAt'
         ])
         && data.keys().hasOnly([
           'restaurantName', 'tagline', 'welcomeMessage', 'address', 'city', 'country',
-          'phoneNumber', 'whatsappNumber', 'openingHours', 'deliveryFee', 'freeDeliveryThreshold',
+          'phoneNumber', 'whatsappNumber', 'whatsappUrl', 'openingHours', 'deliveryFee', 'freeDeliveryThreshold',
           'deliveryEnabled', 'dineInEnabled', 'takeawayEnabled', 'currency', 'defaultLanguage',
           'logoUrl', 'coverImageUrl', 'instagramUrl', 'facebookUrl', 'tiktokUrl',
           'demoModeActive', 'seededAt', 'updatedAt'
@@ -68,6 +68,7 @@ service cloud.firestore {
         && data.country is string && data.country.size() <= 100
         && data.phoneNumber is string && data.phoneNumber.size() <= 40
         && data.whatsappNumber is string && data.whatsappNumber.size() <= 40
+        && data.whatsappUrl is string && data.whatsappUrl.size() <= 300
         && isTrilingualMap(data.openingHours, 200)
         && data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 10000
         && data.freeDeliveryThreshold is number && data.freeDeliveryThreshold >= 0 && data.freeDeliveryThreshold <= 100000
