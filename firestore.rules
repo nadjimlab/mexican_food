@@ -25,12 +25,9 @@ service cloud.firestore {
     function isVerified() {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
-    function isOwner() {
-      return isVerified() && request.auth.token.email == 'jimiweb73@gmail.com';
-    }
     function isAdmin() {
-      return isOwner()
-        || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+      return isVerified()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');

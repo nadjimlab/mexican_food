@@ -1,16 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { KeyRound, RotateCcw, Save, ShieldCheck, Trash2, Upload, UserPlus } from 'lucide-react';
-import { OWNER_ADMIN_EMAIL } from '../../context/AppContext';
+import { RotateCcw, Save, ShieldCheck, Trash2, Upload, UserPlus, MailCheck } from 'lucide-react';
+import { EmailAuthProvider, reauthenticateWithCredential, verifyBeforeUpdateEmail } from 'firebase/auth';
+import { auth } from '../../lib/firebase';
 import { DEFAULT_SETTINGS } from '../../data/demoSeed';
 import { ADMIN_STRINGS } from '../../i18n/adminTranslations';
 import {
   addAdminUser,
-  getLocalAdminPin,
   listAdmins,
   removeAdminUser,
-  saveAdminAccessCode,
   saveSettings,
-  setLocalAdminPin,
   uploadImageAsset,
 } from '../../services/firestoreService';
 import type { AdminActor, AdminUser, Language, RestaurantSettings } from '../../types/restaurant';
@@ -37,13 +35,12 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
   const [savedNotice, setSavedNotice] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  // Admin Access Code state
-  const [currentPin, setCurrentPin] = useState('');
-  const [newPin, setNewPin] = useState('');
-  const [confirmPin, setConfirmPin] = useState('');
-  const [pinMsg, setPinMsg] = useState<string | null>(null);
-  const [pinErr, setPinErr] = useState<string | null>(null);
-  const [savingPin, setSavingPin] = useState(false);
+  // Admin account email change
+  const [accountNewEmail, setAccountNewEmail] = useState('');
+  const [accountPassword, setAccountPassword] = useState('');
+  const [accountEmailNotice, setAccountEmailNotice] = useState<string | null>(null);
+  const [accountEmailError, setAccountEmailError] = useState<string | null>(null);
+  const [changingEmail, setChangingEmail] = useState(false);
 
   // Authorized Admins state
   const [admins, setAdmins] = useState<AdminUser[]>([]);
@@ -96,41 +93,35 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
     }
   };
 
-  const handleUpdatePin = async (e: React.FormEvent) => {
+  const handleChangeAdminEmail = async (e: React.FormEvent) => {
     e.preventDefault();
-    setPinErr(null);
-    setPinMsg(null);
-    const activePin = getLocalAdminPin();
-    if (currentPin.trim() !== activePin) {
-      setPinErr(t.pinWrongCurrent);
+    setAccountEmailError(null);
+    setAccountEmailNotice(null);
+    const currentUser = auth.currentUser;
+    const nextEmail = accountNewEmail.trim().toLowerCase();
+    if (!currentUser?.email || !currentUser.emailVerified) {
+      setAccountEmailError('يجب تسجيل الدخول بحساب إدارة موثّق قبل تغيير البريد.');
       return;
     }
-    if (newPin.trim().length < 4) {
-      setPinErr(t.pinTooShort);
+    if (!nextEmail || nextEmail === currentUser.email.toLowerCase()) {
+      setAccountEmailError('أدخل بريداً جديداً ومختلفاً عن البريد الحالي.');
       return;
     }
-    if (newPin.trim() !== confirmPin.trim()) {
-      setPinErr(t.pinMismatch);
+    if (!accountPassword) {
+      setAccountEmailError('أدخل كلمة المرور الحالية لتأكيد هويتك.');
       return;
     }
-
-    setSavingPin(true);
+    setChangingEmail(true);
     try {
-      if (isAdminCloudConnected) {
-        await saveAdminAccessCode(newPin.trim(), user);
-      } else {
-        setLocalAdminPin(newPin.trim());
-      }
-      setCurrentPin('');
-      setNewPin('');
-      setConfirmPin('');
-      setPinMsg(t.pinUpdated);
-      setTimeout(() => setPinMsg(null), 4000);
+      const credential = EmailAuthProvider.credential(currentUser.email, accountPassword);
+      await reauthenticateWithCredential(currentUser, credential);
+      await verifyBeforeUpdateEmail(currentUser, nextEmail);
+      setAccountPassword('');
+      setAccountEmailNotice('أرسلنا رابط تأكيد إلى البريد الجديد. سيُحدّث البريد بعد فتح الرابط.');
     } catch (error) {
-      setLocalAdminPin(newPin.trim());
-      setPinErr(error instanceof Error ? error.message : 'Saved locally, cloud sync failed');
+      setAccountEmailError(error instanceof Error ? error.message : 'تعذر بدء تغيير البريد الإلكتروني.');
     } finally {
-      setSavingPin(false);
+      setChangingEmail(false);
     }
   };
 
@@ -449,64 +440,21 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
       </form>
 
       {/* Change Admin Access Code (Default: 1234) */}
-      <form onSubmit={handleUpdatePin} className="rounded-2xl bg-[#1C1C1C] border border-white/10 p-4 sm:p-6 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-2 text-white font-bold text-base">
-              <KeyRound className="w-5 h-5 text-[#E53935]" />
-              <h3>{t.pinSectionTitle}</h3>
-            </div>
-            <p className="text-xs text-[#BDBDBD] mt-1 prose-measure">{t.pinSectionSubtitle}</p>
-          </div>
-          {pinMsg && <span className="text-xs font-semibold text-emerald-400">{pinMsg}</span>}
+      <form onSubmit={handleChangeAdminEmail} className="rounded-2xl bg-[#1C1C1C] border border-white/10 p-4 sm:p-6 space-y-4">
+        <div className="flex items-center gap-2 text-white font-bold text-base">
+          <MailCheck className="w-5 h-5 text-[#D4AF37]" />
+          <h3>البريد الإلكتروني لحساب الإدارة</h3>
         </div>
-
-        {pinErr && (
-          <div className="text-xs text-[#E53935] bg-[#E53935]/10 border border-[#E53935]/30 p-3 rounded-xl">
-            {pinErr}
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-          <input
-            type="password"
-            inputMode="numeric"
-            required
-            dir="ltr"
-            value={currentPin}
-            onChange={(e) => setCurrentPin(e.target.value)}
-            placeholder={t.currentPin}
-            className="min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white font-mono-num"
-          />
-          <input
-            type="password"
-            inputMode="numeric"
-            required
-            dir="ltr"
-            value={newPin}
-            onChange={(e) => setNewPin(e.target.value)}
-            placeholder={t.newPin}
-            className="min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white font-mono-num"
-          />
-          <input
-            type="password"
-            inputMode="numeric"
-            required
-            dir="ltr"
-            value={confirmPin}
-            onChange={(e) => setConfirmPin(e.target.value)}
-            placeholder={t.confirmPin}
-            className="min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white font-mono-num"
-          />
-          <button
-            type="submit"
-            disabled={savingPin}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-[#E53935] hover:bg-[#d32f2f] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
-          >
-            <KeyRound className="w-4 h-4 shrink-0" />
-            <span>{t.updatePinBtn}</span>
+        <p className="text-xs text-[#BDBDBD]">يمكن لصاحب المطعم تغيير بريد الإدارة. يتطلب ذلك كلمة المرور الحالية وتأكيد البريد الجديد عبر الرابط المرسل إليه.</p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input type="email" required dir="ltr" autoComplete="email" value={accountNewEmail} onChange={(e) => setAccountNewEmail(e.target.value)} placeholder="البريد الإلكتروني الجديد" className="min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white" />
+          <input type="password" required dir="ltr" autoComplete="current-password" value={accountPassword} onChange={(e) => setAccountPassword(e.target.value)} placeholder="كلمة المرور الحالية" className="min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white" />
+          <button type="submit" disabled={changingEmail} className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-[#D4AF37] hover:bg-[#c49f2d] text-black text-xs font-bold disabled:opacity-50">
+            {changingEmail ? 'جارٍ الإرسال…' : 'تغيير البريد'}
           </button>
         </div>
+        {accountEmailError && <p role="alert" className="text-xs text-[#E53935]">{accountEmailError}</p>}
+        {accountEmailNotice && <p role="status" className="text-xs text-emerald-400">{accountEmailNotice}</p>}
       </form>
 
       {/* Authorized Administrators Management */}
@@ -526,14 +474,6 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
         )}
 
         <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#101010] border border-[#D4AF37]/30 px-4 py-3 text-xs">
-            <div>
-              <div className="font-semibold text-white">{OWNER_ADMIN_EMAIL}</div>
-              <div className="text-[#D4AF37] text-[11px]">{t.ownerTag}</div>
-            </div>
-            <span className="text-[11px] text-emerald-400 font-semibold">Owner</span>
-          </div>
-
           {admins.map((adm) => (
             <div
               key={adm.uid}

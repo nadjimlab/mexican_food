@@ -3,14 +3,12 @@ import { Link } from 'react-router-dom';
 import {
   Database,
   ExternalLink,
-  Eye,
-  EyeOff,
   FolderKanban,
-  KeyRound,
   LayoutDashboard,
   Lock,
   LogIn,
   LogOut,
+  Mail,
   Menu,
   Package,
   QrCode,
@@ -23,8 +21,6 @@ import { useApp } from '../context/AppContext';
 import { ADMIN_STRINGS } from '../i18n/adminTranslations';
 import {
   clearDemoItems,
-  fetchAdminAccessCode,
-  getLocalAdminPin,
   seedDemoDatabase,
   subscribeActivityLogs,
 } from '../services/firestoreService';
@@ -40,8 +36,6 @@ import { AdminSettings } from '../components/admin/AdminSettings';
 
 type AdminTab = 'overview' | 'categories' | 'products' | 'promotions' | 'qr' | 'settings';
 
-const ADMIN_UNLOCKED_SESSION_KEY = 'mf39_admin_unlocked_v1';
-
 export const AdminPage: React.FC = () => {
   const {
     lang,
@@ -52,40 +46,29 @@ export const AdminPage: React.FC = () => {
     tables,
     isDatabaseSeeded,
     authReady,
+    firebaseUser,
     user,
     isAdmin,
-    signInWithGoogle,
+    signInWithEmail,
+    sendAdminPasswordReset,
     signOutAdmin,
   } = useApp();
 
   const t = ADMIN_STRINGS[lang];
-
   const [tab, setTab] = useState<AdminTab>('overview');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [seeding, setSeeding] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-
-  // Admin Access Code Gate (default 1234, changeable in Settings)
-  const [pinUnlocked, setPinUnlocked] = useState<boolean>(() => {
-    try {
-      return sessionStorage.getItem(ADMIN_UNLOCKED_SESSION_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
-  const [pinInput, setPinInput] = useState('');
-  const [showPin, setShowPin] = useState(false);
-  const [pinError, setPinError] = useState<string | null>(null);
+  const [email, setEmail] = useState('admin@admin.com');
+  const [password, setPassword] = useState('');
+  const [resetNotice, setResetNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!authReady || !isAdmin) return;
-    void fetchAdminAccessCode();
     const uLogs = subscribeActivityLogs(setLogs, () => {});
-    return () => {
-      uLogs();
-    };
+    return () => uLogs();
   }, [authReady, isAdmin]);
 
   useEffect(() => {
@@ -97,113 +80,72 @@ export const AdminPage: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [mobileNavOpen]);
 
-  const handlePinSubmit = (e: React.FormEvent) => {
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    const expected = getLocalAdminPin();
-    if (pinInput.trim() === expected) {
-      setPinUnlocked(true);
-      setPinError(null);
-      setPinInput('');
-      try {
-        sessionStorage.setItem(ADMIN_UNLOCKED_SESSION_KEY, '1');
-      } catch {
-        // ignore storage errors
-      }
-    } else {
-      setPinError(t.pinInvalid);
-    }
-  };
-
-  const handleLockAdmin = () => {
-    setPinUnlocked(false);
-    setPinInput('');
-    setPinError(null);
-    try {
-      sessionStorage.removeItem(ADMIN_UNLOCKED_SESSION_KEY);
-    } catch {
-      // ignore storage errors
-    }
-  };
-
-  const handleSignIn = async () => {
     setSigningIn(true);
     setAuthError(null);
+    setResetNotice(null);
     try {
-      await signInWithGoogle();
+      await signInWithEmail(email.trim(), password);
+      setPassword('');
     } catch (error) {
-      setAuthError(error instanceof Error ? error.message : t.authError);
+      setAuthError(error instanceof Error ? error.message : 'تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور.');
     } finally {
       setSigningIn(false);
     }
   };
 
-  if (!pinUnlocked) {
+  const handlePasswordReset = async () => {
+    setAuthError(null);
+    setResetNotice(null);
+    if (!email.trim()) {
+      setAuthError('أدخل البريد الإلكتروني أولاً.');
+      return;
+    }
+    try {
+      await sendAdminPasswordReset(email.trim());
+      setResetNotice('إذا كان البريد مسجلاً، فستصلك رسالة لإعادة تعيين كلمة المرور.');
+    } catch {
+      setAuthError('تعذر إرسال رسالة إعادة التعيين. تحقق من البريد وحاول مجدداً.');
+    }
+  };
+
+  if (!authReady || !isAdmin) {
+    const unauthorized = Boolean(firebaseUser && authReady && !isAdmin);
     return (
       <div className="min-h-dvh bg-[#101010] text-white flex flex-col items-center justify-center p-4 sm:p-6 pt-safe pb-safe">
-        <div className="mb-6">
-          <LanguageSwitcher />
-        </div>
-        <form
-          onSubmit={handlePinSubmit}
-          className="w-full max-w-md rounded-2xl bg-[#1C1C1C] border border-white/10 p-6 sm:p-8 space-y-5 text-center"
-        >
-          <div className="flex justify-center">
-            <BrandLogo name={settings.restaurantName} logoUrl={settings.logoUrl} />
-          </div>
+        <div className="mb-6"><LanguageSwitcher /></div>
+        <form onSubmit={handleSignIn} className="w-full max-w-md rounded-2xl bg-[#1C1C1C] border border-white/10 p-6 sm:p-8 space-y-5 text-center">
+          <div className="flex justify-center"><BrandLogo name={settings.restaurantName} logoUrl={settings.logoUrl} /></div>
           <div className="space-y-1.5">
             <div className="w-11 h-11 rounded-2xl bg-[#E53935]/15 border border-[#E53935]/30 text-[#E53935] flex items-center justify-center mx-auto mb-3">
-              <KeyRound className="w-5 h-5" />
+              {unauthorized ? <Lock className="w-5 h-5" /> : <Mail className="w-5 h-5" />}
             </div>
-            <h1 className="font-display text-2xl font-bold text-white">{t.pinTitle}</h1>
-            <p className="text-xs sm:text-sm text-[#BDBDBD] leading-relaxed">{t.pinSubtitle}</p>
+            <h1 className="font-display text-2xl font-bold text-white">{unauthorized ? 'الحساب غير مخوّل' : 'دخول إدارة المطعم'}</h1>
+            <p className="text-xs sm:text-sm text-[#BDBDBD] leading-relaxed">
+              {unauthorized ? 'تم تسجيل الدخول، لكن هذا الحساب غير مضاف إلى قائمة مديري المطعم.' : 'سجّل الدخول بالبريد الإلكتروني وكلمة المرور المخصصين لصاحب المطعم.'}
+            </p>
           </div>
-
-          {pinError && (
-            <div className="text-xs text-[#E53935] bg-[#E53935]/10 border border-[#E53935]/30 p-3 rounded-xl">
-              {pinError}
-            </div>
+          {authError && <div role="alert" className="text-xs text-[#E53935] bg-[#E53935]/10 border border-[#E53935]/30 p-3 rounded-xl">{authError}</div>}
+          {resetNotice && <div role="status" className="text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 p-3 rounded-xl">{resetNotice}</div>}
+          {!unauthorized && (
+            <>
+              <label className="block text-start space-y-1.5">
+                <span className="text-xs text-[#BDBDBD]">البريد الإلكتروني</span>
+                <input type="email" autoComplete="username" required dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@admin.com" className="w-full min-h-[48px] rounded-xl bg-[#101010] border border-white/15 px-4 text-sm text-white focus:outline-none focus:border-[#D4AF37]" />
+              </label>
+              <label className="block text-start space-y-1.5">
+                <span className="text-xs text-[#BDBDBD]">كلمة المرور</span>
+                <input type="password" autoComplete="current-password" required dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full min-h-[48px] rounded-xl bg-[#101010] border border-white/15 px-4 text-sm text-white focus:outline-none focus:border-[#D4AF37]" />
+              </label>
+              <button type="submit" disabled={signingIn} className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#E53935] hover:bg-[#d32f2f] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50">
+                <LogIn className="w-4 h-4 shrink-0" /><span>{signingIn ? 'جارٍ تسجيل الدخول…' : 'تسجيل الدخول'}</span>
+              </button>
+              <button type="button" onClick={handlePasswordReset} className="text-xs text-[#D4AF37] hover:text-white underline underline-offset-4">نسيت كلمة المرور؟</button>
+            </>
           )}
-
-          <div className="relative">
-            <input
-              type={showPin ? 'text' : 'password'}
-              inputMode="numeric"
-              autoFocus
-              required
-              dir="ltr"
-              value={pinInput}
-              onChange={(e) => {
-                setPinInput(e.target.value);
-                if (pinError) setPinError(null);
-              }}
-              placeholder={t.pinPlaceholder}
-              aria-label={t.pinPlaceholder}
-              className="w-full min-h-[48px] rounded-xl bg-[#101010] border border-white/15 px-4 pe-12 text-center text-base font-mono-num tracking-[0.25em] text-white placeholder:tracking-normal focus:outline-none focus:border-[#D4AF37]"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPin((s) => !s)}
-              aria-label={showPin ? 'Hide' : 'Show'}
-              className="absolute top-1/2 -translate-y-1/2 end-1 min-w-[44px] min-h-[44px] flex items-center justify-center text-[#BDBDBD] hover:text-white cursor-pointer"
-            >
-              {showPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            </button>
-          </div>
-
-          <button
-            type="submit"
-            className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#E53935] hover:bg-[#d32f2f] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <Lock className="w-4 h-4 shrink-0" />
-            <span>{t.pinUnlock}</span>
-          </button>
-
-          <p className="text-[11px] text-[#BDBDBD]/80">{t.pinHint}</p>
-
-          <Link
-            to="/menu"
-            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] text-xs font-semibold text-[#BDBDBD] hover:text-white"
-          >
+          {unauthorized && <button type="button" onClick={() => void signOutAdmin()} className="w-full min-h-[44px] rounded-xl bg-white/10 text-white text-sm font-semibold">تسجيل الخروج</button>}
+          <Link to="/menu" className="inline-flex items-center justify-center gap-1.5 min-h-[44px] text-xs font-semibold text-[#BDBDBD] hover:text-white">
             <ExternalLink className="w-3.5 h-3.5" /> {t.returnToMenu}
           </Link>
         </form>
@@ -211,9 +153,10 @@ export const AdminPage: React.FC = () => {
     );
   }
 
-  const effectiveActor: AdminActor = user || {
-    uid: 'pin_admin',
-    email: 'admin@mexicanfood39.local',
+  const effectiveActor: AdminActor = user!;
+
+  const handleLockAdmin = () => {
+    void signOutAdmin();
   };
 
   const handleSeed = async () => {
@@ -446,25 +389,6 @@ export const AdminPage: React.FC = () => {
             )}
           </div>
         </header>
-
-        {/* Optional Cloud Sync Banner when unlocked via PIN without Google session */}
-        {authReady && !isAdmin && (
-          <div className="bg-[#1C1C1C] border-b border-white/10 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs no-print">
-            <span className="text-[#BDBDBD] prose-measure">
-              <strong className="text-white">{t.cloudSyncTitle}</strong> {t.cloudSyncBody}
-              {authError && <span className="text-[#E53935] ms-2">({authError})</span>}
-            </span>
-            <button
-              type="button"
-              disabled={signingIn}
-              onClick={handleSignIn}
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
-            >
-              <LogIn className="w-3.5 h-3.5 shrink-0" />
-              <span>{signingIn ? t.signingIn : t.cloudSyncConnect}</span>
-            </button>
-          </div>
-        )}
 
         {/* Clear DEMO Notice Banner */}
         {(settings.demoModeActive || !isDatabaseSeeded || hasDemoItems) && (
