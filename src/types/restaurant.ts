@@ -12,6 +12,12 @@ export interface ProductVariant {
   priceDelta: number;
 }
 
+export interface ProductIngredient {
+  id: string;
+  name: TrilingualText;
+  removable: boolean;
+}
+
 export interface ProductExtra {
   id: string;
   name: TrilingualText;
@@ -68,6 +74,7 @@ export interface Product {
   name: TrilingualText;
   description: TrilingualText;
   ingredients?: TrilingualText;
+  ingredientOptions?: ProductIngredient[];
   imageUrl: string;
   galleryUrls: string[];
   price: number;
@@ -142,5 +149,6 @@ export interface SelectionItem {
   quantity: number;
   variant?: ProductVariant;
   selectedExtras: ProductExtra[];
+  removedIngredients?: ProductIngredient[];
   instructions: string;
 }
