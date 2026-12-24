@@ -6,22 +6,16 @@
     --font-display: 'Barlow Condensed', 'Cairo', sans-serif;
     --font-sans: 'Plus Jakarta Sans', 'Cairo', sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
-
-    /* Fluid spacing & layout tokens */
     --gutter: clamp(0.875rem, 2.2vw, 2rem);
     --space-section: clamp(1.75rem, 3.5vw, 3.5rem);
     --space-card: clamp(1rem, 1.8vw, 1.5rem);
     --container-max: min(100%, 96rem);
-
-    /* Fluid typographic scale */
     --text-hero: clamp(2rem, 4.2vw + 0.9rem, 4.25rem);
     --text-h2: clamp(1.5rem, 2vw + 0.85rem, 2.35rem);
     --text-h3: clamp(1.0625rem, 1vw + 0.75rem, 1.375rem);
     --text-body: clamp(0.9375rem, 0.35vw + 0.85rem, 1.0625rem);
   }
-
-  html,
-  body {
+  html, body {
     font-family: var(--font-sans);
     background-color: #101010;
     color: #ffffff;
@@ -30,96 +24,127 @@
     max-width: 100%;
     -webkit-text-size-adjust: 100%;
   }
-
-  [dir="rtl"] body {
-    font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif;
-  }
-
-  img,
-  video,
-  iframe,
-  svg,
-  canvas {
-    max-width: 100%;
-  }
-
-  a:focus-visible,
-  button:focus-visible,
-  input:focus-visible,
-  select:focus-visible,
-  textarea:focus-visible,
-  [role="button"]:focus-visible,
-  [tabindex]:focus-visible {
+  [dir="rtl"] body { font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif; }
+  img, video, iframe, svg, canvas { max-width: 100%; }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
+  textarea:focus-visible, [role="button"]:focus-visible, [tabindex]:focus-visible {
     outline: 2px solid #D4AF37;
     outline-offset: 2px;
   }
-
-  .font-display {
-    font-family: var(--font-display);
-  }
-
-  [dir="rtl"] .font-display {
-    font-family: 'Cairo', 'Barlow Condensed', sans-serif;
-  }
-
-  .font-mono-num {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-  }
+  .font-display { font-family: var(--font-display); }
+  [dir="rtl"] .font-display { font-family: 'Cairo', 'Barlow Condensed', sans-serif; }
+  .font-mono-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+}
+@layer utilities {
+  .container-fluid { width: 100%; max-width: var(--container-max); margin-inline: auto; padding-inline: var(--gutter); }
+  .text-fluid-hero { font-size: var(--text-hero); line-height: 1.04; }
+  .text-fluid-h2 { font-size: var(--text-h2); line-height: 1.15; }
+  .text-fluid-h3 { font-size: var(--text-h3); line-height: 1.25; }
+  .text-fluid-body { font-size: var(--text-body); line-height: 1.65; }
+  .prose-measure { max-width: 65ch; }
+  .cq-card { container-type: inline-size; }
+  .pb-safe { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+  .pt-safe { padding-top: env(safe-area-inset-top); }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 }
 
-@layer utilities {
-  .container-fluid {
-    width: 100%;
-    max-width: var(--container-max);
-    margin-inline: auto;
-    padding-inline: var(--gutter);
-  }
+/* Premium restaurant welcome hero: cinematic depth, restrained 3D and motion */
+main > section:first-of-type {
+  isolation: isolate;
+  perspective: 1200px;
+  background: #101010;
+}
+main > section:first-of-type::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  width: clamp(15rem, 36vw, 34rem);
+  aspect-ratio: 1;
+  inset-inline-end: -12%;
+  top: 8%;
+  border: 1px solid rgba(212, 175, 55, .22);
+  border-radius: 50%;
+  box-shadow: 0 0 0 28px rgba(212, 175, 55, .035), 0 0 0 58px rgba(229, 57, 53, .025);
+  pointer-events: none;
+  animation: mexican-orbit 24s linear infinite;
+}
+main > section:first-of-type::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  width: clamp(9rem, 19vw, 17rem);
+  aspect-ratio: 1;
+  inset-inline-end: 10%;
+  bottom: -34%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(229,57,53,.2), rgba(229,57,53,0) 68%);
+  filter: blur(10px);
+  pointer-events: none;
+  animation: mexican-glow 7s ease-in-out infinite alternate;
+}
+main > section:first-of-type > div:first-child img {
+  transform: scale(1.035);
+  transform-origin: center;
+  animation: mexican-hero-drift 26s ease-in-out infinite alternate;
+  will-change: transform;
+}
+main > section:first-of-type > div:nth-child(2) {
+  transform-style: preserve-3d;
+  animation: mexican-hero-enter .9s cubic-bezier(.2,.75,.25,1) both;
+}
+main > section:first-of-type h1 {
+  text-shadow: 0 5px 30px rgba(0,0,0,.45), 0 0 36px rgba(212,175,55,.12);
+  animation: mexican-title-enter 1s .12s cubic-bezier(.2,.75,.25,1) both;
+}
+main > section:first-of-type h1 + p {
+  animation: mexican-copy-enter .85s .22s ease-out both;
+}
+main > section:first-of-type a[href="#catalog"] {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 9px 28px rgba(229,57,53,.24), inset 0 1px 0 rgba(255,255,255,.18);
+  transform: translateZ(0);
+  transition: transform .28s ease, box-shadow .28s ease, background-color .28s ease;
+}
+main > section:first-of-type a[href="#catalog"]::after {
+  content: "";
+  position: absolute;
+  top: -60%;
+  bottom: -60%;
+  left: -45%;
+  width: 28%;
+  transform: rotate(22deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.32), transparent);
+  transition: left .65s ease;
+  pointer-events: none;
+}
+main > section:first-of-type a[href="#catalog"]:hover {
+  transform: translateY(-3px) scale(1.025);
+  box-shadow: 0 15px 36px rgba(229,57,53,.34), 0 0 0 1px rgba(255,255,255,.12);
+}
+main > section:first-of-type a[href="#catalog"]:hover::after { left: 125%; }
 
-  .text-fluid-hero {
-    font-size: var(--text-hero);
-    line-height: 1.04;
-  }
-
-  .text-fluid-h2 {
-    font-size: var(--text-h2);
-    line-height: 1.15;
-  }
-
-  .text-fluid-h3 {
-    font-size: var(--text-h3);
-    line-height: 1.25;
-  }
-
-  .text-fluid-body {
-    font-size: var(--text-body);
-    line-height: 1.65;
-  }
-
-  .prose-measure {
-    max-width: 65ch;
-  }
-
-  .cq-card {
-    container-type: inline-size;
-  }
-
-  .pb-safe {
-    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
-  }
-
-  .pt-safe {
-    padding-top: env(safe-area-inset-top);
-  }
-
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-
-  .no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
+@keyframes mexican-hero-drift {
+  from { transform: scale(1.035) translate3d(-.4%, 0, 0); }
+  to { transform: scale(1.12) translate3d(.4%, -1%, 0); }
+}
+@keyframes mexican-hero-enter {
+  from { opacity: 0; transform: translate3d(0, 24px, -30px); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes mexican-title-enter {
+  from { opacity: 0; transform: translate3d(0, 18px, 24px) rotateX(-5deg); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) rotateX(0); }
+}
+@keyframes mexican-copy-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes mexican-orbit { to { transform: rotate(360deg); } }
+@keyframes mexican-glow {
+  from { opacity: .45; transform: translate3d(0, 0, 0) scale(.9); }
+  to { opacity: .9; transform: translate3d(-10px, -14px, 0) scale(1.12); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -130,29 +155,11 @@
     scroll-behavior: auto !important;
   }
 }
-
-/* Custom subtle scrollbar for dark restaurant surfaces */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #101010;
-}
-::-webkit-scrollbar-thumb {
-  background: #2c2c2c;
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #404040;
-}
-
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #101010; }
+::-webkit-scrollbar-thumb { background: #2c2c2c; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #404040; }
 @media print {
-  .no-print {
-    display: none !important;
-  }
-  body {
-    background: #ffffff !important;
-    color: #000000 !important;
-  }
+  .no-print { display: none !important; }
+  body { background: #ffffff !important; color: #000000 !important; }
 }
