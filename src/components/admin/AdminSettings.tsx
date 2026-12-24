@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { KeyRound, RotateCcw, Save, ShieldCheck, Trash2, Upload, UserPlus, MailCheck } from 'lucide-react';
+import { RotateCcw, Save, ShieldCheck, Trash2, Upload, UserPlus, MailCheck } from 'lucide-react';
 import { EmailAuthProvider, reauthenticateWithCredential, verifyBeforeUpdateEmail } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 import { DEFAULT_SETTINGS } from '../../data/demoSeed';
