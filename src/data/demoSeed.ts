@@ -89,6 +89,7 @@ export const DEFAULT_SETTINGS: RestaurantSettings = {
   coverImageUrl: GENERATED_IMAGES.hero,
   instagramUrl: '',
   facebookUrl: '',
+  whatsappUrl: '',
   tiktokUrl: '',
   demoModeActive: true,
 };
