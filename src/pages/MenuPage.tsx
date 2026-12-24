@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ClipboardList, Search, X } from 'lucide-react';
+import { ClipboardList, Facebook, Instagram, MessageCircle, Search, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatDZD, tText, UI_STRINGS } from '../i18n/translations';
 import { OfflineIndicator } from '../components/common/PWAHelpers';
@@ -249,40 +249,13 @@ export const MenuPage: React.FC = () => {
             </p>
             <p className="mt-1 text-[#D4AF37]/80">{dict.noOnlineOrderBadge}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            {settings.instagramUrl && (
-              <a
-                href={settings.instagramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-white"
-              >
-                Instagram
-              </a>
-            )}
-            {settings.facebookUrl && (
-              <a
-                href={settings.facebookUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-white"
-              >
-                Facebook
-              </a>
-            )}
-            {settings.tiktokUrl && (
-              <a
-                href={settings.tiktokUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-white"
-              >
-                TikTok
-              </a>
-            )}
-            <span>
-              © {new Date().getFullYear()} {settings.restaurantName}. {dict.footerRights}
-            </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2" aria-label="Social media">
+              {settings.facebookUrl && <a href={settings.facebookUrl} target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Facebook" className="w-10 h-10 rounded-full bg-white/5 border border-white/10 inline-flex items-center justify-center text-[#BDBDBD] hover:text-white hover:bg-[#1877F2]/20 hover:border-[#1877F2]/50 transition-all"><Facebook className="w-5 h-5" /></a>}
+              {settings.instagramUrl && <a href={settings.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram" className="w-10 h-10 rounded-full bg-white/5 border border-white/10 inline-flex items-center justify-center text-[#BDBDBD] hover:text-white hover:bg-[#E1306C]/20 hover:border-[#E1306C]/50 transition-all"><Instagram className="w-5 h-5" /></a>}
+              {settings.whatsappUrl && <a href={settings.whatsappUrl} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="WhatsApp" className="w-10 h-10 rounded-full bg-white/5 border border-white/10 inline-flex items-center justify-center text-[#BDBDBD] hover:text-white hover:bg-[#25D366]/20 hover:border-[#25D366]/50 transition-all"><MessageCircle className="w-5 h-5" /></a>}
+            </div>
+            <span className="text-[11px]">© {new Date().getFullYear()} {settings.restaurantName}. {dict.footerRights}</span>
           </div>
         </div>
       </footer>

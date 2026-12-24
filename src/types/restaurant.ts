@@ -41,6 +41,7 @@ export interface RestaurantSettings {
   coverImageUrl: string;
   instagramUrl: string;
   facebookUrl: string;
+  whatsappUrl: string;
   tiktokUrl: string;
   demoModeActive: boolean;
   seededAt?: unknown;

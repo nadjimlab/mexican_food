@@ -295,30 +295,59 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
           </div>
         </div>
 
-        {/* Social Links */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <input
-            dir="ltr"
-            value={form.instagramUrl}
-            onChange={(e) => setForm({ ...form, instagramUrl: e.target.value })}
-            placeholder="Instagram URL"
-            className="min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white"
-          />
-          <input
-            dir="ltr"
-            value={form.facebookUrl}
-            onChange={(e) => setForm({ ...form, facebookUrl: e.target.value })}
-            placeholder="Facebook URL"
-            className="min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white"
-          />
-          <input
-            dir="ltr"
-            value={form.tiktokUrl}
-            onChange={(e) => setForm({ ...form, tiktokUrl: e.target.value })}
-            placeholder="TikTok URL"
-            className="min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white"
-          />
-        </div>
+        {/* Social Media Links */}
+        <section className="space-y-3 pt-2 border-t border-white/10">
+          <div>
+            <h4 className="text-sm font-bold text-white">روابط مواقع التواصل الاجتماعي</h4>
+            <p className="text-xs text-[#BDBDBD] mt-1">أضف روابط صفحات المطعم لتظهر أيقوناتها تلقائياً في أسفل القائمة الرقمية.</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="space-y-1 text-xs text-[#BDBDBD]">
+              <span>Instagram</span>
+              <input
+                type="url"
+                dir="ltr"
+                value={form.instagramUrl || ''}
+                onChange={(e) => setForm({ ...form, instagramUrl: e.target.value })}
+                placeholder="https://instagram.com/..."
+                className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white"
+              />
+            </label>
+            <label className="space-y-1 text-xs text-[#BDBDBD]">
+              <span>Facebook</span>
+              <input
+                type="url"
+                dir="ltr"
+                value={form.facebookUrl || ''}
+                onChange={(e) => setForm({ ...form, facebookUrl: e.target.value })}
+                placeholder="https://facebook.com/..."
+                className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white"
+              />
+            </label>
+            <label className="space-y-1 text-xs text-[#BDBDBD]">
+              <span>WhatsApp</span>
+              <input
+                type="url"
+                dir="ltr"
+                value={form.whatsappUrl || ''}
+                onChange={(e) => setForm({ ...form, whatsappUrl: e.target.value })}
+                placeholder="https://wa.me/213..."
+                className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white"
+              />
+            </label>
+            <label className="space-y-1 text-xs text-[#BDBDBD]">
+              <span>TikTok</span>
+              <input
+                type="url"
+                dir="ltr"
+                value={form.tiktokUrl || ''}
+                onChange={(e) => setForm({ ...form, tiktokUrl: e.target.value })}
+                placeholder="https://tiktok.com/@..."
+                className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-xs text-white"
+              />
+            </label>
+          </div>
+        </section>
 
         {/* Branding Images Upload (Logo & Hero Cover) */}
         <div className="space-y-3 pt-2 border-t border-white/10">
