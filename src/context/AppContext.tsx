@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
-import { auth, db, googleProvider } from '../lib/firebase';
+import { auth, db } from '../lib/firebase';
 import {
   DEFAULT_SETTINGS,
   DEMO_CATEGORIES,
@@ -29,8 +29,6 @@ import type {
   SelectionItem,
 } from '../types/restaurant';
 
-export const OWNER_ADMIN_EMAIL = 'jimiweb73@gmail.com';
-
 export interface TableResolution {
   requestedCode: string;
   status: 'none' | 'loading' | 'active' | 'inactive' | 'invalid';
@@ -50,12 +48,13 @@ interface AppContextValue {
   isDatabaseSeeded: boolean;
   loadingData: boolean;
 
-  // Secure Google Admin Auth
+  // Email/password admin authentication
   authReady: boolean;
   firebaseUser: User | null;
   user: AdminActor | null;
   isAdmin: boolean;
-  signInWithGoogle: () => Promise<void>;
+  signInWithEmail: (email: string, password: string) => Promise<void>;
+  sendAdminPasswordReset: (email: string) => Promise<void>;
   signOutAdmin: () => Promise<void>;
 
   // QR Table Context & Local-Only Selection Summary
@@ -144,13 +143,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
 
-      const emailLower = (nextUser.email || '').toLowerCase();
-      if (nextUser.emailVerified && emailLower === OWNER_ADMIN_EMAIL) {
-        setIsAdmin(true);
-        setAuthReady(true);
-        return;
-      }
-
       if (nextUser.emailVerified) {
         try {
           const adminDoc = await getDoc(doc(db, 'admins', nextUser.uid));
@@ -166,8 +158,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => unsub();
   }, []);
 
-  const signInWithGoogle = async () => {
-    await signInWithPopup(auth, googleProvider);
+  const signInWithEmail = async (email: string, password: string) => {
+    const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+    if (!credential.user.emailVerified) {
+      await sendEmailVerification(credential.user);
+      await signOut(auth);
+      throw new Error('تم إرسال رسالة تحقق إلى بريدك الإلكتروني. افتح الرسالة وأكد البريد ثم أعد تسجيل الدخول.');
+    }
+    const adminDoc = await getDoc(doc(db, 'admins', credential.user.uid));
+    if (!adminDoc.exists()) {
+      await signOut(auth);
+      throw new Error('هذا الحساب غير مخوّل لإدارة المطعم.');
+    }
+  };
+
+  const sendAdminPasswordReset = async (email: string) => {
+    await sendPasswordResetEmail(auth, email.trim());
   };
 
   const signOutAdmin = async () => {
@@ -363,7 +369,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         firebaseUser,
         user,
         isAdmin,
-        signInWithGoogle,
+        signInWithEmail,
+        sendAdminPasswordReset,
         signOutAdmin,
         activeTableCode,
         setActiveTableCode,
