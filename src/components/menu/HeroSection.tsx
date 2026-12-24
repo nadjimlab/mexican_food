@@ -17,6 +17,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ tableResolution }) => 
 
   const coverSrc = settings.coverImageUrl || GENERATED_IMAGES.hero;
   const isTableLanding = tableResolution.status === 'active' && Boolean(tableResolution.table);
+  const googleMapsUrl = 'https://www.google.com/maps/place/Mexican+food+39/@33.3516459,6.8604636,17z/data=!3m1!4b1!4m6!3m5!1s0x1259110009935377:0x577e7aacdd60053d!8m2!3d33.3516459!4d6.8630385!16s%2Fg%2F11wqyfckg1?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D';
 
   return (
     <section className="relative overflow-hidden border-b border-white/10">
@@ -154,12 +155,22 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ tableResolution }) => 
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
             <a
               href="#catalog"
               className={`inline-flex items-center justify-center rounded-xl bg-[#E53935] hover:bg-[#d32f2f] text-white text-sm font-semibold transition-colors whitespace-nowrap ${isTableLanding ? 'min-h-[44px] px-5 py-2.5' : 'min-h-[48px] px-6 py-3'}`}
             >
               {dict.exploreMenu}
+            </a>
+            <a
+              href={googleMapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={lang === 'ar' ? 'افتح موقع المطعم على خرائط Google' : 'Open restaurant location in Google Maps'}
+              className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-xl border border-[#D4AF37]/60 bg-black/35 hover:bg-[#D4AF37]/15 text-[#F1D58A] text-sm font-semibold transition-all duration-300 hover:-translate-y-0.5 whitespace-nowrap"
+            >
+              <MapPin className="w-4 h-4 shrink-0" />
+              <span>{lang === 'ar' ? 'موقعنا على الخريطة' : lang === 'fr' ? 'Nous trouver' : 'Find Us on Google Maps'}</span>
             </a>
             {(settings.demoModeActive || !isDatabaseSeeded) && (
               <span className="text-xs text-[#D4AF37]/90 prose-measure">
