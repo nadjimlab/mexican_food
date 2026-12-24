@@ -23,6 +23,7 @@ import type {
   Language,
   Product,
   ProductExtra,
+  ProductIngredient,
   ProductVariant,
   Promotion,
   RestaurantSettings,
@@ -68,6 +69,7 @@ interface AppContextValue {
     variant?: ProductVariant,
     selectedExtras?: ProductExtra[],
     instructions?: string,
+    removedIngredients?: ProductIngredient[],
   ) => void;
   updateSelectionQty: (selectionKey: string, delta: number) => void;
   removeFromSelection: (selectionKey: string) => void;
@@ -288,12 +290,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     variant?: ProductVariant,
     selectedExtras: ProductExtra[] = [],
     instructions = '',
+    removedIngredients: ProductIngredient[] = [],
   ) => {
     const extrasKey = selectedExtras
       .map((e) => e.id)
       .sort()
       .join(',');
-    const selectionKey = `${product.id}__${variant?.id || 'base'}__${extrasKey}__${instructions.trim()}`;
+    const removedKey = removedIngredients.map((item) => item.id).sort().join(',');
+    const selectionKey = `${product.id}__${variant?.id || 'base'}__${extrasKey}__${removedKey}__${instructions.trim()}`;
 
     setSelection((prev) => {
       const existing = prev.find((i) => i.selectionKey === selectionKey);
@@ -312,6 +316,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           quantity,
           variant,
           selectedExtras,
+          removedIngredients,
           instructions: instructions.trim(),
         },
       ];

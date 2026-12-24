@@ -4,7 +4,7 @@ import { GENERATED_IMAGES } from '../../data/demoSeed';
 import { ADMIN_STRINGS } from '../../i18n/adminTranslations';
 import { formatDZD, tText } from '../../i18n/translations';
 import { deleteProduct, saveProduct, uploadImageAsset } from '../../services/firestoreService';
-import type { AdminActor, Category, Language, Product, ProductExtra, ProductVariant } from '../../types/restaurant';
+import type { AdminActor, Category, Language, Product, ProductExtra, ProductIngredient, ProductVariant } from '../../types/restaurant';
 import { ProductVisual } from '../common/ProductVisual';
 
 interface AdminProductsProps {
@@ -64,6 +64,7 @@ export const AdminProducts: React.FC<AdminProductsProps> = ({
       name: { ar: '', fr: '', en: '' },
       description: { ar: '', fr: '', en: '' },
       ingredients: { ar: '', fr: '', en: '' },
+      ingredientOptions: [],
       imageUrl: GENERATED_IMAGES.burger,
       galleryUrls: [GENERATED_IMAGES.burger],
       price: 700,
@@ -85,6 +86,7 @@ export const AdminProducts: React.FC<AdminProductsProps> = ({
     setEditing({
       ...prod,
       ingredients: prod.ingredients || { ar: '', fr: '', en: '' },
+      ingredientOptions: prod.ingredientOptions || [],
     });
   };
 
@@ -147,6 +149,16 @@ export const AdminProducts: React.FC<AdminProductsProps> = ({
       priceDelta: 200,
     };
     setEditing({ ...editing, variants: [...editing.variants, next] });
+  };
+
+  const addIngredient = () => {
+    if (!editing) return;
+    const next: ProductIngredient = {
+      id: `ing_${Date.now()}`,
+      name: { ar: 'مكوّن جديد', fr: 'Nouvel ingrédient', en: 'New ingredient' },
+      removable: true,
+    };
+    setEditing({ ...editing, ingredientOptions: [...(editing.ingredientOptions || []), next] });
   };
 
   const addExtra = () => {
@@ -620,6 +632,45 @@ export const AdminProducts: React.FC<AdminProductsProps> = ({
                   </button>
                 ))}
               </div>
+            </div>
+
+            {/* Structured ingredients with customer removal permissions */}
+            <div className="space-y-2.5 rounded-xl border border-white/10 bg-[#101010]/40 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-semibold text-white">مكوّنات قابلة للتخصيص</p>
+                  <p className="text-[11px] text-[#BDBDBD]">حدد المكونات التي يسمح للزبون بحذفها من الطبق.</p>
+                </div>
+                <button type="button" onClick={addIngredient} className="min-h-[40px] px-3 rounded-lg text-xs text-[#D4AF37] border border-[#D4AF37]/30">إضافة مكوّن</button>
+              </div>
+              {(editing.ingredientOptions || []).map((ingredient, i) => (
+                <div key={ingredient.id} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_auto_auto] gap-2 items-center">
+                  <input value={ingredient.name.fr} onChange={(e) => {
+                    const list = [...(editing.ingredientOptions || [])];
+                    list[i] = { ...ingredient, name: { ...ingredient.name, fr: e.target.value } };
+                    setEditing({ ...editing, ingredientOptions: list });
+                  }} placeholder="FR" className="min-h-[40px] rounded-lg bg-[#101010] border border-white/10 px-2.5 text-xs text-white" />
+                  <input value={ingredient.name.en} onChange={(e) => {
+                    const list = [...(editing.ingredientOptions || [])];
+                    list[i] = { ...ingredient, name: { ...ingredient.name, en: e.target.value } };
+                    setEditing({ ...editing, ingredientOptions: list });
+                  }} placeholder="EN" className="min-h-[40px] rounded-lg bg-[#101010] border border-white/10 px-2.5 text-xs text-white" />
+                  <input dir="rtl" value={ingredient.name.ar} onChange={(e) => {
+                    const list = [...(editing.ingredientOptions || [])];
+                    list[i] = { ...ingredient, name: { ...ingredient.name, ar: e.target.value } };
+                    setEditing({ ...editing, ingredientOptions: list });
+                  }} placeholder="AR" className="min-h-[40px] rounded-lg bg-[#101010] border border-white/10 px-2.5 text-xs text-white" />
+                  <label className="inline-flex items-center gap-1.5 text-[11px] text-[#BDBDBD] whitespace-nowrap">
+                    <input type="checkbox" checked={ingredient.removable} onChange={(e) => {
+                      const list = [...(editing.ingredientOptions || [])];
+                      list[i] = { ...ingredient, removable: e.target.checked };
+                      setEditing({ ...editing, ingredientOptions: list });
+                    }} />
+                    قابل للحذف
+                  </label>
+                  <button type="button" onClick={() => setEditing({ ...editing, ingredientOptions: (editing.ingredientOptions || []).filter((_, idx) => idx !== i) })} className="min-h-[40px] px-2 text-xs text-[#E53935]">حذف</button>
+                </div>
+              ))}
             </div>
 
             {/* Variants */}

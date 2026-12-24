@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Clock, Flame, ListChecks, Minus, Plus, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatDZD, tText, UI_STRINGS } from '../../i18n/translations';
-import type { Product, ProductExtra, ProductVariant } from '../../types/restaurant';
+import type { Product, ProductExtra, ProductIngredient, ProductVariant } from '../../types/restaurant';
 import { ProductVisual } from '../common/ProductVisual';
 
 interface ProductDetailModalProps {
@@ -22,6 +22,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | undefined>(undefined);
   const [selectedExtras, setSelectedExtras] = useState<ProductExtra[]>([]);
+  const [removedIngredients, setRemovedIngredients] = useState<ProductIngredient[]>([]);
   const [quantity, setQuantity] = useState(1);
   const [instructions, setInstructions] = useState('');
 
@@ -30,6 +31,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
     setSelectedImageIdx(0);
     setSelectedVariant(product.variants?.[0]);
     setSelectedExtras([]);
+    setRemovedIngredients([]);
     setQuantity(1);
     setInstructions('');
   }, [product]);
@@ -63,6 +65,13 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const grandTotal = unitTotal * quantity;
   const ingredientsText = tText(product.ingredients, lang).trim();
 
+  const toggleIngredient = (ingredient: ProductIngredient) => {
+    if (!ingredient.removable) return;
+    setRemovedIngredients((prev) => prev.some((item) => item.id === ingredient.id)
+      ? prev.filter((item) => item.id !== ingredient.id)
+      : [...prev, ingredient]);
+  };
+
   const toggleExtra = (extra: ProductExtra) => {
     setSelectedExtras((prev) =>
       prev.some((e) => e.id === extra.id) ? prev.filter((e) => e.id !== extra.id) : [...prev, extra],
@@ -71,7 +80,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
   const handleAdd = () => {
     if (!product.isAvailable) return;
-    addToSelection(product, quantity, selectedVariant, selectedExtras, instructions);
+    addToSelection(product, quantity, selectedVariant, selectedExtras, instructions, removedIngredients);
     onAdded();
     onClose();
   };
@@ -166,7 +175,26 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               {tText(product.description, lang)}
             </p>
 
-            {ingredientsText && (
+            {product.ingredientOptions && product.ingredientOptions.length > 0 ? (
+              <div className="mt-3.5 rounded-xl bg-[#141414] border border-white/10 p-3.5 space-y-2">
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4AF37]">
+                  <ListChecks className="w-3.5 h-3.5 shrink-0" />
+                  <span>{dict.ingredientsLabel}</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {product.ingredientOptions.map((ingredient) => {
+                    const removed = removedIngredients.some((item) => item.id === ingredient.id);
+                    return (
+                      <button key={ingredient.id} type="button" disabled={!ingredient.removable}
+                        aria-pressed={removed} onClick={() => toggleIngredient(ingredient)}
+                        className={`min-h-[40px] px-3 rounded-lg border text-xs transition-colors ${removed ? 'border-[#E53935] bg-[#E53935]/15 text-[#E7A09E] line-through' : 'border-white/10 bg-[#101010] text-[#BDBDBD]'} ${ingredient.removable ? 'cursor-pointer hover:border-[#E53935]' : 'cursor-default opacity-80'}`}>
+                        {tText(ingredient.name, lang)}{ingredient.removable ? (removed ? ' · ' + (lang === 'ar' ? 'محذوف' : lang === 'fr' ? 'retiré' : 'removed') : ' ×') : ''}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : ingredientsText && (
               <div className="mt-3.5 rounded-xl bg-[#141414] border border-white/10 p-3.5 space-y-1">
                 <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4AF37]">
                   <ListChecks className="w-3.5 h-3.5 shrink-0" />

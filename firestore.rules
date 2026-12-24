@@ -110,7 +110,7 @@ service cloud.firestore {
           'isDemo', 'spicyLevel', 'variants', 'extras', 'displayOrder', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'categoryId', 'slug', 'name', 'description', 'ingredients', 'imageUrl', 'galleryUrls',
+          'categoryId', 'slug', 'name', 'description', 'ingredients', 'ingredientOptions', 'imageUrl', 'galleryUrls',
           'price', 'discountPrice', 'prepTimeMinutes', 'isAvailable', 'isFeatured',
           'isDemo', 'spicyLevel', 'variants', 'extras', 'displayOrder', 'createdAt', 'updatedAt'
         ])
@@ -119,6 +119,7 @@ service cloud.firestore {
         && isTrilingualMap(data.name, 120)
         && isTrilingualMap(data.description, 600)
         && (!('ingredients' in data) || data.ingredients == null || isTrilingualMap(data.ingredients, 500))
+        && (!('ingredientOptions' in data) || (data.ingredientOptions is list && data.ingredientOptions.size() <= 30))
         && data.imageUrl is string && data.imageUrl.size() <= 350000
         && data.galleryUrls is list && data.galleryUrls.size() <= 6
         && data.price is number && data.price >= 0 && data.price <= 1000000
