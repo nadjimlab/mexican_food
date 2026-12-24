@@ -27,9 +27,9 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenSelection }) => {
 
   const menuLinkHref = activeTableCode ? `/menu?table=${encodeURIComponent(activeTableCode)}` : '/menu';
   const socialLinks = [
-    { label: 'Facebook', href: settings.facebookUrl, Icon: Facebook, hover: 'hover:text-[#1877F2] hover:border-[#1877F2]/40' },
-    { label: 'Instagram', href: settings.instagramUrl, Icon: Instagram, hover: 'hover:text-[#E1306C] hover:border-[#E1306C]/40' },
-    { label: 'WhatsApp', href: settings.whatsappUrl, Icon: MessageCircle, hover: 'hover:text-[#25D366] hover:border-[#25D366]/40' },
+    { label: 'Facebook', href: settings.facebookUrl?.trim() || 'https://www.facebook.com/share/1AQ9sv2Rki/', Icon: Facebook, hover: 'hover:text-[#1877F2] hover:border-[#1877F2]/40' },
+    { label: 'Instagram', href: settings.instagramUrl?.trim() || 'https://www.instagram.com/mexican.food39/', Icon: Instagram, hover: 'hover:text-[#E1306C] hover:border-[#E1306C]/40' },
+    { label: 'WhatsApp', href: settings.whatsappUrl?.trim() || 'https://wa.me/213659753075', Icon: MessageCircle, hover: 'hover:text-[#25D366] hover:border-[#25D366]/40' },
   ].filter((item) => item.href?.trim());
 
   return (
