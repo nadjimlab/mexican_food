@@ -304,6 +304,7 @@ export async function seedDemoDatabase(user: AdminActor): Promise<void> {
           name: prod.name,
           description: prod.description,
           ingredients: prod.ingredients || { ar: '', fr: '', en: '' },
+          ingredientOptions: prod.ingredientOptions || [],
           imageUrl: prod.imageUrl,
           galleryUrls: prod.galleryUrls,
           price: prod.price,
@@ -601,6 +602,15 @@ export async function saveProduct(
         fr: (product.ingredients?.fr || '').trim().slice(0, 500),
         en: (product.ingredients?.en || '').trim().slice(0, 500),
       },
+      ingredientOptions: (product.ingredientOptions || []).slice(0, 30).map((ingredient) => ({
+        id: String(ingredient.id).slice(0, 80),
+        name: {
+          ar: String(ingredient.name?.ar || '').trim().slice(0, 100),
+          fr: String(ingredient.name?.fr || '').trim().slice(0, 100),
+          en: String(ingredient.name?.en || '').trim().slice(0, 100),
+        },
+        removable: ingredient.removable === true,
+      })),
       imageUrl: primaryImage,
       galleryUrls: compactGallery,
       price: Number(product.price),
