@@ -240,6 +240,7 @@ export async function seedDemoDatabase(user: AdminActor): Promise<void> {
       coverImageUrl: DEFAULT_SETTINGS.coverImageUrl,
       instagramUrl: DEFAULT_SETTINGS.instagramUrl,
       facebookUrl: DEFAULT_SETTINGS.facebookUrl,
+      whatsappUrl: DEFAULT_SETTINGS.whatsappUrl,
       tiktokUrl: DEFAULT_SETTINGS.tiktokUrl,
       demoModeActive: true,
       seededAt: ts,
