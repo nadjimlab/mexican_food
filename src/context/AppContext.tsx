@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import {
   DEFAULT_SETTINGS,
@@ -145,8 +145,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       if (nextUser.emailVerified) {
         try {
-          const adminDoc = await getDoc(doc(db, 'admins', nextUser.uid));
+          const adminRef = doc(db, 'admins', nextUser.uid);
+          const adminDoc = await getDoc(adminRef);
           setIsAdmin(adminDoc.exists());
+          if (adminDoc.exists() && (adminDoc.data().email || '').toLowerCase() !== (nextUser.email || '').toLowerCase()) {
+            void updateDoc(adminRef, { email: nextUser.email || '' }).catch(() => {});
+          }
         } catch {
           setIsAdmin(false);
         }
