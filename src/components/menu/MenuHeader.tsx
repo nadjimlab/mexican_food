@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ClipboardList, Menu, X } from 'lucide-react';
+import { ClipboardList, Menu, X, Facebook, Instagram, MessageCircle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatDZD, UI_STRINGS } from '../../i18n/translations';
 import { BrandLogo } from '../common/BrandLogo';
@@ -26,12 +26,16 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenSelection }) => {
   }, [mobileMenuOpen]);
 
   const menuLinkHref = activeTableCode ? `/menu?table=${encodeURIComponent(activeTableCode)}` : '/menu';
+  const socialLinks = [
+    { label: 'Facebook', href: settings.facebookUrl, Icon: Facebook, hover: 'hover:text-[#1877F2] hover:border-[#1877F2]/40' },
+    { label: 'Instagram', href: settings.instagramUrl, Icon: Instagram, hover: 'hover:text-[#E1306C] hover:border-[#E1306C]/40' },
+    { label: 'WhatsApp', href: settings.whatsappUrl, Icon: MessageCircle, hover: 'hover:text-[#25D366] hover:border-[#25D366]/40' },
+  ].filter((item) => item.href?.trim());
 
   return (
     <>
       <header className="sticky top-0 z-40 min-h-16 pt-safe bg-[#101010]/95 backdrop-blur-md border-b border-white/10 no-print">
         <div className="container-fluid h-16 flex items-center justify-between gap-2 sm:gap-6">
-          {/* Mobile Menu Toggle + Brand Wordmark */}
           <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
             <button
               type="button"
@@ -47,27 +51,36 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenSelection }) => {
             </Link>
           </div>
 
-          {/* Desktop & Tablet Horizontal Nav */}
           <nav
             className="hidden md:flex items-center gap-6 text-sm font-medium text-[#BDBDBD]"
             aria-label="Main navigation"
           >
-            <a
-              href="#catalog"
-              className="inline-flex items-center min-h-[44px] px-1 hover:text-white transition-colors whitespace-nowrap shrink-0"
-            >
+            <a href="#catalog" className="inline-flex items-center min-h-[44px] px-1 hover:text-white transition-colors whitespace-nowrap shrink-0">
               {dict.navMenu}
             </a>
-            <a
-              href="#offers"
-              className="inline-flex items-center min-h-[44px] px-1 hover:text-white transition-colors whitespace-nowrap shrink-0"
-            >
+            <a href="#offers" className="inline-flex items-center min-h-[44px] px-1 hover:text-white transition-colors whitespace-nowrap shrink-0">
               {dict.navOffers}
             </a>
           </nav>
 
-          {/* Local Selection Summary CTA */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {socialLinks.length > 0 && (
+              <div className="flex items-center gap-1.5 sm:gap-2" aria-label="Social media links">
+                {socialLinks.map(({ label, href, Icon, hover }) => (
+                  <a
+                    key={label}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={label}
+                    title={label}
+                    className={`group w-9 h-9 sm:w-10 sm:h-10 rounded-full inline-flex items-center justify-center text-white/80 bg-white/[0.07] backdrop-blur-xl border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_16px_rgba(0,0,0,0.18)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/[0.13] hover:shadow-[0_6px_20px_rgba(0,0,0,0.25)] ${hover}`}
+                  >
+                    <Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px] transition-transform duration-300 group-hover:scale-110" />
+                  </a>
+                ))}
+              </div>
+            )}
             <button
               type="button"
               onClick={onOpenSelection}
@@ -87,7 +100,6 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenSelection }) => {
         </div>
       </header>
 
-      {/* Collapsible Mobile Navigation Drawer */}
       {mobileMenuOpen && (
         <div
           className="fixed inset-0 z-50 md:hidden bg-black/75 backdrop-blur-sm flex"
@@ -114,35 +126,23 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenSelection }) => {
               </div>
 
               <nav className="flex flex-col gap-1.5" aria-label="Mobile drawer links">
-                <a
-                  href="#catalog"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="min-h-[44px] px-4 rounded-xl flex items-center text-sm font-semibold text-white hover:bg-white/5"
-                >
+                <a href="#catalog" onClick={() => setMobileMenuOpen(false)} className="min-h-[44px] px-4 rounded-xl flex items-center text-sm font-semibold text-white hover:bg-white/5">
                   {dict.navMenu}
                 </a>
-                <a
-                  href="#offers"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="min-h-[44px] px-4 rounded-xl flex items-center text-sm font-semibold text-white hover:bg-white/5"
-                >
+                <a href="#offers" onClick={() => setMobileMenuOpen(false)} className="min-h-[44px] px-4 rounded-xl flex items-center text-sm font-semibold text-white hover:bg-white/5">
                   {dict.navOffers}
                 </a>
               </nav>
 
               <div className="pt-4 border-t border-white/10 space-y-3">
                 <LanguageSwitcher />
-                <div>
-                  <PWAInstallButton />
-                </div>
+                <div><PWAInstallButton /></div>
               </div>
             </div>
 
             <div className="pt-4 border-t border-white/10 text-xs text-[#BDBDBD] space-y-1">
               <div className="font-semibold text-white">{settings.restaurantName}</div>
-              <div>
-                {settings.address}, {settings.city}
-              </div>
+              <div>{settings.address}, {settings.city}</div>
             </div>
           </aside>
         </div>
