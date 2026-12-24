@@ -127,6 +127,12 @@ export const SelectionDrawer: React.FC<SelectionDrawerProps> = ({
                               {tText(item.variant.name, lang)}
                             </p>
                           )}
+                          {item.removedIngredients && item.removedIngredients.length > 0 && (
+                            <p className="text-xs text-[#E7A09E] mt-0.5">
+                              {lang === 'ar' ? 'بدون: ' : lang === 'fr' ? 'Sans : ' : 'Without: '}
+                              {item.removedIngredients.map((ingredient) => tText(ingredient.name, lang)).join(', ')}
+                            </p>
+                          )}
                           {item.selectedExtras.length > 0 && (
                             <p className="text-xs text-[#BDBDBD] mt-0.5">
                               + {item.selectedExtras.map((e) => tText(e.name, lang)).join(', ')}
