@@ -299,7 +299,7 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
         <section className="space-y-3 pt-2 border-t border-white/10">
           <div>
             <h4 className="text-sm font-bold text-white">روابط مواقع التواصل الاجتماعي</h4>
-            <p className="text-xs text-[#BDBDBD] mt-1">أضف روابط صفحات المطعم لتظهر أيقوناتها تلقائياً في أسفل القائمة الرقمية.</p>
+            <p className="text-xs text-[#BDBDBD] mt-1">أضف روابط صفحات المطعم لتظهر أيقوناتها الزجاجية أعلى الموقع بجانب الشعار عند فتح القائمة الرقمية.</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="space-y-1 text-xs text-[#BDBDBD]">
