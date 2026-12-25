@@ -361,7 +361,7 @@ export async function seedDemoDatabase(actor: AdminActor): Promise<void> {
   fail(promotionError, 'تعذر تهيئة العروض التجريبية.');
 
   const tableRows = DEMO_TABLES.map((table, index) => {
-    const numeric = Number(table.code.replace(/\D/g, '')) || (table.qrType === 'restaurant' ? 0 : index + 1);
+    const numeric = Number(table.code.replace(/\D/g, '')) || (table.qrType === 'restaurant' ? 500 : index + 1);
     return {
       legacy_id: table.id,
       table_number: numeric,
@@ -604,7 +604,7 @@ export async function saveTable(
   actor: AdminActor,
 ): Promise<void> {
   const code = table.code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-  const tableNumber = Number(code.replace(/\D/g, '')) || (table.qrType === 'restaurant' ? 0 : 1);
+  const tableNumber = Number(code.replace(/\D/g, '')) || (table.qrType === 'restaurant' ? 500 : 1);
   const row = {
     legacy_id: table.id,
     table_number: tableNumber,
