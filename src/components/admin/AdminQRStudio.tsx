@@ -16,7 +16,7 @@ interface AdminQRStudioProps {
   isSeeded: boolean;
 }
 
-const MEXICAN_QR_COLORS = ['#176B3A', '#C9362B', '#D99A22', '#59351B'];
+const MEXICAN_QR_COLORS = ['#176B3A', '#B92E24', '#59351B'];
 
 function createMexicanQrCanvas(value: string, size: number): HTMLCanvasElement {
   const qr = QRCode.create(value, { errorCorrectionLevel: 'H' });
@@ -37,7 +37,18 @@ function createMexicanQrCanvas(value: string, size: number): HTMLCanvasElement {
       const inFinder = (row < 7 && col < 7) || (row < 7 && col >= count - 7) || (row >= count - 7 && col < 7);
       const color = inFinder ? '#176B3A' : MEXICAN_QR_COLORS[(row * 7 + col * 11) % MEXICAN_QR_COLORS.length];
       ctx.fillStyle = color;
-      ctx.fillRect((col + quiet) * cell, (row + quiet) * cell, Math.ceil(cell + 0.2), Math.ceil(cell + 0.2));
+      const x = (col + quiet) * cell;
+      const y = (row + quiet) * cell;
+      const inset = Math.max(0.15, cell * 0.045);
+      const moduleSize = cell - inset * 2;
+      const radius = Math.min(moduleSize * 0.22, cell * 0.18);
+      if (typeof ctx.roundRect === 'function') {
+        ctx.beginPath();
+        ctx.roundRect(x + inset, y + inset, moduleSize, moduleSize, radius);
+        ctx.fill();
+      } else {
+        ctx.fillRect(x, y, Math.ceil(cell + 0.2), Math.ceil(cell + 0.2));
+      }
     }
   }
   return canvas;
