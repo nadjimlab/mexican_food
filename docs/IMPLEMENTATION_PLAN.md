@@ -35,3 +35,28 @@
 
 ## Verified implementation dependencies (2026-12-25)
 See [VERIFIED_INTEGRATION_READINESS.md](./VERIFIED_INTEGRATION_READINESS.md) for the current source-of-truth audit. In particular, Supabase's catalog is empty while the live app reads its catalog from Firestore; there is no Supabase client/API layer or waiter identity bridge yet. Do not enable order submission until catalog synchronization and trusted waiter/admin identity are implemented and verified.
+
+## Architecture decision: Supabase-only (confirmed by owner, 2026-12-25)
+
+Firebase is not an approved runtime or data/auth provider for this application. The target application must use Supabase Auth, Postgres with RLS, Realtime where appropriate, and Supabase Storage. Do not introduce a Firebase fallback, dual-write, or long-term compatibility layer.
+
+### Migration constraints
+- Replace Firebase Auth with Supabase Auth; administrator authorization must use trusted `app_metadata.role` claims set only by a trusted server/admin process. Never authorize based on email address or user-editable `user_metadata`.
+- Replace Firestore catalog/settings/promotions/table reads and writes with Supabase Postgres queries and subscriptions. Map the existing TypeScript models explicitly; do not blindly cast Postgres rows into camelCase Firestore types.
+- Replace Firebase Storage uploads and URLs with the existing Supabase Storage bucket `restaurant-assets`, with reviewed upload policies.
+- Replace activity logs with `audit_logs`; write sensitive events server-side or through narrowly scoped RPCs.
+- Remove Firebase SDK dependencies, Firebase config files, Firestore/Storage rules, Firebase initialization, Firebase service code, and Firebase-specific test/config references only after every import and feature has been migrated.
+- Update both package manifests/lockfiles and CI checks. A partial removal that leaves broken imports is not complete.
+- The current Supabase catalog has zero products and categories. The Firebase-backed catalog must be exported and imported into Supabase, with row counts and representative localized content, prices, options, images, promotions, settings, and tables verified before any production cutover.
+- Existing production administrator credentials must not be reset or replaced. Create/verify the corresponding Supabase Auth administrator identity through a secure invitation/reset flow; never infer admin status from `jimiweb73@gmail.com` alone and never place service-role credentials in the browser.
+- Keep the Firebase cloud project and its data untouched as a temporary rollback/source archive until Supabase production cutover is verified. This is not permission to keep Firebase in the shipped application.
+
+### Required completion gates
+1. Supabase-only client/auth/catalog/storage implementation with zero Firebase imports or Firebase runtime references.
+2. Catalog and media migration verified against source counts and representative records.
+3. Supabase Auth owner/admin identity verified and role claim securely provisioned; waiter identities linked to Supabase Auth.
+4. Order RPCs, idempotency, server-calculated totals, hashed QR tokens, waiter-only receipt, no automatic waiter notification, and audit trail tested.
+5. RLS negative tests prove anonymous users cannot read orders and customers cannot enumerate other customers' orders or change order status.
+6. `bun install --frozen-lockfile`, `bun run lint`, `bun run build`, and end-to-end dine-in/takeaway/waiter/admin checks pass.
+7. Only then cut over Vercel production to the Supabase-only build. Do not delete the Firebase cloud project until post-cutover verification and an explicit data-retention decision.
+
