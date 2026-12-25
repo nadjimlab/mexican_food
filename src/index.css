@@ -757,3 +757,13 @@ html[data-input="hybrid"] :where(button, a, input, select, textarea, [role="butt
   .mf39-first-visit__step p { font-size:.69rem; }
   .mf39-hero-classic__actions > a { flex:1 1 100%; }
 }
+
+.mf39-empty-menu {
+  position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  min-height:270px; padding:2.5rem 1.25rem; text-align:center; border:1px solid rgba(241,198,109,.18);
+  border-radius:22px; background:radial-gradient(ellipse at 50% 0%,rgba(229,57,53,.12),transparent 55%),linear-gradient(145deg,#1d1b19,#141414);
+}
+.mf39-empty-menu__mark { color:rgba(241,198,109,.18); font-family:var(--font-display); font-size:clamp(3rem,10vw,5rem); font-weight:900; line-height:1; letter-spacing:-.06em; }
+.mf39-empty-menu__eyebrow { margin:.8rem 0 .35rem; color:#E8B957; font-size:.68rem; font-weight:900; letter-spacing:.16em; }
+.mf39-empty-menu h3 { margin:0; color:#fff; font-size:clamp(1.25rem,3vw,1.7rem); font-weight:850; }
+.mf39-empty-menu > p:last-child { max-width:34rem; margin:.7rem 0 0; color:#aaa; font-size:.88rem; line-height:1.8; }
