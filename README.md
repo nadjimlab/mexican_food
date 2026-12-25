@@ -43,7 +43,8 @@ The live Supabase project already has the initial schema and compatibility migra
 ## Project structure
 
 - `src/lib/supabase.ts` — browser Supabase client.
-- `src/services/supabaseService.ts` — data access, realtime subscriptions, and Storage uploads.
+- `src/services/supabaseService.ts` — data access, realtime subscriptions, Storage uploads, and Edge Function calls.
+- `supabase/functions/manage-admins/index.ts` — owner-authorized administrator role management; the service-role key remains server-side.
 - `src/context/AppContext.tsx` — language, catalog state, table resolution, and Supabase Auth state.
 - `src/pages/MenuPage.tsx` — customer menu.
 - `src/pages/AdminPage.tsx` — protected admin console.
