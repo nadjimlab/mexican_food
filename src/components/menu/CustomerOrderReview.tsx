@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowLeft, CheckCircle2, Clock3, MapPin, ShieldCheck } from 'lucide-react';
 import type { Language, SelectionItem } from '../../types/restaurant';
 import { formatDZD, tText } from '../../i18n/translations';
+import { ProductVisual } from '../common/ProductVisual';
 
 interface Props {
   lang: Language;
@@ -17,7 +18,7 @@ const copy = {
     service: 'الخدمة داخل المطعم فقط', serviceDesc: 'لا نوفر التوصيل أو الطلبات الخارجية عبر هذه الصفحة.',
     next: 'تأكيد الطلب', pending: 'إرسال الطلب غير متاح بعد',
     pendingDesc: 'نعمل على ربط التأكيد الآمن بقاعدة البيانات. لن نعرض طلبك على أنه أُرسل قبل اكتمال الربط.',
-    back: 'العودة إلى السلة', note: 'ملاحظاتك للنادل', secure: 'الأسعار النهائية ستُراجع من الخادم عند تفعيل الطلبات.',
+    back: 'العودة إلى السلة', note: 'ملاحظاتك للنادل', secure: 'الأسعار النهائية ستُراجع من الخادم عند تفعيل الطلبات.', without: 'بدون: ',
   },
   fr: {
     title: 'Vérifier votre commande', subtitle: 'Vérifiez votre sélection avant son envoi à l’équipe.',
@@ -25,7 +26,7 @@ const copy = {
     service: 'Service sur place uniquement', serviceDesc: 'La livraison et les commandes externes ne sont pas disponibles.',
     next: 'Confirmer la commande', pending: 'Envoi pas encore disponible',
     pendingDesc: 'La confirmation sécurisée avec la base de données est en préparation. Aucun envoi ne sera simulé.',
-    back: 'Retour à la sélection', note: 'Notes pour le serveur', secure: 'Le serveur vérifiera les prix définitifs lorsque les commandes seront activées.',
+    back: 'Retour à la sélection', note: 'Notes pour le serveur', secure: 'Le serveur vérifiera les prix définitifs lorsque les commandes seront activées.', without: 'Sans : ',
   },
   en: {
     title: 'Review your order', subtitle: 'Check your selection before sending it to the restaurant team.',
@@ -33,7 +34,7 @@ const copy = {
     service: 'Dine-in only', serviceDesc: 'Delivery and off-premises orders are not available here.',
     next: 'Confirm order', pending: 'Order submission is not available yet',
     pendingDesc: 'Secure database confirmation is being prepared. We will not pretend that an order was sent.',
-    back: 'Back to selection', note: 'Notes for the waiter', secure: 'Final prices will be verified by the server when ordering is enabled.',
+    back: 'Back to selection', note: 'Notes for the waiter', secure: 'Final prices will be verified by the server when ordering is enabled.', without: 'Without: ',
   },
 };
 
@@ -71,11 +72,13 @@ export const CustomerOrderReview: React.FC<Props> = ({ lang, items, tableLabel, 
           const line = (base + (item.variant?.priceDelta || 0) + extras) * item.quantity;
           return (
             <article key={item.selectionKey} className="rounded-xl border border-white/10 bg-[#1C1C1C] p-3.5">
-              <div className="flex justify-between gap-3">
+              <div className="flex gap-3">
+                <div className="w-20 h-20 rounded-xl overflow-hidden bg-[#101010] shrink-0"><ProductVisual src={item.product.imageUrl} alt={tText(item.product.name, lang)} categoryId={item.product.categoryId} /></div>
+                <div className="flex justify-between gap-3 flex-1 min-w-0">
                 <div className="min-w-0">
                   <p className="font-semibold text-white">{tText(item.product.name, lang)}</p>
                   <p className="text-xs text-[#BDBDBD] mt-1">{item.variant ? tText(item.variant.name, lang) : ''}{item.selectedExtras.length ? ' · ' + item.selectedExtras.map(x => tText(x.name, lang)).join(', ') : ''}</p>
-                  {item.removedIngredients?.length ? <p className="text-xs text-[#E7A09E] mt-1">{lang === 'ar' ? 'بدون: ' : 'Without: '}{item.removedIngredients.map(x => tText(x.name, lang)).join(', ')}</p> : null}
+                  {item.removedIngredients?.length ? <p className="text-xs text-[#E7A09E] mt-1">{text.without}{item.removedIngredients.map(x => tText(x.name, lang)).join(', ')}</p> : null}
                   {item.instructions ? <p className="text-xs text-[#BDBDBD] mt-1">{text.note}: {item.instructions}</p> : null}
                 </div>
                 <div className="text-end shrink-0"><p className="text-xs text-[#BDBDBD]">× {item.quantity}</p><p className="font-bold text-white mt-1">{formatDZD(line, lang)}</p></div>
