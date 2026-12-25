@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowLeft, CheckCircle2, Clock3, MapPin, ShieldCheck } from 'lucide-react';
-import type { Language, SelectionItem, TrilingualText } from '../../types/restaurant';
+import type { Language, SelectionItem } from '../../types/restaurant';
 import { formatDZD, tText } from '../../i18n/translations';
 
 interface Props {
