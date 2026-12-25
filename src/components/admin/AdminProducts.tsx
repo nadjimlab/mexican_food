@@ -3,7 +3,7 @@ import { Edit2, Plus, Trash2, Upload, X } from 'lucide-react';
 import { GENERATED_IMAGES } from '../../data/demoSeed';
 import { ADMIN_STRINGS } from '../../i18n/adminTranslations';
 import { formatDZD, tText } from '../../i18n/translations';
-import { deleteProduct, saveProduct, uploadImageAsset } from '../../services/firestoreService';
+import { deleteProduct, saveProduct, uploadImageAsset } from '../../services/supabaseService';
 import type { AdminActor, Category, Language, Product, ProductExtra, ProductIngredient, ProductVariant } from '../../types/restaurant';
 import { ProductVisual } from '../common/ProductVisual';
 
