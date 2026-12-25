@@ -23,7 +23,7 @@ import {
   clearDemoItems,
   seedDemoDatabase,
   subscribeActivityLogs,
-} from '../services/firestoreService';
+} from '../services/supabaseService';
 import type { ActivityLog, AdminActor } from '../types/restaurant';
 import { BrandLogo } from '../components/common/BrandLogo';
 import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
@@ -46,7 +46,7 @@ export const AdminPage: React.FC = () => {
     tables,
     isDatabaseSeeded,
     authReady,
-    firebaseUser,
+    authUser,
     user,
     isAdmin,
     signInWithEmail,
@@ -61,7 +61,7 @@ export const AdminPage: React.FC = () => {
   const [seeding, setSeeding] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [email, setEmail] = useState('admin@admin.com');
+  const [email, setEmail] = useState('jimiweb73@gmail.com');
   const [password, setPassword] = useState('');
   const [resetNotice, setResetNotice] = useState<string | null>(null);
 
@@ -111,7 +111,7 @@ export const AdminPage: React.FC = () => {
   };
 
   if (!authReady || !isAdmin) {
-    const unauthorized = Boolean(firebaseUser && authReady && !isAdmin);
+    const unauthorized = Boolean(authUser && authReady && !isAdmin);
     return (
       <div className="min-h-dvh bg-[#101010] text-white flex flex-col items-center justify-center p-4 sm:p-6 pt-safe pb-safe">
         <div className="mb-6"><LanguageSwitcher /></div>
@@ -132,7 +132,7 @@ export const AdminPage: React.FC = () => {
             <>
               <label className="block text-start space-y-1.5">
                 <span className="text-xs text-[#BDBDBD]">البريد الإلكتروني</span>
-                <input type="email" autoComplete="username" required dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@admin.com" className="w-full min-h-[48px] rounded-xl bg-[#101010] border border-white/15 px-4 text-sm text-white focus:outline-none focus:border-[#D4AF37]" />
+                <input type="email" autoComplete="username" required dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="jimiweb73@gmail.com" className="w-full min-h-[48px] rounded-xl bg-[#101010] border border-white/15 px-4 text-sm text-white focus:outline-none focus:border-[#D4AF37]" />
               </label>
               <label className="block text-start space-y-1.5">
                 <span className="text-xs text-[#BDBDBD]">كلمة المرور</span>
