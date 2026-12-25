@@ -460,6 +460,7 @@ export const AdminPage: React.FC = () => {
                 user={effectiveActor}
                 isSeeded={isDatabaseSeeded}
                 isAdminCloudConnected={isAdmin}
+                isOwner={authUser?.app_metadata?.role === 'owner'}
               />
             )}
           </div>
