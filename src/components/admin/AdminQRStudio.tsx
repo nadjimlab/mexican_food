@@ -64,7 +64,7 @@ const ResponsiveQRCanvas: React.FC<{ value: string; code: string; generatingLabe
         width: Math.max(120, boxSize - 20),
         margin: 1,
         errorCorrectionLevel: 'H',
-        color: { dark: '#101010', light: '#FFFFFF' },
+        color: { dark: '#D4AF37', light: '#101010' },
       },
       (err) => {
         if (!cancelled && !err) setRendered(true);
@@ -78,7 +78,7 @@ const ResponsiveQRCanvas: React.FC<{ value: string; code: string; generatingLabe
   return (
     <div
       ref={containerRef}
-      className="relative w-full max-w-[192px] aspect-square rounded-2xl bg-white p-2.5 flex items-center justify-center mx-auto"
+      className="relative w-full max-w-[192px] aspect-square rounded-2xl bg-[#101010] p-2.5 flex items-center justify-center mx-auto border border-[#D4AF37]/60"
     >
       <canvas
         ref={canvasRef}
@@ -239,10 +239,11 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
       color: { dark: '#101010', light: '#FFFFFF' },
     });
 
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = '#101010';
     ctx.fillRect(100, 170, 560, 560);
     ctx.drawImage(qrCanvas, 100, 170);
     ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = '#101010';
     ctx.fillRect(size / 2 - 50, 400, 100, 100);
     ctx.strokeStyle = '#D4AF37';
     ctx.lineWidth = 5;
@@ -282,7 +283,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
   <rect x="12" y="12" width="416" height="516" rx="14" fill="none" stroke="#D4AF37" stroke-width="4"/>
   <text x="220" y="58" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="24" font-weight="700">${escapeXml(settings.restaurantName)}</text>
   <text x="220" y="88" text-anchor="middle" fill="#D4AF37" font-family="sans-serif" font-size="17" font-weight="700">${escapeXml(`${tbl.code} · ${tbl.zone}`)}</text>
-  <rect x="55" y="108" width="330" height="330" rx="12" fill="#FFFFFF"/>
+  <rect x="55" y="108" width="330" height="330" rx="12" fill="#101010"/>
   <svg x="65" y="118" width="310" height="310" viewBox="${escapeXml(qrViewBox)}">
     ${qrInner}
   </svg>
@@ -332,6 +333,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
         width: 400,
         margin: 1,
         errorCorrectionLevel: 'H',
+        color: { dark: '#D4AF37', light: '#101010' },
       });
 
       docPdf.setDrawColor(212, 175, 55);
@@ -346,10 +348,10 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
       docPdf.setFontSize(11);
       docPdf.text(`${tbl.code} · ${tbl.zone}`, x + 43, y + 19, { align: 'center' });
 
-      docPdf.setFillColor(255, 255, 255);
+      docPdf.setFillColor(16, 16, 16);
       docPdf.rect(x + 20, y + 19, 46, 46, 'F');
       docPdf.addImage(qrDataUrl, 'PNG', x + 21, y + 20, 44, 44);
-      docPdf.setFillColor(255, 255, 255);
+      docPdf.setFillColor(16, 16, 16);
       docPdf.setDrawColor(212, 175, 55);
       docPdf.roundedRect(x + 38, y + 37, 10, 10, 1, 1, 'FD');
       docPdf.addImage(logoDataUrl, 'JPEG', x + 38.6, y + 37.6, 8.8, 8.8);
