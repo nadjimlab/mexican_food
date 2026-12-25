@@ -63,6 +63,13 @@ drop policy if exists "Public can read active restaurant tables" on public.resta
 create policy "Public can read active restaurant tables"
   on public.restaurant_tables for select to anon, authenticated using (is_active = true);
 
+-- The QR token hash is intentionally not readable by browser clients.
+revoke select on public.restaurant_tables from anon, authenticated;
+grant select (
+  id, table_number, legacy_id, code, label, zone, seats,
+  qr_type, target_path, is_active, legacy_payload, created_at, updated_at
+) on public.restaurant_tables to anon, authenticated;
+
 drop policy if exists "Admins insert audit logs" on public.audit_logs;
 create policy "Admins insert audit logs"
   on public.audit_logs for insert to authenticated
