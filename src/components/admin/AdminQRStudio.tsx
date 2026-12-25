@@ -86,7 +86,7 @@ const ResponsiveQRCanvas: React.FC<{ value: string; code: string; generatingLabe
         className={`max-w-full max-h-full ${rendered ? 'block' : 'hidden'}`}
       />
       {!rendered && <div className="text-xs text-black">{generatingLabel}</div>}
-      {rendered && <div className="absolute w-11 h-11 rounded-lg bg-white border-2 border-[#D4AF37] p-0.5 overflow-hidden pointer-events-none shadow-lg"><img src={logoUrl} alt="Mexican Food 39" className="w-full h-full object-contain rounded-md" /></div>}
+      {rendered && <div className="absolute w-11 h-11 rounded-lg bg-[#101010] border-2 border-[#D4AF37] p-0.5 overflow-hidden pointer-events-none shadow-lg"><img src={logoUrl} alt="Mexican Food 39" className="w-full h-full object-contain rounded-md" /></div>}
     </div>
   );
 };
@@ -287,7 +287,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
   <svg x="65" y="118" width="310" height="310" viewBox="${escapeXml(qrViewBox)}">
     ${qrInner}
   </svg>
-  <rect x="188" y="241" width="64" height="64" rx="8" fill="#FFFFFF" stroke="#D4AF37" stroke-width="3"/>
+  <rect x="188" y="241" width="64" height="64" rx="8" fill="#101010" stroke="#D4AF37" stroke-width="3"/>
   <image href="${logoDataUrl}" x="193" y="246" width="54" height="54" preserveAspectRatio="xMidYMid meet"/>
   <text x="220" y="472" text-anchor="middle" fill="#BDBDBD" font-family="sans-serif" font-size="13">${escapeXml(t.scanCaption)}</text>
 </svg>`;
