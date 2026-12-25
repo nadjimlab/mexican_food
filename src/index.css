@@ -163,3 +163,208 @@ main > section:first-of-type a[href="#catalog"]:hover::after { left: 125%; }
   .no-print { display: none !important; }
   body { background: #ffffff !important; color: #000000 !important; }
 }
+
+
+/* Automatic multi-surface runtime */
+html {
+  min-width: 320px;
+  overflow-x: clip;
+  scroll-padding-block-start: 5rem;
+}
+body, #root {
+  min-width: 0;
+  min-height: 100%;
+  max-width: 100%;
+}
+#root { min-height: 100dvh; }
+:where(main, section, article, aside, header, footer, nav, form, fieldset, .flex, .grid) {
+  min-width: 0;
+}
+:where(img, video, canvas, svg) { max-inline-size: 100%; }
+:where(button, a, input, select, textarea, [role="button"]) {
+  touch-action: manipulation;
+}
+@media (hover: none), (pointer: coarse) {
+  :where(button, a, input, select, textarea, [role="button"]) {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+/* Mobile: single-column, touch-first, safe-area aware */
+html[data-surface="mobile"] {
+  --surface-gutter: clamp(0.875rem, 4vw, 1.25rem);
+  --surface-control: 44px;
+}
+html[data-surface="mobile"] body { overflow-x: clip; }
+html[data-surface="mobile"] :where(button, a, input, select, textarea, [role="button"]) {
+  min-block-size: max(44px, var(--surface-control));
+}
+html[data-surface="mobile"] .container-fluid {
+  padding-inline: var(--surface-gutter);
+}
+html[data-surface="mobile"] main {
+  padding-block-end: max(1rem, env(safe-area-inset-bottom));
+}
+
+/* Tablet: compact navigation rail + two-column working canvas */
+@media (min-width: 641px) and (max-width: 1024px) {
+  html[data-surface="tablet"] {
+    --surface-gutter: clamp(1rem, 2.4vw, 1.5rem);
+    --surface-control: 44px;
+  }
+  html[data-surface="tablet"] [data-admin-shell] {
+    flex-direction: row !important;
+  }
+  html[data-surface="tablet"] [data-admin-sidebar] {
+    display: flex !important;
+    position: sticky;
+    inset-block-start: 0;
+    inline-size: 5rem !important;
+    block-size: 100dvh;
+    flex: 0 0 5rem;
+    padding: .75rem .5rem;
+    overflow-inline: hidden;
+  }
+  html[data-surface="tablet"] [data-admin-sidebar] nav button {
+    justify-content: center;
+    padding-inline: .5rem;
+  }
+  html[data-surface="tablet"] [data-admin-sidebar] nav button span span,
+  html[data-surface="tablet"] [data-admin-sidebar] > div:last-child > :not(button:last-child) {
+    display: none;
+  }
+  html[data-surface="tablet"] [data-admin-sidebar] > div:first-child > a {
+    display: flex;
+    justify-content: center;
+    overflow: hidden;
+  }
+  html[data-surface="tablet"] [data-admin-bottom-nav] { display: none !important; }
+  html[data-surface="tablet"] [data-admin-content] { min-inline-size: 0; }
+  html[data-surface="tablet"] .container-fluid {
+    padding-inline: var(--surface-gutter);
+  }
+  html[data-surface="tablet"] #catalog > .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Desktop: persistent navigation and split-pane-ready content */
+@media (min-width: 1025px) and (max-width: 1440px) {
+  html[data-surface="desktop"] {
+    --surface-gutter: clamp(1.5rem, 2vw, 2.25rem);
+    --surface-control: 44px;
+  }
+  html[data-surface="desktop"] [data-admin-sidebar] {
+    position: sticky;
+    inset-block-start: 0;
+    block-size: 100dvh;
+  }
+  html[data-surface="desktop"] [data-admin-bottom-nav] { display: none !important; }
+  html[data-surface="desktop"] .container-fluid {
+    padding-inline: var(--surface-gutter);
+  }
+}
+
+/* TV / 4K: ten-foot readability, overscan, remote-friendly controls */
+html[data-surface="tv"] {
+  --surface-gutter: 4.5vw;
+  --surface-control: clamp(3.5rem, 4vw, 5rem);
+  --text-body: clamp(1.125rem, 1vw + .75rem, 1.75rem);
+  --text-h2: clamp(2rem, 2.3vw + 1rem, 3.5rem);
+  --text-h3: clamp(1.5rem, 1.3vw + .8rem, 2.25rem);
+  --text-hero: clamp(3.5rem, 4vw + 1rem, 6.5rem);
+}
+html[data-surface="tv"] body {
+  font-size: var(--text-body);
+  overflow-x: clip;
+}
+html[data-surface="tv"] main,
+html[data-surface="tv"] header,
+html[data-surface="tv"] footer {
+  padding-inline: var(--surface-gutter);
+}
+html[data-surface="tv"] .container-fluid {
+  max-inline-size: 100%;
+  padding-inline: var(--surface-gutter);
+}
+html[data-surface="tv"] :where(button, a, input, select, textarea, [role="button"]) {
+  min-block-size: var(--surface-control);
+  font-size: 1em;
+}
+html[data-surface="tv"] :where(button, a, [role="button"]):focus-visible {
+  outline: 4px solid #F4D36A;
+  outline-offset: 5px;
+  box-shadow: 0 0 0 8px rgb(244 211 106 / 22%);
+}
+html[data-surface="tv"] :where(.grid) {
+  gap: clamp(1.25rem, 1.8vw, 2.5rem);
+}
+html[data-surface="tv"] #catalog > .grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+}
+html[data-surface="tv"] .text-xs { font-size: clamp(.9rem, .65vw + .45rem, 1.2rem); }
+html[data-surface="tv"] .text-sm { font-size: clamp(1rem, .75vw + .5rem, 1.35rem); }
+
+/* Kiosk / digital signage: full viewport and aspect-ratio-aware composition */
+html[data-surface="kiosk"] {
+  --surface-gutter: clamp(1.5rem, 4vw, 5rem);
+  --surface-control: clamp(3.25rem, 4.5vh, 5rem);
+  block-size: 100%;
+  overscroll-behavior: none;
+}
+html[data-surface="kiosk"] body,
+html[data-surface="kiosk"] #root {
+  inline-size: 100%;
+  min-block-size: 100dvh;
+  block-size: auto;
+  overflow-x: clip;
+  overflow-y: auto;
+}
+html[data-surface="kiosk"] body { font-size: clamp(1.05rem, 1.2vw, 1.75rem); }
+html[data-surface="kiosk"] main {
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-inline: var(--surface-gutter);
+  padding-block-end: var(--surface-gutter);
+}
+html[data-surface="kiosk"] .container-fluid {
+  inline-size: 100%;
+  max-inline-size: none;
+  padding-inline: var(--surface-gutter);
+}
+html[data-surface="kiosk"] :where(button, a, input, select, textarea, [role="button"]) {
+  min-block-size: var(--surface-control);
+  font-size: 1.05em;
+}
+html[data-surface="kiosk"] :where(button, a, [role="button"]):focus-visible {
+  outline: 4px solid #F4D36A;
+  outline-offset: 5px;
+}
+html[data-surface="kiosk"][data-orientation="landscape"] #catalog > .grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+html[data-surface="kiosk"][data-orientation="portrait"] #catalog > .grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+html[data-surface="kiosk"][data-orientation="portrait"] .container-fluid {
+  padding-inline: clamp(1rem, 3vw, 2rem);
+}
+
+/* Remote navigation: visible focus and no hover dependency */
+html[data-input="keyboard"] :where(button, a, input, select, textarea, [role="button"], [tabindex]) {
+  scroll-margin-block: 1rem;
+}
+html[data-input="keyboard"] :where(button, a, [role="button"]):focus-visible {
+  outline: 3px solid #F4D36A;
+  outline-offset: 4px;
+}
+html[data-input="touch"] :where(button, a, input, select, textarea, [role="button"]) {
+  min-block-size: max(44px, var(--surface-control, 44px));
+}
+html[data-input="hybrid"] :where(button, a, input, select, textarea, [role="button"]) {
+  touch-action: manipulation;
+}
