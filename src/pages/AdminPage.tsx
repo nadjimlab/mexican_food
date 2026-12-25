@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Database,
   ExternalLink,
   FolderKanban,
   LayoutDashboard,
@@ -14,16 +13,11 @@ import {
   QrCode,
   Settings,
   Sparkles,
-  Trash2,
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ADMIN_STRINGS } from '../i18n/adminTranslations';
-import {
-  clearDemoItems,
-  seedDemoDatabase,
-  subscribeActivityLogs,
-} from '../services/supabaseService';
+import { subscribeActivityLogs } from '../services/supabaseService';
 import type { ActivityLog, AdminActor } from '../types/restaurant';
 import { BrandLogo } from '../components/common/BrandLogo';
 import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
@@ -58,7 +52,6 @@ export const AdminPage: React.FC = () => {
   const [tab, setTab] = useState<AdminTab>('overview');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [logs, setLogs] = useState<ActivityLog[]>([]);
-  const [seeding, setSeeding] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [email, setEmail] = useState('jimiweb73@gmail.com');
@@ -159,24 +152,6 @@ export const AdminPage: React.FC = () => {
     void signOutAdmin();
   };
 
-  const handleSeed = async () => {
-    setSeeding(true);
-    try {
-      await seedDemoDatabase(effectiveActor);
-    } finally {
-      setSeeding(false);
-    }
-  };
-
-  const handleClearDemo = async () => {
-    setSeeding(true);
-    try {
-      await clearDemoItems(effectiveActor);
-    } finally {
-      setSeeding(false);
-    }
-  };
-
   const navItems: { key: AdminTab; label: string; icon: React.ReactNode }[] = [
     { key: 'overview', label: t.tabs.overview, icon: <LayoutDashboard className="w-4 h-4 shrink-0" /> },
     { key: 'categories', label: t.tabs.categories, icon: <FolderKanban className="w-4 h-4 shrink-0" /> },
@@ -187,7 +162,6 @@ export const AdminPage: React.FC = () => {
   ];
 
   const mobileBottomTabs: AdminTab[] = ['overview', 'products', 'categories', 'qr'];
-  const hasDemoItems = products.some((p) => p.isDemo) || categories.some((c) => c.isDemo);
 
   const selectTab = (next: AdminTab) => {
     setTab(next);
@@ -365,49 +339,8 @@ export const AdminPage: React.FC = () => {
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <LanguageSwitcher />
-            {!isDatabaseSeeded && (
-              <button
-                type="button"
-                disabled={seeding}
-                onClick={handleSeed}
-                className="inline-flex items-center gap-2 min-h-[44px] px-3.5 sm:px-4 rounded-xl bg-[#D4AF37] hover:bg-[#c49f2d] text-black text-xs font-bold cursor-pointer"
-              >
-                <Database className="w-4 h-4 shrink-0" />
-                <span>{seeding ? t.seeding : t.seedDemo}</span>
-              </button>
-            )}
-            {isDatabaseSeeded && hasDemoItems && (
-              <button
-                type="button"
-                disabled={seeding}
-                onClick={handleClearDemo}
-                className="inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-xl bg-[#1C1C1C] border border-[#E53935]/40 text-[#E53935] text-xs font-semibold hover:bg-[#E53935]/10 cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                <span>{t.removeDemo}</span>
-              </button>
-            )}
           </div>
         </header>
-
-        {/* Clear DEMO Notice Banner */}
-        {(settings.demoModeActive || !isDatabaseSeeded || hasDemoItems) && (
-          <div className="bg-[#D4AF37]/10 border-b border-[#D4AF37]/25 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs no-print">
-            <span className="text-[#D4AF37] prose-measure">
-              <strong>{t.demoNoticeTitle}</strong> {t.demoNoticeBody}
-            </span>
-            {!isDatabaseSeeded && (
-              <button
-                type="button"
-                onClick={handleSeed}
-                disabled={seeding}
-                className="min-h-[44px] sm:min-h-0 px-2 font-bold text-white underline cursor-pointer"
-              >
-                {t.publishDemoNow}
-              </button>
-            )}
-          </div>
-        )}
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-10">
           <div className="w-full max-w-[1600px] mx-auto">
