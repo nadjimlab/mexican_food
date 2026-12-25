@@ -15,6 +15,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ tableResolution }) => 
   const { lang, settings, isDatabaseSeeded } = useApp();
   const dict = UI_STRINGS[lang];
   const coverSrc = settings.coverImageUrl || GENERATED_IMAGES.hero;
+  const officialLogoSrc = settings.logoUrl || '/mf39-official-logo.jpg';
   const isTableLanding = tableResolution.status === 'active' && Boolean(tableResolution.table);
   const googleMapsUrl = 'https://www.google.com/maps/place/Mexican+food+39/@33.3516459,6.8604636,17z/data=!3m1!4b1!4m6!3m5!1s0x1259110009935377:0x577e7aacdd60053d!8m2!3d33.3516459!4d6.8630385!16s%2Fg%2F11wqyfckg1?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D';
 
@@ -29,8 +30,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ tableResolution }) => 
       <div className="relative z-10 container-fluid">
         <div className="mf39-hero__utility">
           <div className="mf39-hero__brandline">
-            {settings.logoUrl ? (
-              <img className="mf39-brand-logo" src={settings.logoUrl} alt={settings.restaurantName} />
+            {officialLogoSrc ? (
+              <img className="mf39-brand-logo" src={officialLogoSrc} alt={settings.restaurantName} />
             ) : (
               <span className="mf39-hero__brandmark">MF<span>39</span></span>
             )}
