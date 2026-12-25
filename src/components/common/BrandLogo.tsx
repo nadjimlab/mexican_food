@@ -17,14 +17,15 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
     setImgFailed(false);
   }, [logoUrl]);
 
-  const showCustomLogo = Boolean(logoUrl && logoUrl !== '/icon.svg' && !imgFailed);
+  const effectiveLogoUrl = logoUrl || '/mf39-official-logo.jpg';
+  const showCustomLogo = Boolean(effectiveLogoUrl !== '/icon.svg' && !imgFailed);
   const size = compact ? 30 : 34;
 
   return (
     <span className="inline-flex items-center gap-2 sm:gap-2.5 min-w-0 max-w-full">
       {showCustomLogo ? (
         <img
-          src={logoUrl}
+          src={effectiveLogoUrl}
           alt={name}
           onError={() => setImgFailed(true)}
           style={{ width: size, height: size }}
