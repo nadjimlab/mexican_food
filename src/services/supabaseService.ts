@@ -206,7 +206,7 @@ export function subscribeTables(
   onError?: (error: unknown) => void,
 ): Unsubscribe {
   return watchTable('restaurant_tables', 'mf39-tables', async () => {
-    const { data, error } = await supabase.from('restaurant_tables').select('*').order('table_number').limit(100);
+    const { data, error } = await supabase.from('restaurant_tables').select('id, table_number, legacy_id, code, label, zone, seats, qr_type, target_path, is_active, legacy_payload, created_at, updated_at').order('table_number').limit(100);
     fail(error, 'تعذر تحميل الطاولات من Supabase.');
     return (data || []).map((row) => mapTable(row as Row));
   }, onData, onError);
