@@ -3,10 +3,6 @@ import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import {
   DEFAULT_SETTINGS,
-  DEMO_CATEGORIES,
-  DEMO_PRODUCTS,
-  DEMO_PROMOTIONS,
-  DEMO_TABLES,
 } from '../data/demoSeed';
 import {
   subscribeCategories,
