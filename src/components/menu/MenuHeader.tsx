@@ -71,8 +71,8 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenSelection }) => {
                   <a
                     key={label}
                     href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    target={label === 'Call' ? undefined : '_blank'}
+                    rel={label === 'Call' ? undefined : 'noopener noreferrer'}
                     aria-label={label}
                     title={label}
                     className={`group w-9 h-9 sm:w-10 sm:h-10 rounded-full inline-flex items-center justify-center ${brand} bg-gradient-to-br ${background} backdrop-blur-xl border border-white/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.38),0_5px_18px_rgba(0,0,0,0.28)] transition-all duration-300 hover:-translate-y-0.5 hover:scale-105 ${glow}`}
