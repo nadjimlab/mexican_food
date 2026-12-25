@@ -1,50 +1,50 @@
-# MEXICAN FOOD 39 – Digital Menu & QR Ordering Platform
+# MEXICAN FOOD 39
 
-A production-ready, mobile-first digital restaurant menu, QR ordering system, and live kitchen management platform built for **MEXICAN FOOD 39** in **El Oued, Algeria** (currency: **DZD / DA**).
+Digital restaurant menu and management application for **MEXICAN FOOD 39**, El Oued, Algeria. The application uses React, TypeScript, Vite, Supabase Auth, PostgreSQL, Supabase Realtime, and Supabase Storage.
 
-## Key Capabilities
-- **Trilingual Instant Switching**: Arabic (**RTL**), French (**LTR**), and English (**LTR**) across categories, dishes, descriptions, options, cart, and checkout.
-- **Customer Digital Menu (`/menu`)**:
-  - Branded Charcoal (`#101010`), Mexican Red (`#E53935`), and Premium Gold (`#D4AF37`) restaurant interface.
-  - 9 categories: Burgers, Tacos, Pizza, Sandwiches, Panini, Snacks, Drinks, Menu & Combos, Extras & Sauces.
-  - Real-time search, category filters, featured dishes, special offers, and product detail modal with sizes/variants, extras/sauces, and custom kitchen instructions.
-- **Cart, Ordering & WhatsApp Checkout**:
-  - Supports **Dine-In** (auto-fills table number from `/menu?table=T01`), **Takeaway** (`/menu?mode=takeaway`), and **Delivery** (with configurable delivery fee & free-delivery threshold).
-  - Authoritative price verification against database product records before writing orders.
-  - Live non-PII kitchen status tracker (`Pending -> Accepted -> Preparing -> Ready -> Completed`).
-  - Formatted **WhatsApp Order Builder** using the editable WhatsApp business number in Restaurant Settings.
-- **Protected Admin Dashboard (`/admin`)**:
-  - Role-restricted Google authentication (public admin registration disabled).
-  - Real-time KPIs (Today's Orders, Today's Sales in DZD, Best-Selling Products, Activity Logs).
-  - Live Order Queue with Accept, Preparing, Ready, Complete, Reject, and Cancel actions.
-  - Full CRUD for Categories, Products (including Storage image uploads, sizes, extras), Promotions, Settings, and Authorized Staff Admins.
-  - **DEMO DATA Controls**: Clear `DEMO DATA` notice + one-click seed & one-click removal of demo items.
-- **QR Code Studio**:
-  - Generates permanent QR codes for the restaurant menu (`/menu`), takeaway counter (`/menu?mode=takeaway`), and each table (`/menu?table=T01`...).
-  - Downloadable **PNG**, **SVG**, and multi-card **Printable A4 PDF Sheets**.
-- **Progressive Web App (PWA) & SEO**:
-  - Installable standalone app on Android, iOS, and Desktop (`vite-plugin-pwa`), offline menu shell caching, `/offline` fallback page, OpenGraph tags, and `Schema.org/Restaurant` JSON-LD.
+## Current application surfaces
 
-## Project Structure
-- `src/pages/MenuPage.tsx` — Customer digital menu & QR route entry
-- `src/pages/AdminPage.tsx` — Protected restaurant management console
-- `src/pages/OfflinePage.tsx` — Graceful offline fallback view
-- `src/services/firestoreService.ts` — Real-time data streams, seeding, Storage uploads, and authoritative order verification
-- `src/data/demoSeed.ts` — Complete trilingual demo catalog in Algerian Dinars (DZD)
-- `firestore.rules` & `firebase-blueprint.json` — Database security rules & schema blueprint
-- `supabase/migrations/001_initial_schema.sql` & `supabase/seed.sql` — PostgreSQL/Supabase migration deliverables
+- Customer menu at `/menu`: Arabic, French, and English; responsive RTL/LTR layout; product browsing, variants, extras, removable ingredients, and a local selection summary.
+- Restaurant administration at `/admin`: Supabase email/password authentication; catalog, categories, promotions, QR tables, branding, and restaurant settings.
+- Installable PWA with offline shell support.
 
-## Setup Instructions
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
-2. Run locally on port `3000`:
-   ```bash
-   npm run dev
-   ```
-3. Build for production:
-   ```bash
-   npm run build
-   ```
-4. Sign in to `/admin` with the authorized owner Google account, click **Seed Demo Catalog to Firestore**, configure your **WhatsApp Number** in **Settings**, and replace demo prices with your live restaurant menu.
+**Important current limitation:** the selection summary in this repository is local to the customer's device. It does not yet create a database order or send a live waiter notification. No cashier, online payment, or delivery workflow is included.
+
+## Supabase configuration
+
+Set these Vite environment variables in local development and Vercel:
+
+```env
+VITE_SUPABASE_URL=https://xjyhyxarvfznpzihhsib.supabase.co
+VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
+```
+
+Use only the Supabase publishable key in browser code. Never put a `service_role` or secret key in a `VITE_` variable or commit it to Git.
+
+The owner account must exist in Supabase Auth, have a confirmed email, and have the server-managed `app_metadata.role = owner` claim. The application checks this claim; it does not trust editable user metadata.
+
+## Development
+
+```bash
+bun install
+bun run dev
+bun run lint
+bun run build
+```
+
+## Database and storage
+
+- `supabase/migrations/001_initial_schema.sql` — initial restaurant schema.
+- `supabase/migrations/202612250001_legacy_app_compatibility_and_storage.sql` — compatibility fields for the current UI, promotions, Realtime publication, and the `restaurant-assets` Storage bucket.
+- `supabase/seed.sql` — reference seed data; do not run against a live menu without reviewing its contents first.
+
+The live Supabase project already has the initial schema and compatibility migration applied. Do not reset the database as part of deployment.
+
+## Project structure
+
+- `src/lib/supabase.ts` — browser Supabase client.
+- `src/services/supabaseService.ts` — data access, realtime subscriptions, and Storage uploads.
+- `src/context/AppContext.tsx` — language, catalog state, table resolution, and Supabase Auth state.
+- `src/pages/MenuPage.tsx` — customer menu.
+- `src/pages/AdminPage.tsx` — protected admin console.
+- `src/runtime/adaptiveSurface.ts` — automatic adaptive surface and input-mode detection.
