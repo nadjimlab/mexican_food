@@ -140,7 +140,7 @@ export const MenuPage: React.FC = () => {
               onClick={() => setSelectedCatId('all')}
               className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 selectedCatId === 'all'
-                  ? 'bg-[#E53935] text-white'
+                  ? 'bg-[#D7FF45] text-[#101010] shadow-[0_6px_20px_rgba(215,255,69,0.16)]'
                   : 'bg-[#1C1C1C] text-[#BDBDBD] border border-white/10 hover:text-white'
               }`}
             >
@@ -157,7 +157,7 @@ export const MenuPage: React.FC = () => {
                   onClick={() => setSelectedCatId(cat.id)}
                   className={`inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#E53935] text-white'
+                      ? 'bg-[#D7FF45] text-[#101010] shadow-[0_6px_20px_rgba(215,255,69,0.16)]'
                       : 'bg-[#1C1C1C] text-[#BDBDBD] border border-white/10 hover:text-white'
                   }`}
                 >
@@ -176,7 +176,7 @@ export const MenuPage: React.FC = () => {
 
           {/* Product Grid */}
           {loadingData ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-6">
               {Array.from({ length: 8 }).map((_, idx) => (
                 <div
                   key={idx}
