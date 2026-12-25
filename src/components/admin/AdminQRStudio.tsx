@@ -19,8 +19,8 @@ interface AdminQRStudioProps {
 const MEXICAN_QR_DARK = '#174D35';
 
 function drawRestaurantNameInQr(ctx: CanvasRenderingContext2D, centerX: number, centerY: number, scale: number) {
-  const w = 116 * scale;
-  const h = 42 * scale;
+  const w = 128 * scale;
+  const h = 46 * scale;
   ctx.save();
   ctx.fillStyle = '#FFF9EA';
   ctx.strokeStyle = '#176B3A';
@@ -32,10 +32,10 @@ function drawRestaurantNameInQr(ctx: CanvasRenderingContext2D, centerX: number, 
   else ctx.rect(x, y, w, h);
   ctx.fill(); ctx.stroke();
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#174D35';
-  ctx.font = '900 ' + (15 * scale) + 'px Arial, sans-serif';
-  ctx.fillText('MEXICAN', centerX, centerY - 7 * scale);
-  ctx.font = '800 ' + (12 * scale) + 'px Arial, sans-serif';
-  ctx.fillText('FOOD 39', centerX, centerY + 9 * scale);
+  ctx.font = '900 ' + (16 * scale) + 'px Arial, sans-serif';
+  ctx.fillText('MEXICAN', centerX, centerY - 8 * scale);
+  ctx.font = '800 ' + (13 * scale) + 'px Arial, sans-serif';
+  ctx.fillText('FOOD 39', centerX, centerY + 10 * scale);
   ctx.restore();
 }
 
@@ -311,9 +311,9 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
   <text x="220" y="88" text-anchor="middle" fill="#C9362B" font-family="sans-serif" font-size="17" font-weight="700">${escapeXml(`${tbl.code} · ${tbl.zone}`)}</text>
   <rect x="55" y="108" width="330" height="330" rx="12" fill="#FFF9EA"/>
   <image href="${qrImageData}" x="65" y="118" width="310" height="310"/>
-  <rect x="162" y="246" width="116" height="42" rx="5" fill="#FFF9EA" stroke="#176B3A" stroke-width="2.5"/>
-  <text x="220" y="263" text-anchor="middle" fill="#174D35" font-family="Arial,sans-serif" font-size="15" font-weight="900">MEXICAN</text>
-  <text x="220" y="280" text-anchor="middle" fill="#174D35" font-family="Arial,sans-serif" font-size="12" font-weight="800">FOOD 39</text>
+  <rect x="156" y="244" width="128" height="46" rx="6" fill="#FFF9EA" stroke="#176B3A" stroke-width="2.5"/>
+  <text x="220" y="263" text-anchor="middle" fill="#174D35" font-family="Arial,sans-serif" font-size="16" font-weight="900">MEXICAN</text>
+  <text x="220" y="280" text-anchor="middle" fill="#174D35" font-family="Arial,sans-serif" font-size="13" font-weight="800">FOOD 39</text>
   <text x="220" y="472" text-anchor="middle" fill="#59351B" font-family="sans-serif" font-size="13">${escapeXml(t.scanCaption)}</text>
 </svg>`;
 
@@ -368,13 +368,13 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
       docPdf.addImage(qrDataUrl, 'PNG', x + 21, y + 20, 44, 44);
       docPdf.setFillColor(255, 249, 234);
       docPdf.setDrawColor(23, 77, 53);
-      docPdf.roundedRect(x + 29, y + 39, 28, 10, 1.5, 1.5, 'FD');
+      docPdf.roundedRect(x + 27, y + 38, 32, 12, 1.5, 1.5, 'FD');
       docPdf.setTextColor(23, 77, 53);
       docPdf.setFont('helvetica', 'bold');
-      docPdf.setFontSize(6);
-      docPdf.text('MEXICAN', x + 43, y + 43, { align: 'center' });
-      docPdf.setFontSize(5);
-      docPdf.text('FOOD 39', x + 43, y + 46.5, { align: 'center' });
+      docPdf.setFontSize(6.5);
+      docPdf.text('MEXICAN', x + 43, y + 42.5, { align: 'center' });
+      docPdf.setFontSize(5.5);
+      docPdf.text('FOOD 39', x + 43, y + 47, { align: 'center' });
 
       docPdf.setTextColor(200, 200, 200);
       docPdf.setFontSize(7.5);
