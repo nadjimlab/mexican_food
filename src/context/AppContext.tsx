@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth';
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
-import { auth, db } from '../lib/firebase';
+import type { User } from '@supabase/supabase-js';
+import { supabase } from '../lib/supabase';
 import {
   DEFAULT_SETTINGS,
   DEMO_CATEGORIES,
@@ -51,7 +50,7 @@ interface AppContextValue {
 
   // Email/password admin authentication
   authReady: boolean;
-  firebaseUser: User | null;
+  authUser: User | null;
   user: AdminActor | null;
   isAdmin: boolean;
   signInWithEmail: (email: string, password: string) => Promise<void>;
@@ -100,7 +99,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [loadingData, setLoadingData] = useState(true);
 
   const [authReady, setAuthReady] = useState(false);
-  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [authUser, setAuthUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
 
   const [activeTableCode, setActiveTableCode] = useState<string>('');
@@ -135,55 +134,66 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [selection]);
 
-  // Firebase Google Auth & Admin Authorization Gate
+  // Supabase Auth & server-assigned owner/admin authorization.
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (nextUser) => {
-      setFirebaseUser(nextUser);
-      if (!nextUser) {
-        setIsAdmin(false);
-        setAuthReady(true);
+    let mounted = true;
+    const applySession = (nextUser: User | null) => {
+      if (!mounted) return;
+      setAuthUser(nextUser);
+      const role = String(nextUser?.app_metadata?.role || '');
+      setIsAdmin(Boolean(nextUser?.email_confirmed_at) && ['owner', 'admin'].includes(role));
+      setAuthReady(true);
+    };
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      applySession(session?.user ?? null);
+    });
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        if (mounted) {
+          setAuthUser(null);
+          setIsAdmin(false);
+          setAuthReady(true);
+        }
         return;
       }
-
-      if (nextUser.emailVerified) {
-        try {
-          const adminRef = doc(db, 'admins', nextUser.uid);
-          const adminDoc = await getDoc(adminRef);
-          setIsAdmin(adminDoc.exists());
-          if (adminDoc.exists() && (adminDoc.data().email || '').toLowerCase() !== (nextUser.email || '').toLowerCase()) {
-            void updateDoc(adminRef, { email: nextUser.email || '' }).catch(() => {});
-          }
-        } catch {
-          setIsAdmin(false);
-        }
-      } else {
-        setIsAdmin(false);
-      }
-      setAuthReady(true);
+      applySession(data.session?.user ?? null);
     });
-    return () => unsub();
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const signInWithEmail = async (email: string, password: string) => {
-    const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
-    if (!credential.user.emailVerified) {
-      await sendEmailVerification(credential.user);
-      await signOut(auth);
-      throw new Error('تم إرسال رسالة تحقق إلى بريدك الإلكتروني. افتح الرسالة وأكد البريد ثم أعد تسجيل الدخول.');
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+    if (error) throw error;
+    const signedInUser = data.user;
+    if (!signedInUser?.email_confirmed_at) {
+      await supabase.auth.signOut();
+      throw new Error('يجب تأكيد البريد الإلكتروني قبل الدخول إلى لوحة الإدارة.');
     }
-    const adminDoc = await getDoc(doc(db, 'admins', credential.user.uid));
-    if (!adminDoc.exists()) {
-      await signOut(auth);
+    const role = String(signedInUser.app_metadata?.role || '');
+    if (!['owner', 'admin'].includes(role)) {
+      await supabase.auth.signOut();
       throw new Error('هذا الحساب غير مخوّل لإدارة المطعم.');
     }
   };
 
   const sendAdminPasswordReset = async (email: string) => {
-    await sendPasswordResetEmail(auth, email.trim());
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/admin`,
+    });
+    if (error) throw error;
   };
 
   const signOutAdmin = async () => {
-    await signOut(auth);
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
   };
 
   // Firestore real-time catalog & table listeners (public read-only)
@@ -357,8 +367,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { selectionCount: count, selectionSubtotal: subtotal };
   }, [selection]);
 
-  const user: AdminActor | null = firebaseUser
-    ? { uid: firebaseUser.uid, email: firebaseUser.email || '' }
+  const user: AdminActor | null = authUser
+    ? { uid: authUser.id, email: authUser.email || '' }
     : null;
 
   return (
@@ -375,7 +385,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isDatabaseSeeded,
         loadingData,
         authReady,
-        firebaseUser,
+        authUser,
         user,
         isAdmin,
         signInWithEmail,
