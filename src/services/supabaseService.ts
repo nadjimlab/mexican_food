@@ -651,3 +651,19 @@ export async function fetchAdminAccessCode(): Promise<string | null> {
 export async function saveAdminAccessCode(_accessCode: string, _actor: AdminActor): Promise<void> {
   throw new Error('تم إلغاء رمز PIN المحلي. حماية الإدارة تتم حصرياً عبر Supabase Auth.');
 }
+
+export async function changeAdminEmail(nextEmail: string, currentPassword: string): Promise<void> {
+  const { data, error: userError } = await supabase.auth.getUser();
+  fail(userError, 'تعذر التحقق من جلسة الإدارة.');
+  const currentEmail = data.user?.email;
+  if (!currentEmail || !data.user?.email_confirmed_at) {
+    throw new Error('يجب تسجيل الدخول ببريد إلكتروني مؤكد قبل تغييره.');
+  }
+  const { error: reauthError } = await supabase.auth.signInWithPassword({
+    email: currentEmail,
+    password: currentPassword,
+  });
+  fail(reauthError, 'كلمة المرور الحالية غير صحيحة.');
+  const { error: updateError } = await supabase.auth.updateUser({ email: nextEmail });
+  fail(updateError, 'تعذر إرسال رابط تأكيد البريد الجديد.');
+}
