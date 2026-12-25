@@ -22,6 +22,8 @@ Add them to Production, Preview, and Development as appropriate, then redeploy.
 
 The app does not use Firebase Authentication, Firestore, or Firebase Storage.
 
+Administrator management uses the deployed `manage-admins` Edge Function with JWT verification. A new manager must first be created in Supabase Authentication and confirm their email; the owner can then grant or revoke the `admin` app metadata role from the app. Only the owner can change administrator roles.
+
 ## 3. Supabase database and Storage
 
 The live database already contains the initial schema and the application compatibility migration. Do not reset or recreate the project.
