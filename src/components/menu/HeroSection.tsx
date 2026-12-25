@@ -55,7 +55,15 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ tableResolution }) => 
             {lang === 'ar' ? 'كل الأذواق، في مكان واحد.' : lang === 'fr' ? 'TOUTES LES SAVEURS, AU MÊME ENDROIT.' : 'EVERY TASTE, ALL IN ONE PLACE.'}
           </div>
           <h1>{settings.restaurantName || 'MEXICAN FOOD 39'}</h1>
-          {!isTableLanding && <p className="mf39-hero-classic__welcome">{tText(settings.welcomeMessage, lang)}</p>}
+          {!isTableLanding && (
+            <p className="mf39-hero-classic__welcome">
+              {lang === 'ar'
+                ? 'أهلاً بكم في MEXICAN FOOD 39! اكتشفوا قائمتنا الرقمية، اختاروا ما تشتهونه من أطباق ومشروبات، خصّصوا طلبكم كما تحبون، ثم قدّموا اختياراتكم للنادل لإتمام الطلب.'
+                : lang === 'fr'
+                  ? 'Bienvenue chez MEXICAN FOOD 39 ! Découvrez notre menu numérique, choisissez vos plats et boissons préférés, personnalisez votre commande, puis présentez vos choix au serveur pour la confirmer.'
+                  : 'Welcome to MEXICAN FOOD 39! Explore our digital menu, choose your favorite food and drinks, customize your order, then show your selections to the waiter to complete it.'}
+            </p>
+          )}
           <div className="mf39-hero-classic__actions">
             <a href="#catalog" className="mf39-hero-classic__primary">{dict.exploreMenu}<ArrowUpRight size={18} /></a>
             <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="mf39-hero-classic__secondary"><MapPin size={17} /> {lang === 'ar' ? 'موقعنا على الخريطة' : lang === 'fr' ? 'Nous trouver' : 'Find us'}</a>
