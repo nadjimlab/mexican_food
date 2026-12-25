@@ -16,7 +16,7 @@ interface AdminQRStudioProps {
   isSeeded: boolean;
 }
 
-const MEXICAN_QR_COLORS = ['#176B3A', '#B92E24', '#59351B'];
+const MEXICAN_QR_DARK = '#174D35';
 
 function createMexicanQrCanvas(value: string, size: number): HTMLCanvasElement {
   const qr = QRCode.create(value, { errorCorrectionLevel: 'H' });
@@ -35,13 +35,12 @@ function createMexicanQrCanvas(value: string, size: number): HTMLCanvasElement {
     for (let col = 0; col < count; col += 1) {
       if ((qr.modules.data[row * count + col] & 1) === 0) continue;
       const inFinder = (row < 7 && col < 7) || (row < 7 && col >= count - 7) || (row >= count - 7 && col < 7);
-      const color = inFinder ? '#176B3A' : MEXICAN_QR_COLORS[(row * 7 + col * 11) % MEXICAN_QR_COLORS.length];
-      ctx.fillStyle = color;
+      ctx.fillStyle = MEXICAN_QR_DARK;
       const x = (col + quiet) * cell;
       const y = (row + quiet) * cell;
-      const inset = Math.max(0.15, cell * 0.045);
+      const inset = inFinder ? 0 : Math.max(0.08, cell * 0.025);
       const moduleSize = cell - inset * 2;
-      const radius = Math.min(moduleSize * 0.22, cell * 0.18);
+      const radius = inFinder ? 0 : Math.min(moduleSize * 0.10, cell * 0.08);
       if (typeof ctx.roundRect === 'function') {
         ctx.beginPath();
         ctx.roundRect(x + inset, y + inset, moduleSize, moduleSize, radius);
@@ -495,7 +494,6 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
               </div>
 
               <div className="space-y-1">
-                <img src={logoUrl} alt="Mexican Food 39" className="w-14 h-10 object-contain mx-auto mb-2" />
                 <div className="flex items-center justify-center gap-2">
                   <span className="font-display text-2xl font-bold text-white print:text-black">
                     {tbl.code}
