@@ -448,8 +448,21 @@ export async function saveProduct(
     extras: (product.extras || []).slice(0, 20),
     legacy_payload: product,
   };
-  const { error } = await supabase.from('products').upsert(row, { onConflict: 'legacy_id' });
-  fail(error, 'تعذر حفظ المنتج في Supabase.');
+  // Existing SQL-seeded products may have NULL legacy_id. Their mapped
+  // application ID is the current slug, so resolve the real UUID before writing.
+  const existingBySlug = await supabase
+    .from('products').select('id').eq('slug', row.slug).maybeSingle();
+  fail(existingBySlug.error, 'تعذر التحقق من المنتج الحالي.');
+  const existingByLegacyId = !existingBySlug.data
+    ? await supabase.from('products').select('id').eq('legacy_id', product.id).maybeSingle()
+    : null;
+  if (existingByLegacyId) fail(existingByLegacyId.error, 'تعذر التحقق من المنتج الحالي.');
+
+  const existingId = existingBySlug.data?.id || existingByLegacyId?.data?.id;
+  const write = existingId
+    ? await supabase.from('products').update(row).eq('id', existingId)
+    : await supabase.from('products').insert(row);
+  fail(write.error, 'تعذر حفظ المنتج في Supabase.');
   await logAdminActivity(actor, 'SAVE_PRODUCT', 'products', name.en || name.fr || name.ar);
 }
 
