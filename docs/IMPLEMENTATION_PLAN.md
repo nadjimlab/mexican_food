@@ -32,3 +32,6 @@
 - Keep all code changes on feature/supabase-dine-in-order-flow.
 - Do not change production Firebase data, Vercel production settings, or deploy without explicit approval.
 - Do not alter existing account credentials. The designated administrator email is jimiweb73@gmail.com; password setup remains with the account owner.
+
+## Verified implementation dependencies (2026-12-25)
+See [VERIFIED_INTEGRATION_READINESS.md](./VERIFIED_INTEGRATION_READINESS.md) for the current source-of-truth audit. In particular, Supabase's catalog is empty while the live app reads its catalog from Firestore; there is no Supabase client/API layer or waiter identity bridge yet. Do not enable order submission until catalog synchronization and trusted waiter/admin identity are implemented and verified.
