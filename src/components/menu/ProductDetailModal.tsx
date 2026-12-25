@@ -87,18 +87,18 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm sm:p-4"
+      className="fixed inset-0 z-50 flex items-stretch justify-center bg-[#090909]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="product-modal-title"
       onClick={onClose}
     >
       <div
-        className="w-full h-[94dvh] sm:h-auto sm:max-h-[92dvh] sm:max-w-2xl bg-[#171717] border border-white/10 rounded-t-[28px] sm:rounded-[28px] overflow-hidden flex flex-col shadow-[0_-18px_70px_rgba(0,0,0,0.55)]"
+        className="relative w-full h-[100dvh] sm:h-auto sm:max-h-[96dvh] sm:max-w-2xl bg-[#111111] sm:border sm:border-white/10 sm:rounded-[30px] overflow-hidden flex flex-col shadow-[0_-18px_70px_rgba(0,0,0,0.55)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Gallery / Image */}
-        <div className="relative h-[29dvh] min-h-[180px] max-h-[270px] sm:h-auto sm:aspect-[16/8] sm:max-h-none w-full bg-[#101010] shrink-0">
+        <div className="relative h-[39dvh] min-h-[230px] max-h-[390px] sm:h-auto sm:aspect-[16/8] sm:max-h-none w-full bg-[#101010] shrink-0">
           <ProductVisual
             src={images[selectedImageIdx] || product.imageUrl}
             alt={tText(product.name, lang)}
@@ -108,7 +108,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="absolute top-3 start-3 min-w-[44px] min-h-[44px] rounded-full border border-white/20 bg-black/55 hover:bg-black/80 backdrop-blur-md text-white flex items-center justify-center transition-colors cursor-pointer"
+            className="absolute top-[max(1rem,env(safe-area-inset-top))] start-4 min-w-[46px] min-h-[46px] rounded-2xl border border-white/20 bg-black/55 hover:bg-black/80 backdrop-blur-md text-white flex items-center justify-center transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -133,7 +133,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         </div>
 
         {/* Scrollable Details */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-5 sm:p-6 space-y-5 sm:space-y-6">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-5 sm:p-7 space-y-6 sm:space-y-7">
           <div>
             <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#BDBDBD] mb-3">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] border border-white/[0.08] px-3 py-1.5 font-mono-num">
@@ -156,11 +156,11 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 </>
               )}
             </div>
-            <div className="flex flex-col items-start gap-2">
-              <h2 id="product-modal-title" className="font-display text-[clamp(1.45rem,6vw,2.25rem)] font-bold leading-[1.2] tracking-tight text-white">
+            <div className="flex flex-col items-start gap-3">
+              <h2 id="product-modal-title" className="font-display text-[clamp(1.7rem,7vw,2.5rem)] font-black leading-[1.12] tracking-tight text-white">
                 {tText(product.name, lang)}
               </h2>
-              <div className="flex items-baseline gap-2 shrink-0 rounded-xl bg-[#D4AF37]/[0.08] px-3 py-1.5">
+              <div className="flex items-baseline gap-2 shrink-0 rounded-2xl bg-[#D4AF37]/[0.10] border border-[#D4AF37]/20 px-4 py-2">
                 <div className="font-mono-num text-lg sm:text-xl font-bold text-[#D4AF37]">
                   {formatDZD(basePrice, lang)}
                 </div>
@@ -176,7 +176,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             </p>
 
             {product.ingredientOptions && product.ingredientOptions.length > 0 ? (
-              <div className="mt-4 rounded-2xl bg-gradient-to-br from-white/[0.055] to-white/[0.02] border border-white/[0.08] p-4 space-y-3">
+              <div className="mt-4 rounded-[22px] bg-gradient-to-br from-[#202020] to-[#151515] border border-white/[0.09] p-4 sm:p-5 space-y-3">
                 <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4AF37]">
                   <ListChecks className="w-3.5 h-3.5 shrink-0" />
                   <span>{dict.ingredientsLabel}</span>
@@ -195,7 +195,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 </div>
               </div>
             ) : ingredientsText && (
-              <div className="mt-4 rounded-2xl bg-gradient-to-br from-white/[0.055] to-white/[0.02] border border-white/[0.08] p-4 space-y-2">
+              <div className="mt-4 rounded-[22px] bg-gradient-to-br from-[#202020] to-[#151515] border border-white/[0.09] p-4 sm:p-5 space-y-2">
                 <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4AF37]">
                   <ListChecks className="w-3.5 h-3.5 shrink-0" />
                   <span>{dict.ingredientsLabel}</span>
@@ -283,7 +283,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         </div>
 
         {/* Sticky Bottom Add Bar */}
-        <div className="p-3 sm:p-5 pb-safe bg-[#111111]/95 backdrop-blur-xl border-t border-white/[0.08] flex-row items-center justify-between gap-2.5 sm:gap-3 shrink-0">
+        <div className="px-4 py-3 sm:p-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#0c0c0c]/95 backdrop-blur-2xl border-t border-white/[0.08] flex-row items-center justify-between gap-2.5 sm:gap-3 shrink-0">
           <div className="inline-flex items-center rounded-xl bg-white/[0.06] border border-white/[0.10] p-1 shrink-0">
             <button
               type="button"
