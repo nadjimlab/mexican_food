@@ -658,9 +658,11 @@ html[data-input="hybrid"] :where(button, a, input, select, textarea, [role="butt
  .mf39-hero-v2__actions{gap:.5rem}
 }
 @media(prefers-reduced-motion:reduce){.mf39-hero-v2__number{animation:none}}
-/* Header intentionally keeps only essential actions on narrow screens. */
+/* Keep social/contact shortcuts visible in the main header on mobile. */
 @media(max-width:640px){
- .mf39-menu-header-social{display:none!important}
+ .mf39-menu-header-social{display:flex!important;gap:.25rem!important;flex-shrink:0}
+ .mf39-menu-header-social a{width:1.8rem;height:1.8rem}
+ .mf39-menu-header-social a svg{width:.9rem;height:.9rem}
 }
 
 
