@@ -94,35 +94,46 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="relative w-full h-[100dvh] sm:h-auto sm:max-h-[96dvh] sm:max-w-2xl bg-[#111111] sm:border sm:border-white/10 sm:rounded-[30px] overflow-hidden flex flex-col shadow-[0_-18px_70px_rgba(0,0,0,0.55)]"
+        className="relative w-full h-[100dvh] sm:h-[96dvh] sm:max-w-2xl bg-[#090909] sm:border sm:border-white/10 sm:rounded-[30px] overflow-hidden shadow-[0_-18px_70px_rgba(0,0,0,0.55)]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Gallery / Image */}
-        <div className="relative h-[39dvh] min-h-[230px] max-h-[390px] sm:h-auto sm:aspect-[16/8] sm:max-h-none w-full bg-[#101010] shrink-0">
+        {/* Full-screen product photography */}
+        <div className="absolute inset-0 bg-[#090909]">
           <ProductVisual
             src={images[selectedImageIdx] || product.imageUrl}
             alt={tText(product.name, lang)}
             categoryId={product.categoryId}
           />
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="absolute top-[max(1rem,env(safe-area-inset-top))] start-4 min-w-[46px] min-h-[46px] rounded-2xl border border-white/20 bg-black/55 hover:bg-black/80 backdrop-blur-md text-white flex items-center justify-center transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-
+          <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/95" />
+          <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/45 to-transparent" />
+          <div className="absolute top-[max(1rem,env(safe-area-inset-top))] inset-x-4 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="min-w-[48px] min-h-[48px] rounded-full border border-white/25 bg-black/45 hover:bg-black/70 backdrop-blur-xl text-white flex items-center justify-center shadow-lg transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <span className="rounded-full border border-white/20 bg-black/35 px-4 py-2 text-[10px] font-black tracking-[0.24em] text-white/90 backdrop-blur-xl">
+              MEXICAN FOOD 39
+            </span>
+          </div>
+          <div className="absolute inset-x-5 bottom-[53%] text-white pointer-events-none">
+            <span className="inline-flex rounded-full border border-[#D7FF45]/40 bg-black/35 px-3 py-1.5 text-[10px] font-bold tracking-widest text-[#D7FF45] backdrop-blur-md">
+              {lang === 'ar' ? 'اختيار الشيف' : lang === 'fr' ? 'SÉLECTION DU CHEF' : "CHEF'S PICK"}
+            </span>
+          </div>
           {images.length > 1 && (
-            <div className="absolute bottom-3 start-3 flex items-center gap-2 overflow-x-auto max-w-[calc(100%-1.5rem)]">
+            <div className="absolute top-1/2 start-4 -translate-y-1/2 flex flex-col gap-2">
               {images.map((imgUrl, idx) => (
                 <button
                   key={`${imgUrl}_${idx}`}
                   type="button"
                   onClick={() => setSelectedImageIdx(idx)}
                   aria-label={`Photo ${idx + 1}`}
-                  className={`min-w-[48px] min-h-[44px] w-12 h-11 rounded-lg overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${
-                    idx === selectedImageIdx ? 'border-[#D4AF37]' : 'border-white/25 opacity-75'
+                  className={`w-12 h-12 rounded-xl overflow-hidden border-2 shadow-lg transition-all cursor-pointer ${
+                    idx === selectedImageIdx ? 'border-[#D7FF45] scale-105' : 'border-white/35 opacity-75'
                   }`}
                 >
                   <img src={imgUrl} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
@@ -133,7 +144,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         </div>
 
         {/* Scrollable Details */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-5 sm:p-7 space-y-6 sm:space-y-7">
+        <div className="absolute inset-x-0 bottom-[82px] z-10 max-h-[57dvh] overflow-y-auto overscroll-contain rounded-t-[30px] border-t border-white/15 bg-[#101010]/88 px-5 pb-6 pt-5 shadow-[0_-18px_60px_rgba(0,0,0,0.45)] backdrop-blur-2xl sm:bottom-[90px] sm:mx-auto sm:max-w-2xl sm:rounded-[28px] sm:border sm:max-h-[58dvh] space-y-6 sm:space-y-7">
           <div>
             <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#BDBDBD] mb-3">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] border border-white/[0.08] px-3 py-1.5 font-mono-num">
@@ -283,7 +294,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         </div>
 
         {/* Sticky Bottom Add Bar */}
-        <div className="px-4 py-3 sm:p-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#0c0c0c]/95 backdrop-blur-2xl border-t border-white/[0.08] flex-row items-center justify-between gap-2.5 sm:gap-3 shrink-0">
+        <div className="absolute inset-x-0 bottom-0 z-20 px-4 py-3 sm:p-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#090909]/95 backdrop-blur-2xl border-t border-white/[0.10] flex items-center justify-between gap-2.5 sm:gap-3 shrink-0">
           <div className="inline-flex items-center rounded-xl bg-white/[0.06] border border-white/[0.10] p-1 shrink-0">
             <button
               type="button"
