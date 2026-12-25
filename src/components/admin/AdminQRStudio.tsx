@@ -87,11 +87,10 @@ function escapeXml(str: string): string {
  * Responsive QR canvas preview sized cleanly via ResizeObserver so canvases
  * never clip on 320px narrow devices, foldables, or desktop/ultrawide grids.
  */
-const ResponsiveQRCanvas: React.FC<{ value: string; code: string; generatingLabel: string; logoUrl: string }> = ({
+const ResponsiveQRCanvas: React.FC<{ value: string; code: string; generatingLabel: string }> = ({
   value,
   code,
   generatingLabel,
-  logoUrl,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -134,7 +133,7 @@ const ResponsiveQRCanvas: React.FC<{ value: string; code: string; generatingLabe
   return (
     <div
       ref={containerRef}
-      className="relative w-full max-w-[192px] aspect-square rounded-2xl bg-[#101010] p-2.5 flex items-center justify-center mx-auto border border-[#D4AF37]/60"
+      className="relative w-full max-w-[192px] aspect-square rounded-2xl bg-[#FFF9EA] p-2.5 flex items-center justify-center mx-auto border border-[#176B3A]/40"
     >
       <canvas
         ref={canvasRef}
@@ -142,7 +141,6 @@ const ResponsiveQRCanvas: React.FC<{ value: string; code: string; generatingLabe
         className={`max-w-full max-h-full ${rendered ? 'block' : 'hidden'}`}
       />
       {!rendered && <div className="text-xs text-black">{generatingLabel}</div>}
-      {rendered && <div className="absolute w-11 h-11 rounded-lg bg-[#101010] border-2 border-[#D4AF37] p-0.5 overflow-hidden pointer-events-none shadow-lg"><img src={logoUrl} alt="Mexican Food 39" className="w-full h-full object-contain rounded-md" /></div>}
     </div>
   );
 };
@@ -154,7 +152,6 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
   user,
 }) => {
   const t = ADMIN_STRINGS[lang].qr;
-  const logoUrl = '/mf39-official-logo.jpg';
   const [baseUrl, setBaseUrl] = useState<string>(() => {
     const saved = localStorage.getItem('mf39_qr_base_url');
     if (saved && !(saved.includes('localhost') && !window.location.origin.includes('localhost'))) {
@@ -268,30 +265,30 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    ctx.fillStyle = '#101010';
+    ctx.fillStyle = '#FFF9EA';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.strokeStyle = '#D4AF37';
+    ctx.strokeStyle = '#176B3A';
     ctx.lineWidth = 8;
     ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
 
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = '#174D35';
     ctx.font = 'bold 42px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(settings.restaurantName, size / 2, 118);
 
-    ctx.fillStyle = '#D4AF37';
+    ctx.fillStyle = '#B92E24';
     ctx.font = 'bold 26px sans-serif';
     ctx.fillText(`${tbl.code} · ${tbl.zone}`, size / 2, 154);
 
     const qrCanvas = createMexicanQrCanvas(fullUrl, 560);
 
-    ctx.fillStyle = '#101010';
+    ctx.fillStyle = '#FFF9EA';
     ctx.fillRect(100, 170, 560, 560);
     ctx.drawImage(qrCanvas, 100, 170);
     drawRestaurantNameInQr(ctx, size / 2, 450, 1.15);
 
-    ctx.fillStyle = '#BDBDBD';
+    ctx.fillStyle = '#59351B';
     ctx.font = '22px Cairo, sans-serif';
     ctx.fillText(t.scanCaption, size / 2, 795);
 
@@ -354,15 +351,15 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
       const fullUrl = `${normalizedOrigin}${tbl.targetPath}`;
       const qrDataUrl = createMexicanQrCanvas(fullUrl, 400).toDataURL('image/png');
 
-      docPdf.setDrawColor(212, 175, 55);
-      docPdf.setFillColor(20, 20, 20);
+      docPdf.setDrawColor(215, 166, 42);
+      docPdf.setFillColor(255, 249, 234);
       docPdf.roundedRect(x, y, 86, 80, 4, 4, 'FD');
 
-      docPdf.setTextColor(255, 255, 255);
+      docPdf.setTextColor(23, 77, 53);
       docPdf.setFontSize(12);
       docPdf.text(settings.restaurantName, x + 43, y + 14, { align: 'center' });
 
-      docPdf.setTextColor(212, 175, 55);
+      docPdf.setTextColor(185, 46, 36);
       docPdf.setFontSize(11);
       docPdf.text(`${tbl.code} · ${tbl.zone}`, x + 43, y + 19, { align: 'center' });
 
@@ -522,7 +519,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
                 <div className="text-xs text-[#BDBDBD] print:text-black">{tText(tbl.label, lang)}</div>
               </div>
 
-              <ResponsiveQRCanvas value={fullUrl} code={tbl.code} generatingLabel={t.generating} logoUrl={logoUrl} />
+              <ResponsiveQRCanvas value={fullUrl} code={tbl.code} generatingLabel={t.generating} />
 
               <Link
                 to={tbl.targetPath}
