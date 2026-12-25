@@ -237,28 +237,33 @@ export function subscribeActivityLogs(
 // --- Admin identity ---
 
 export async function listAdmins(): Promise<AdminUser[]> {
-  const { data, error } = await supabase.auth.getUser();
-  fail(error, 'تعذر التحقق من حساب الإدارة.');
-  const current = data.user;
-  if (!current || !['owner', 'admin'].includes(String(current.app_metadata?.role || ''))) return [];
-  return [{
-    uid: current.id,
-    email: current.email || '',
-    displayName: String(current.user_metadata?.display_name || current.email || 'Owner'),
-    role: current.app_metadata?.role === 'owner' ? 'owner' : 'manager',
-    createdAt: current.created_at,
-  }];
+  const { data, error } = await supabase.functions.invoke<{ admins: AdminUser[] }>('manage-admins', {
+    body: { action: 'list' },
+  });
+  fail(error, 'تعذر تحميل قائمة مديري المطعم.');
+  return data?.admins || [];
 }
 
-export async function addAdminUser(_admin: Omit<AdminUser, 'createdAt'>, _actor: AdminActor): Promise<void> {
-  throw new Error('لأمان الحسابات، أنشئ حساب المدير أولاً من Supabase Authentication ثم امنحه الدور من app_metadata عبر إجراء إداري موثوق. لا يمكن منح الصلاحية من المتصفح.');
+export async function addAdminUser(
+  admin: Omit<AdminUser, 'createdAt'>,
+  _actor: AdminActor,
+): Promise<void> {
+  const { error } = await supabase.functions.invoke('manage-admins', {
+    body: {
+      action: 'grant',
+      uid: admin.uid,
+      email: admin.email,
+      displayName: admin.displayName,
+    },
+  });
+  fail(error, 'تعذر منح صلاحية الإدارة. تأكد من إنشاء الحساب وتأكيد بريده أولاً.');
 }
 
 export async function removeAdminUser(uid: string, _email: string, _actor: AdminActor): Promise<void> {
-  if (uid === (await supabase.auth.getUser()).data.user?.id) {
-    throw new Error('لا يمكن حذف صلاحية الحساب الحالي من داخل جلسة الإدارة.');
-  }
-  throw new Error('إلغاء صلاحيات حساب آخر يتطلب إجراءً إدارياً خادمياً؛ لم نفتح مفاتيح الإدارة داخل المتصفح.');
+  const { error } = await supabase.functions.invoke('manage-admins', {
+    body: { action: 'revoke', uid },
+  });
+  fail(error, 'تعذر إلغاء صلاحية المدير.');
 }
 
 export async function logAdminActivity(
