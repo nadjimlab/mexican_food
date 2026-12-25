@@ -82,6 +82,7 @@ export const CustomerOrderReview: React.FC<Props> = ({ lang, items, tableLabel, 
                   {item.instructions ? <p className="text-xs text-[#BDBDBD] mt-1">{text.note}: {item.instructions}</p> : null}
                 </div>
                 <div className="text-end shrink-0"><p className="text-xs text-[#BDBDBD]">× {item.quantity}</p><p className="font-bold text-white mt-1">{formatDZD(line, lang)}</p></div>
+                </div>
               </div>
             </article>
           );
