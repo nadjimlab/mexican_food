@@ -18,6 +18,7 @@ interface AdminSettingsProps {
   user: AdminActor;
   isSeeded: boolean;
   isAdminCloudConnected?: boolean;
+  isOwner?: boolean;
 }
 
 export const AdminSettings: React.FC<AdminSettingsProps> = ({
@@ -25,6 +26,7 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
   lang,
   user,
   isAdminCloudConnected = true,
+  isOwner = false,
 }) => {
   const t = ADMIN_STRINGS[lang].settings;
   const [form, setForm] = useState<RestaurantSettings>(settings);
@@ -457,6 +459,7 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
             <h3>{t.adminsTitle}</h3>
           </div>
           <p className="text-xs text-[#BDBDBD] mt-1 prose-measure">{t.adminsSubtitle}</p>
+          <p className="text-xs text-[#D4AF37] mt-2">يجب إنشاء حساب المستخدم وتأكيد بريده أولاً من Supabase Authentication. منح صلاحية الإدارة يتم من هنا بواسطة حساب المالك فقط.</p>
         </div>
 
         {adminErr && (
@@ -477,18 +480,21 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
                 </div>
                 <div className="font-mono-num text-[11px] text-[#BDBDBD] truncate">UID: {adm.uid}</div>
               </div>
-              <button
-                type="button"
-                onClick={() => void handleRemoveAdmin(adm)}
-                className="min-h-[40px] min-w-[40px] rounded-xl bg-[#1C1C1C] border border-white/10 flex items-center justify-center text-[#BDBDBD] hover:text-[#E53935] cursor-pointer"
-                aria-label="Revoke admin"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              {isOwner && adm.role !== 'owner' && (
+                <button
+                  type="button"
+                  onClick={() => void handleRemoveAdmin(adm)}
+                  className="min-h-[40px] min-w-[40px] rounded-xl bg-[#1C1C1C] border border-white/10 flex items-center justify-center text-[#BDBDBD] hover:text-[#E53935] cursor-pointer"
+                  aria-label="Revoke admin"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
             </div>
           ))}
         </div>
 
+        {isOwner && (
         <form onSubmit={handleAddAdmin} className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2 border-t border-white/10">
           <input
             required
@@ -522,6 +528,7 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
             <span>{t.authorizeBtn}</span>
           </button>
         </form>
+        )}
       </section>
     </div>
   );
