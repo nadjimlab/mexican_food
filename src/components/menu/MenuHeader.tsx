@@ -136,6 +136,14 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenSelection }) => {
               </nav>
 
               <div className="pt-4 border-t border-white/10 space-y-3">
+                <div className="flex items-center gap-3" aria-label="Social media and contact links">
+                  {socialLinks.map(({ label, href, Icon, brand, glow, background }) => (
+                    <a key={label} href={href} target={label === 'Call' ? undefined : '_blank'} rel={label === 'Call' ? undefined : 'noopener noreferrer'} aria-label={label} title={label}
+                      className={`w-11 h-11 rounded-full inline-flex items-center justify-center ${brand} bg-gradient-to-br ${background} backdrop-blur-xl border border-white/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.38),0_5px_18px_rgba(0,0,0,0.28)] transition-all duration-300 hover:-translate-y-0.5 hover:scale-105 ${glow}`}>
+                      <Icon className="w-5 h-5" />
+                    </a>
+                  ))}
+                </div>
                 <LanguageSwitcher />
                 <div><PWAInstallButton /></div>
               </div>
