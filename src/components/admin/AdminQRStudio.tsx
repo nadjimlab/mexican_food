@@ -5,7 +5,7 @@ import { jsPDF } from 'jspdf';
 import { Download, Edit2, ExternalLink, FileText, Plus, Power, Printer, RefreshCw, Trash2, X } from 'lucide-react';
 import { ADMIN_STRINGS } from '../../i18n/adminTranslations';
 import { tText } from '../../i18n/translations';
-import { deleteTable, saveTable } from '../../services/firestoreService';
+import { deleteTable, saveTable } from '../../services/supabaseService';
 import type { AdminActor, DiningTable, Language, QRType, RestaurantSettings } from '../../types/restaurant';
 
 interface AdminQRStudioProps {
