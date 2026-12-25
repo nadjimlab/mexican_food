@@ -207,9 +207,10 @@ export const SelectionDrawer: React.FC<SelectionDrawerProps> = ({
               </div>
             </>
           )}
+          </>)}
         </div>
 
-        {/* Summary Footer (Local Calculation Only — Never Submits Online Orders) */}
+        {/* Customer selection footer */}
         {selection.length > 0 && !reviewing && (
           <div className="p-4 sm:p-5 pb-safe bg-[#101010] border-t border-white/10 space-y-3 shrink-0">
             <div className="flex items-center justify-between text-xs text-[#BDBDBD]">
