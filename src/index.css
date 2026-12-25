@@ -319,8 +319,9 @@ html[data-surface="kiosk"] body,
 html[data-surface="kiosk"] #root {
   inline-size: 100%;
   min-block-size: 100dvh;
-  block-size: 100dvh;
-  overflow: hidden;
+  block-size: auto;
+  overflow-x: clip;
+  overflow-y: auto;
 }
 html[data-surface="kiosk"] body { font-size: clamp(1.05rem, 1.2vw, 1.75rem); }
 html[data-surface="kiosk"] main {
