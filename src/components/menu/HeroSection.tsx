@@ -94,11 +94,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ tableResolution }) => 
             <div className="mf39-hero__visual-ring mf39-hero__visual-ring--one" />
             <div className="mf39-hero__visual-ring mf39-hero__visual-ring--two" />
             <div className="mf39-hero__imageframe">
-              {settings.logoUrl ? (
+              {officialLogoSrc ? (
                 <div className="mf39-logo-orbit">
                   <span className="mf39-logo-orbit__halo mf39-logo-orbit__halo--one" />
                   <span className="mf39-logo-orbit__halo mf39-logo-orbit__halo--two" />
-                  <img className="mf39-logo-3d" src={settings.logoUrl} alt={settings.restaurantName} />
+                  <img className="mf39-logo-3d" src={officialLogoSrc} alt={settings.restaurantName} />
                 </div>
               ) : (
                 <div className="mf39-logo-placeholder" aria-label="MEXICAN FOOD 39">
