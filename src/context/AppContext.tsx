@@ -14,7 +14,7 @@ import {
   subscribePromotions,
   subscribeSettings,
   subscribeTables,
-} from '../services/firestoreService';
+} from '../services/supabaseService';
 import type {
   AdminActor,
   Category,
