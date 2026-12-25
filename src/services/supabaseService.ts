@@ -395,9 +395,18 @@ export async function saveProduct(
   _isNew: boolean,
   actor: AdminActor,
 ): Promise<void> {
-  const { data: category, error: categoryError } = await supabase
-    .from('categories').select('id').eq('legacy_id', product.categoryId).maybeSingle();
+  // The admin form stores the category's database UUID in product.categoryId.
+  // Older records may still carry a legacy category ID, so keep that as a fallback.
+  let { data: category, error: categoryError } = await supabase
+    .from('categories').select('id').eq('id', product.categoryId).maybeSingle();
   fail(categoryError, 'تعذر التحقق من تصنيف المنتج.');
+  if (!category) {
+    const legacyLookup = await supabase
+      .from('categories').select('id').eq('legacy_id', product.categoryId).maybeSingle();
+    category = legacyLookup.data;
+    categoryError = legacyLookup.error;
+    fail(categoryError, 'تعذر التحقق من تصنيف المنتج.');
+  }
   if (!category) throw new Error('التصنيف المحدد غير موجود في قاعدة البيانات.');
 
   const name = {
