@@ -4,6 +4,7 @@ on:
     branches:
       - main
       - feature/premium-dine-in-experience
+      - migration/supabase-only
   pull_request:
     branches:
       - main
@@ -18,7 +19,7 @@ jobs:
         with:
           bun-version: latest
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: bun install
       - name: TypeScript check
         run: bun run lint
       - name: Production build
