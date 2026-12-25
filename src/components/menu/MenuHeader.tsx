@@ -65,7 +65,7 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenSelection }) => {
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {socialLinks.length > 0 && (
-              <div className="flex items-center gap-1.5 sm:gap-2" aria-label="Social media links">
+              <div className="mf39-menu-header-social flex items-center gap-1.5 sm:gap-2" aria-label="Social media links">
                 {socialLinks.map(({ label, href, Icon, hover }) => (
                   <a
                     key={label}
