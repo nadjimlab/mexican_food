@@ -257,8 +257,6 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
     ctx.fillStyle = '#BDBDBD';
     ctx.font = '22px Cairo, sans-serif';
     ctx.fillText(t.scanCaption, size / 2, 795);
-    ctx.font = '16px monospace';
-    ctx.fillText(fullUrl, size / 2, 835);
 
     const link = document.createElement('a');
     link.download = `${settings.restaurantName.replace(/\s+/g, '_')}_QR_${tbl.code}.png`;
@@ -365,7 +363,6 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
       docPdf.setTextColor(200, 200, 200);
       docPdf.setFontSize(7.5);
       docPdf.text(t.pdfTitleCaption, x + 43, y + 71, { align: 'center' });
-      docPdf.text(tbl.targetPath, x + 43, y + 76, { align: 'center' });
     }
 
     docPdf.save('MEXICAN_FOOD_39_QR_A4_Sheets.pdf');
