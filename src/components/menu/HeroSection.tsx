@@ -52,7 +52,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ tableResolution }) => 
         <div className="mf39-hero-classic__content">
           <div className="mf39-hero-classic__eyebrow">
             <span className="mf39-hero-classic__eyebrow-line" />
-            {tText(settings.tagline, lang)}
+            {lang === 'ar' ? 'كل الأذواق، في مكان واحد.' : lang === 'fr' ? 'TOUTES LES SAVEURS, AU MÊME ENDROIT.' : 'EVERY TASTE, ALL IN ONE PLACE.'}
           </div>
           <h1>{settings.restaurantName || 'MEXICAN FOOD 39'}</h1>
           {!isTableLanding && <p className="mf39-hero-classic__welcome">{tText(settings.welcomeMessage, lang)}</p>}
