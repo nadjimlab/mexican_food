@@ -196,7 +196,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (error) throw error;
   };
 
-  // Firestore real-time catalog & table listeners (public read-only)
+  // Supabase real-time catalog & table listeners (public read-only)
   useEffect(() => {
     let settingsDone = false;
     let catsDone = false;
