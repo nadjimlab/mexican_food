@@ -36,8 +36,9 @@ Deno.serve(async (req: Request) => {
   if (callerError || !caller || !caller.email_confirmed_at) {
     return response({ error: "A confirmed authenticated account is required" }, 401);
   }
-  if (caller.app_metadata?.role !== "owner") {
-    return response({ error: "Only the restaurant owner can manage administrator access" }, 403);
+  const callerRole = String(caller.app_metadata?.role || "");
+  if (!["owner", "admin"].includes(callerRole)) {
+    return response({ error: "An authorized restaurant administrator is required" }, 403);
   }
 
   let input: { action?: string; uid?: string; email?: string; displayName?: string };
@@ -64,6 +65,12 @@ Deno.serve(async (req: Request) => {
         createdAt: user.created_at,
       }));
     return response({ admins });
+  }
+
+  if (input.action === "grant" || input.action === "revoke") {
+    if (callerRole !== "owner") {
+      return response({ error: "Only the restaurant owner can grant or revoke administrator access" }, 403);
+    }
   }
 
   if (input.action === "grant") {
