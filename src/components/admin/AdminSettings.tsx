@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { RotateCcw, Save, ShieldCheck, Trash2, Upload, UserPlus, MailCheck } from 'lucide-react';
-import { changeAdminEmail } from '../../services/supabaseService';
 import { DEFAULT_SETTINGS } from '../../data/demoSeed';
 import { ADMIN_STRINGS } from '../../i18n/adminTranslations';
 import {
   addAdminUser,
+  changeAdminEmail,
   listAdmins,
   removeAdminUser,
   saveSettings,
