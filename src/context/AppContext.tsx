@@ -268,11 +268,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const isDatabaseSeeded = Boolean(dbSettings);
 
-  const settings = dbSettings || DEFAULT_SETTINGS;
-  const categories = isDatabaseSeeded ? dbCategories : DEMO_CATEGORIES;
-  const products = isDatabaseSeeded ? dbProducts : DEMO_PRODUCTS;
-  const promotions = isDatabaseSeeded ? dbPromotions : DEMO_PROMOTIONS;
-  const tables = isDatabaseSeeded ? dbTables : DEMO_TABLES;
+  // A fresh restaurant starts with an empty catalog. Never expose demo seed data as real menu content.
+  const settings = dbSettings || { ...DEFAULT_SETTINGS, demoModeActive: false };
+  const categories = dbCategories;
+  const products = dbProducts;
+  const promotions = dbPromotions;
+  const tables = dbTables;
 
   const resolveTableFromCode = (rawCode: string | null): TableResolution => {
     const clean = (rawCode || '').trim().toUpperCase();
