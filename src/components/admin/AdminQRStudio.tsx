@@ -86,8 +86,8 @@ const ResponsiveQRCanvas: React.FC<{ value: string; code: string; generatingLabe
       />
       {!rendered && <div className="text-xs text-black">{generatingLabel}</div>}
       {rendered && (
-        <div className="absolute w-10 h-10 rounded-lg bg-[#101010] border-2 border-[#D4AF37] flex items-center justify-center pointer-events-none">
-          <span className="font-display text-sm font-bold text-[#E53935]">39</span>
+        <div className="absolute w-12 h-12 rounded-lg bg-white border-2 border-[#D4AF37] p-0.5 overflow-hidden flex items-center justify-center pointer-events-none shadow-lg">
+          <img src={logoUrl} alt="Mexican Food 39" className="w-full h-full object-contain rounded-md" />
         </div>
       )}
     </div>
@@ -101,6 +101,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
   user,
 }) => {
   const t = ADMIN_STRINGS[lang].qr;
+  const logoUrl = '/mf39-official-logo.jpg';
   const [baseUrl, setBaseUrl] = useState<string>(() => {
     const saved = localStorage.getItem('mf39_qr_base_url');
     if (saved && !(saved.includes('localhost') && !window.location.origin.includes('localhost'))) {
@@ -242,14 +243,15 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
     ctx.fillRect(100, 170, 560, 560);
     ctx.drawImage(qrCanvas, 100, 170);
 
-    ctx.fillStyle = '#101010';
-    ctx.fillRect(size / 2 - 46, 170 + 280 - 46, 92, 92);
+    const logo = new Image();
+    logo.src = logoUrl;
+    await new Promise<void>((resolve, reject) => { logo.onload = () => resolve(); logo.onerror = () => reject(new Error('تعذر تحميل شعار المطعم.')); });
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(size / 2 - 54, 170 + 280 - 54, 108, 108);
     ctx.strokeStyle = '#D4AF37';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(size / 2 - 46, 170 + 280 - 46, 92, 92);
-    ctx.fillStyle = '#E53935';
-    ctx.font = 'bold 40px sans-serif';
-    ctx.fillText('39', size / 2, 170 + 280 + 14);
+    ctx.lineWidth = 5;
+    ctx.strokeRect(size / 2 - 54, 170 + 280 - 54, 108, 108);
+    ctx.drawImage(logo, size / 2 - 47, 170 + 280 - 47, 94, 94);
 
     ctx.fillStyle = '#BDBDBD';
     ctx.font = '22px Cairo, sans-serif';
@@ -276,6 +278,10 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
     const qrViewBox = innerMatch?.[1] || '0 0 41 41';
     const qrInner = innerMatch?.[2] || '';
 
+    const logoResponse = await fetch(logoUrl);
+    if (!logoResponse.ok) throw new Error('تعذر تحميل شعار المطعم.');
+    const logoBlob = await logoResponse.blob();
+    const logoDataUrl = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(new Error('تعذر تجهيز الشعار.')); reader.readAsDataURL(logoBlob); });
     const brandedSvg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 540" width="440" height="540">
   <rect width="440" height="540" rx="20" fill="#101010"/>
@@ -286,8 +292,8 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
   <svg x="65" y="118" width="310" height="310" viewBox="${escapeXml(qrViewBox)}">
     ${qrInner}
   </svg>
-  <rect x="195" y="248" width="50" height="50" rx="8" fill="#101010" stroke="#D4AF37" stroke-width="2.5"/>
-  <text x="220" y="281" text-anchor="middle" fill="#E53935" font-family="sans-serif" font-size="22" font-weight="800">39</text>
+  <rect x="188" y="241" width="64" height="64" rx="8" fill="#FFFFFF" stroke="#D4AF37" stroke-width="3"/>
+  <image href="${logoDataUrl}" x="193" y="246" width="54" height="54" preserveAspectRatio="xMidYMid meet"/>
   <text x="220" y="472" text-anchor="middle" fill="#BDBDBD" font-family="sans-serif" font-size="13">${escapeXml(t.scanCaption)}</text>
   <text x="220" y="498" text-anchor="middle" fill="#9E9E9E" font-family="monospace" font-size="10">${escapeXml(fullUrl)}</text>
 </svg>`;
@@ -313,6 +319,10 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
     const cols = 2;
     const rows = 3;
     const perPage = cols * rows;
+    const logoResponse = await fetch(logoUrl);
+    if (!logoResponse.ok) throw new Error('تعذر تحميل شعار المطعم.');
+    const logoBlob = await logoResponse.blob();
+    const logoDataUrl = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(new Error('تعذر تجهيز الشعار.')); reader.readAsDataURL(logoBlob); });
 
     for (let i = 0; i < activeTables.length; i++) {
       if (i > 0 && i % perPage === 0) {
@@ -346,6 +356,10 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
       docPdf.setFillColor(255, 255, 255);
       docPdf.rect(x + 20, y + 19, 46, 46, 'F');
       docPdf.addImage(qrDataUrl, 'PNG', x + 21, y + 20, 44, 44);
+      docPdf.setFillColor(255, 255, 255);
+      docPdf.setDrawColor(212, 175, 55);
+      docPdf.roundedRect(x + 38, y + 37, 10, 10, 1, 1, 'FD');
+      docPdf.addImage(logoDataUrl, 'JPEG', x + 38.6, y + 37.6, 8.8, 8.8);
 
       docPdf.setTextColor(200, 200, 200);
       docPdf.setFontSize(7.5);
