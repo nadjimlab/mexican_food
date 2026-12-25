@@ -18,6 +18,27 @@ interface AdminQRStudioProps {
 
 const MEXICAN_QR_DARK = '#174D35';
 
+function drawRestaurantNameInQr(ctx: CanvasRenderingContext2D, centerX: number, centerY: number, scale: number) {
+  const w = 116 * scale;
+  const h = 42 * scale;
+  ctx.save();
+  ctx.fillStyle = '#FFF9EA';
+  ctx.strokeStyle = '#176B3A';
+  ctx.lineWidth = Math.max(1.5, 2.5 * scale);
+  const x = centerX - w / 2;
+  const y = centerY - h / 2;
+  ctx.beginPath();
+  if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, w, h, 5 * scale);
+  else ctx.rect(x, y, w, h);
+  ctx.fill(); ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#174D35';
+  ctx.font = '900 ' + (15 * scale) + 'px Arial, sans-serif';
+  ctx.fillText('MEXICAN', centerX, centerY - 7 * scale);
+  ctx.font = '800 ' + (12 * scale) + 'px Arial, sans-serif';
+  ctx.fillText('FOOD 39', centerX, centerY + 9 * scale);
+  ctx.restore();
+}
+
 function createMexicanQrCanvas(value: string, size: number): HTMLCanvasElement {
   const qr = QRCode.create(value, { errorCorrectionLevel: 'H' });
   const count = qr.modules.size;
@@ -99,7 +120,9 @@ const ResponsiveQRCanvas: React.FC<{ value: string; code: string; generatingLabe
       if (!cancelled) {
         canvas.width = styled.width;
         canvas.height = styled.height;
-        canvas.getContext('2d')?.drawImage(styled, 0, 0);
+        const previewCtx = canvas.getContext('2d');
+        previewCtx?.drawImage(styled, 0, 0);
+        if (previewCtx) drawRestaurantNameInQr(previewCtx, styled.width / 2, styled.height / 2, styled.width / 620);
         setRendered(true);
       }
     } catch {
@@ -252,9 +275,6 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
     ctx.lineWidth = 8;
     ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
 
-    const logo = new Image();
-    logo.src = logoUrl;
-    await new Promise<void>((resolve, reject) => { logo.onload = () => resolve(); logo.onerror = () => reject(new Error('تعذر تحميل شعار المطعم.')); });
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 42px sans-serif';
     ctx.textAlign = 'center';
@@ -269,13 +289,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
     ctx.fillStyle = '#101010';
     ctx.fillRect(100, 170, 560, 560);
     ctx.drawImage(qrCanvas, 100, 170);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillStyle = '#101010';
-    ctx.fillRect(size / 2 - 50, 400, 100, 100);
-    ctx.strokeStyle = '#D4AF37';
-    ctx.lineWidth = 5;
-    ctx.strokeRect(size / 2 - 50, 400, 100, 100);
-    ctx.drawImage(logo, size / 2 - 44, 406, 88, 88);
+    drawRestaurantNameInQr(ctx, size / 2, 450, 1.15);
 
     ctx.fillStyle = '#BDBDBD';
     ctx.font = '22px Cairo, sans-serif';
@@ -292,10 +306,6 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
     const qrCanvas = createMexicanQrCanvas(fullUrl, 620);
     const qrImageData = qrCanvas.toDataURL('image/png');
 
-    const logoResponse = await fetch(logoUrl);
-    if (!logoResponse.ok) throw new Error('تعذر تحميل شعار المطعم.');
-    const logoBlob = await logoResponse.blob();
-    const logoDataUrl = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(new Error('تعذر تجهيز الشعار.')); reader.readAsDataURL(logoBlob); });
     const brandedSvg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 540" width="440" height="540">
   <rect width="440" height="540" rx="20" fill="#FFF9EA"/>
@@ -304,8 +314,9 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
   <text x="220" y="88" text-anchor="middle" fill="#C9362B" font-family="sans-serif" font-size="17" font-weight="700">${escapeXml(`${tbl.code} · ${tbl.zone}`)}</text>
   <rect x="55" y="108" width="330" height="330" rx="12" fill="#FFF9EA"/>
   <image href="${qrImageData}" x="65" y="118" width="310" height="310"/>
-  <rect x="188" y="241" width="64" height="64" rx="8" fill="#FFF9EA" stroke="#176B3A" stroke-width="3"/>
-  <image href="${logoDataUrl}" x="193" y="246" width="54" height="54" preserveAspectRatio="xMidYMid meet"/>
+  <rect x="162" y="246" width="116" height="42" rx="5" fill="#FFF9EA" stroke="#176B3A" stroke-width="2.5"/>
+  <text x="220" y="263" text-anchor="middle" fill="#174D35" font-family="Arial,sans-serif" font-size="15" font-weight="900">MEXICAN</text>
+  <text x="220" y="280" text-anchor="middle" fill="#174D35" font-family="Arial,sans-serif" font-size="12" font-weight="800">FOOD 39</text>
   <text x="220" y="472" text-anchor="middle" fill="#59351B" font-family="sans-serif" font-size="13">${escapeXml(t.scanCaption)}</text>
 </svg>`;
 
@@ -330,11 +341,6 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
     const cols = 2;
     const rows = 3;
     const perPage = cols * rows;
-    const logoResponse = await fetch(logoUrl);
-    if (!logoResponse.ok) throw new Error('تعذر تحميل شعار المطعم.');
-    const logoBlob = await logoResponse.blob();
-    const logoDataUrl = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(new Error('تعذر تجهيز الشعار.')); reader.readAsDataURL(logoBlob); });
-
     for (let i = 0; i < activeTables.length; i++) {
       if (i > 0 && i % perPage === 0) {
         docPdf.addPage();
@@ -364,9 +370,14 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
       docPdf.rect(x + 20, y + 19, 46, 46, 'F');
       docPdf.addImage(qrDataUrl, 'PNG', x + 21, y + 20, 44, 44);
       docPdf.setFillColor(255, 249, 234);
-      docPdf.setDrawColor(23, 107, 58);
-      docPdf.roundedRect(x + 38, y + 37, 10, 10, 1, 1, 'FD');
-      docPdf.addImage(logoDataUrl, 'JPEG', x + 38.6, y + 37.6, 8.8, 8.8);
+      docPdf.setDrawColor(23, 77, 53);
+      docPdf.roundedRect(x + 29, y + 39, 28, 10, 1.5, 1.5, 'FD');
+      docPdf.setTextColor(23, 77, 53);
+      docPdf.setFont('helvetica', 'bold');
+      docPdf.setFontSize(6);
+      docPdf.text('MEXICAN', x + 43, y + 43, { align: 'center' });
+      docPdf.setFontSize(5);
+      docPdf.text('FOOD 39', x + 43, y + 46.5, { align: 'center' });
 
       docPdf.setTextColor(200, 200, 200);
       docPdf.setFontSize(7.5);
