@@ -29,10 +29,11 @@ function escapeXml(str: string): string {
  * Responsive QR canvas preview sized cleanly via ResizeObserver so canvases
  * never clip on 320px narrow devices, foldables, or desktop/ultrawide grids.
  */
-const ResponsiveQRCanvas: React.FC<{ value: string; code: string; generatingLabel: string }> = ({
+const ResponsiveQRCanvas: React.FC<{ value: string; code: string; generatingLabel: string; logoUrl: string }> = ({
   value,
   code,
   generatingLabel,
+  logoUrl,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -505,7 +506,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
                 <div className="text-xs text-[#BDBDBD] print:text-black">{tText(tbl.label, lang)}</div>
               </div>
 
-              <ResponsiveQRCanvas value={fullUrl} code={tbl.code} generatingLabel={t.generating} />
+              <ResponsiveQRCanvas value={fullUrl} code={tbl.code} generatingLabel={t.generating} logoUrl={logoUrl} />
 
               <Link
                 to={tbl.targetPath}
