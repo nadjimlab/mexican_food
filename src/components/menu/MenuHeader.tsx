@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ClipboardList, Menu, X, Facebook, Instagram, MessageCircle } from 'lucide-react';
+import { ClipboardList, Menu, X, Facebook, Instagram, MessageCircle, Phone } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatDZD, UI_STRINGS } from '../../i18n/translations';
 import { BrandLogo } from '../common/BrandLogo';
@@ -27,10 +27,11 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenSelection }) => {
 
   const menuLinkHref = activeTableCode ? `/menu?table=${encodeURIComponent(activeTableCode)}` : '/menu';
   const socialLinks = [
-    { label: 'Facebook', href: settings.facebookUrl?.trim() || 'https://www.facebook.com/share/1AQ9sv2Rki/', Icon: Facebook, hover: 'hover:text-[#1877F2] hover:border-[#1877F2]/40' },
-    { label: 'Instagram', href: settings.instagramUrl?.trim() || 'https://www.instagram.com/mexican.food39/', Icon: Instagram, hover: 'hover:text-[#E1306C] hover:border-[#E1306C]/40' },
-    { label: 'WhatsApp', href: settings.whatsappUrl?.trim() || 'https://wa.me/213774818059', Icon: MessageCircle, hover: 'hover:text-[#25D366] hover:border-[#25D366]/40' },
-  ].filter((item) => item.href?.trim());
+    { label: 'Instagram', href: 'https://www.instagram.com/mexican.food39/', Icon: Instagram, brand: 'text-[#E1306C]', glow: 'hover:shadow-[0_0_22px_rgba(225,48,108,0.38)]', background: 'from-[#833AB4]/30 via-[#E1306C]/25 to-[#FCAF45]/30' },
+    { label: 'Facebook', href: 'https://www.facebook.com/share/1RvZpRdtCx/', Icon: Facebook, brand: 'text-[#1877F2]', glow: 'hover:shadow-[0_0_22px_rgba(24,119,242,0.38)]', background: 'from-[#1877F2]/35 to-[#0866FF]/15' },
+    { label: 'WhatsApp', href: 'https://wa.me/213774818059', Icon: MessageCircle, brand: 'text-[#25D366]', glow: 'hover:shadow-[0_0_22px_rgba(37,211,102,0.38)]', background: 'from-[#25D366]/30 to-[#128C7E]/15' },
+    { label: 'Call', href: 'tel:+213774818059', Icon: Phone, brand: 'text-[#F4C542]', glow: 'hover:shadow-[0_0_22px_rgba(244,197,66,0.3)]', background: 'from-[#F4C542]/25 to-[#E53935]/15' },
+  ];
 
   return (
     <>
@@ -66,7 +67,7 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenSelection }) => {
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {socialLinks.length > 0 && (
               <div className="mf39-menu-header-social flex items-center gap-1.5 sm:gap-2" aria-label="Social media links">
-                {socialLinks.map(({ label, href, Icon, hover }) => (
+                {socialLinks.map(({ label, href, Icon, brand, glow, background }) => (
                   <a
                     key={label}
                     href={href}
@@ -74,7 +75,7 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenSelection }) => {
                     rel="noopener noreferrer"
                     aria-label={label}
                     title={label}
-                    className={`group w-9 h-9 sm:w-10 sm:h-10 rounded-full inline-flex items-center justify-center text-white/80 bg-white/[0.07] backdrop-blur-xl border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_16px_rgba(0,0,0,0.18)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/[0.13] hover:shadow-[0_6px_20px_rgba(0,0,0,0.25)] ${hover}`}
+                    className={`group w-9 h-9 sm:w-10 sm:h-10 rounded-full inline-flex items-center justify-center ${brand} bg-gradient-to-br ${background} backdrop-blur-xl border border-white/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.38),0_5px_18px_rgba(0,0,0,0.28)] transition-all duration-300 hover:-translate-y-0.5 hover:scale-105 ${glow}`}
                   >
                     <Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px] transition-transform duration-300 group-hover:scale-110" />
                   </a>
