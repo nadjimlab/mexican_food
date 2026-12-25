@@ -395,17 +395,27 @@ export async function saveProduct(
   _isNew: boolean,
   actor: AdminActor,
 ): Promise<void> {
-  // The admin form stores the category's database UUID in product.categoryId.
-  // Older records may still carry a legacy category ID, so keep that as a fallback.
-  let { data: category, error: categoryError } = await supabase
-    .from('categories').select('id').eq('id', product.categoryId).maybeSingle();
-  fail(categoryError, 'تعذر التحقق من تصنيف المنتج.');
-  if (!category) {
+  // Admin category values can be slugs (e.g. "demo-pizza"), legacy IDs,
+  // or UUIDs depending on the source record. Never compare a slug to a UUID column.
+  const categoryValue = String(product.categoryId || '').trim();
+  let category: { id: string } | null = null;
+  if (categoryValue) {
+    const slugLookup = await supabase
+      .from('categories').select('id').eq('slug', categoryValue).maybeSingle();
+    fail(slugLookup.error, 'تعذر التحقق من تصنيف المنتج.');
+    category = slugLookup.data;
+  }
+  if (!category && categoryValue) {
     const legacyLookup = await supabase
-      .from('categories').select('id').eq('legacy_id', product.categoryId).maybeSingle();
+      .from('categories').select('id').eq('legacy_id', categoryValue).maybeSingle();
+    fail(legacyLookup.error, 'تعذر التحقق من تصنيف المنتج.');
     category = legacyLookup.data;
-    categoryError = legacyLookup.error;
-    fail(categoryError, 'تعذر التحقق من تصنيف المنتج.');
+  }
+  if (!category && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(categoryValue)) {
+    const uuidLookup = await supabase
+      .from('categories').select('id').eq('id', categoryValue).maybeSingle();
+    fail(uuidLookup.error, 'تعذر التحقق من تصنيف المنتج.');
+    category = uuidLookup.data;
   }
   if (!category) throw new Error('التصنيف المحدد غير موجود في قاعدة البيانات.');
 
