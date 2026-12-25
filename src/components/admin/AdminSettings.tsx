@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { RotateCcw, Save, ShieldCheck, Trash2, Upload, UserPlus, MailCheck } from 'lucide-react';
-import { EmailAuthProvider, reauthenticateWithCredential, verifyBeforeUpdateEmail } from 'firebase/auth';
-import { auth } from '../../lib/firebase';
+import { changeAdminEmail } from '../../services/supabaseService';
 import { DEFAULT_SETTINGS } from '../../data/demoSeed';
 import { ADMIN_STRINGS } from '../../i18n/adminTranslations';
 import {
@@ -10,7 +9,7 @@ import {
   removeAdminUser,
   saveSettings,
   uploadImageAsset,
-} from '../../services/firestoreService';
+} from '../../services/supabaseService';
 import type { AdminActor, AdminUser, Language, RestaurantSettings } from '../../types/restaurant';
 
 interface AdminSettingsProps {
@@ -97,14 +96,9 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
     e.preventDefault();
     setAccountEmailError(null);
     setAccountEmailNotice(null);
-    const currentUser = auth.currentUser;
     const nextEmail = accountNewEmail.trim().toLowerCase();
-    if (!currentUser?.email || !currentUser.emailVerified) {
-      setAccountEmailError('يجب تسجيل الدخول بحساب إدارة موثّق قبل تغيير البريد.');
-      return;
-    }
-    if (!nextEmail || nextEmail === currentUser.email.toLowerCase()) {
-      setAccountEmailError('أدخل بريداً جديداً ومختلفاً عن البريد الحالي.');
+    if (!nextEmail) {
+      setAccountEmailError('أدخل البريد الإلكتروني الجديد.');
       return;
     }
     if (!accountPassword) {
@@ -113,9 +107,7 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
     }
     setChangingEmail(true);
     try {
-      const credential = EmailAuthProvider.credential(currentUser.email, accountPassword);
-      await reauthenticateWithCredential(currentUser, credential);
-      await verifyBeforeUpdateEmail(currentUser, nextEmail);
+      await changeAdminEmail(nextEmail, accountPassword);
       setAccountPassword('');
       setAccountEmailNotice('أرسلنا رابط تأكيد إلى البريد الجديد. سيُحدّث البريد بعد فتح الرابط.');
     } catch (error) {
