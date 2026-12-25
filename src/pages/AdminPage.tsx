@@ -195,9 +195,9 @@ export const AdminPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-dvh bg-[#101010] text-white flex flex-col lg:flex-row">
+    <div data-admin-shell className="min-h-dvh bg-[#101010] text-white flex flex-col lg:flex-row">
       {/* Desktop Sticky Sidebar (lg+) */}
-      <aside className="hidden lg:flex lg:w-64 xl:w-72 lg:sticky lg:top-0 lg:h-dvh lg:shrink-0 bg-[#141414] border-e border-white/10 p-5 flex-col justify-between gap-6 no-print overflow-y-auto">
+      <aside data-admin-sidebar className="hidden lg:flex lg:w-64 xl:w-72 lg:sticky lg:top-0 lg:h-dvh lg:shrink-0 bg-[#141414] border-e border-white/10 p-5 flex-col justify-between gap-6 no-print overflow-y-auto">
         <div className="space-y-6">
           <Link to="/menu" className="block rounded-lg">
             <BrandLogo name={settings.restaurantName} logoUrl={settings.logoUrl} compact />
@@ -342,7 +342,7 @@ export const AdminPage: React.FC = () => {
       )}
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div data-admin-content className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
         <header className="sticky top-0 z-30 min-h-16 pt-safe py-2 px-3.5 sm:px-6 border-b border-white/10 bg-[#101010]/95 backdrop-blur-md flex flex-wrap items-center justify-between gap-3 no-print">
           <div className="flex items-center gap-2 min-w-0">
@@ -469,6 +469,7 @@ export const AdminPage: React.FC = () => {
       {/* Mobile Bottom Navigation Bar (<lg) */}
       <nav
         aria-label="Quick admin tabs"
+        data-admin-bottom-nav
         className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#141414]/95 backdrop-blur-md border-t border-white/10 pb-safe px-1.5 pt-1.5 flex items-center justify-around gap-1 no-print"
       >
         {mobileBottomTabs.map((key) => {
