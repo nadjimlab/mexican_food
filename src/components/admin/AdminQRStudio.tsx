@@ -516,10 +516,6 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
                 <span>{t.openMenuBtn}</span>
               </Link>
 
-              <div className="w-full text-[11px] font-mono-num text-[#BDBDBD] truncate px-2">
-                {fullUrl}
-              </div>
-
               <div className="w-full flex flex-wrap items-center justify-center gap-2 pt-2 border-t border-white/10 no-print">
                 <button
                   type="button"
