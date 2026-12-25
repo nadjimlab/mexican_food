@@ -226,14 +226,14 @@ export const SelectionDrawer: React.FC<SelectionDrawerProps> = ({
             <button
               type="button"
               onClick={() => setReviewing(true)}
-              disabled={tableResolution.status !== 'active' || selection.some((item) => item.product.isDemo)}
+              disabled={tableResolution.status !== 'active'}
               className="w-full min-h-[48px] rounded-xl bg-[#176B3A] hover:bg-[#145A31] disabled:bg-white/10 disabled:text-white/40 text-white text-sm font-bold cursor-pointer disabled:cursor-not-allowed"
             >
               {lang === 'ar' ? 'مراجعة الطلب' : lang === 'fr' ? 'Vérifier la commande' : 'Review order'}
             </button>
-            {(tableResolution.status !== 'active' || selection.some((item) => item.product.isDemo)) && (
+            {tableResolution.status !== 'active' && (
               <p className="text-[11px] text-amber-200/80 text-center">
-                {lang === 'ar' ? 'يلزم مسح رمز طاولة نشط واختيار منتجات حقيقية قبل المتابعة.' : lang === 'fr' ? 'Scannez un QR de table actif et choisissez des produits réels pour continuer.' : 'Scan an active table QR and choose live products to continue.'}
+                {lang === 'ar' ? 'يلزم مسح رمز طاولة نشط للمتابعة.' : lang === 'fr' ? 'Scannez un QR de table actif pour continuer.' : 'Scan an active table QR to continue.'}
               </p>
             )}
             <div className="grid grid-cols-2 gap-2.5 pt-1">
