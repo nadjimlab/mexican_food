@@ -191,6 +191,13 @@ export const MenuPage: React.FC = () => {
                 </div>
               ))}
             </div>
+          ) : products.length === 0 ? (
+            <div className="mf39-empty-menu">
+              <span className="mf39-empty-menu__mark">MF39</span>
+              <p className="mf39-empty-menu__eyebrow">{lang === 'ar' ? 'قريباً على مائدتك' : lang === 'fr' ? 'BIENTÔT À VOTRE TABLE' : 'COMING TO YOUR TABLE'}</p>
+              <h3>{lang === 'ar' ? 'قائمتنا قيد التحضير' : lang === 'fr' ? 'Notre menu se prépare' : 'Our menu is being prepared'}</h3>
+              <p>{lang === 'ar' ? 'نعمل على تجهيز قائمة المطعم. يمكنك طلب المساعدة من أحد أفراد فريقنا.' : lang === 'fr' ? 'Notre équipe prépare le menu. N’hésitez pas à demander de l’aide à notre équipe.' : 'Our team is preparing the restaurant menu. Please ask a team member if you need help.'}</p>
+            </div>
           ) : filteredProducts.length === 0 ? (
             <div className="rounded-2xl bg-[#1C1C1C] border border-white/10 p-8 sm:p-10 text-center space-y-3">
               <p className="text-sm text-[#BDBDBD]">{dict.noProductsMatch}</p>
