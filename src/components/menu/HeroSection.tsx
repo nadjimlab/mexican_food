@@ -29,7 +29,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ tableResolution }) => 
       <div className="relative z-10 container-fluid">
         <div className="mf39-hero__utility">
           <div className="mf39-hero__brandline">
-            <span className="mf39-hero__brandmark">MF<span>39</span></span>
+            {settings.logoUrl ? (
+              <img className="mf39-brand-logo" src={settings.logoUrl} alt={settings.restaurantName} />
+            ) : (
+              <span className="mf39-hero__brandmark">MF<span>39</span></span>
+            )}
             <span className="mf39-hero__brandcaption">MEXICAN FOOD CULTURE</span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -89,7 +93,19 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ tableResolution }) => 
             <div className="mf39-hero__visual-ring mf39-hero__visual-ring--one" />
             <div className="mf39-hero__visual-ring mf39-hero__visual-ring--two" />
             <div className="mf39-hero__imageframe">
-              <img src={coverSrc} alt="" />
+              {settings.logoUrl ? (
+                <div className="mf39-logo-orbit">
+                  <span className="mf39-logo-orbit__halo mf39-logo-orbit__halo--one" />
+                  <span className="mf39-logo-orbit__halo mf39-logo-orbit__halo--two" />
+                  <img className="mf39-logo-3d" src={settings.logoUrl} alt={settings.restaurantName} />
+                </div>
+              ) : (
+                <div className="mf39-logo-placeholder" aria-label="MEXICAN FOOD 39">
+                  <span className="mf39-logo-placeholder__top">MEXICAN FOOD</span>
+                  <strong>39</strong>
+                  <span className="mf39-logo-placeholder__bottom">REAL FLAVOR · REAL CULTURE</span>
+                </div>
+              )}
             </div>
             <div className="mf39-hero__stamp"><span>39</span><small>BUILT<br />TO CRAVE</small></div>
             <div className="mf39-hero__vertical">BOLD TASTE · REAL ATTITUDE</div>
