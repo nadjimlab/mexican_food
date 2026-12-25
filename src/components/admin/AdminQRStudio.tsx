@@ -86,6 +86,7 @@ const ResponsiveQRCanvas: React.FC<{ value: string; code: string; generatingLabe
         className={`max-w-full max-h-full ${rendered ? 'block' : 'hidden'}`}
       />
       {!rendered && <div className="text-xs text-black">{generatingLabel}</div>}
+      {rendered && <div className="absolute w-11 h-11 rounded-lg bg-white border-2 border-[#D4AF37] p-0.5 overflow-hidden pointer-events-none shadow-lg"><img src={logoUrl} alt="Mexican Food 39" className="w-full h-full object-contain rounded-md" /></div>}
     </div>
   );
 };
@@ -224,7 +225,6 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 42px sans-serif';
     ctx.textAlign = 'center';
-    ctx.drawImage(logo, size / 2 - 42, 38, 84, 54);
     ctx.fillText(settings.restaurantName, size / 2, 118);
 
     ctx.fillStyle = '#D4AF37';
@@ -240,8 +240,14 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
     });
 
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(100, 180, 560, 560);
-    ctx.drawImage(qrCanvas, 100, 180);
+    ctx.fillRect(100, 170, 560, 560);
+    ctx.drawImage(qrCanvas, 100, 170);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(size / 2 - 50, 400, 100, 100);
+    ctx.strokeStyle = '#D4AF37';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(size / 2 - 50, 400, 100, 100);
+    ctx.drawImage(logo, size / 2 - 44, 406, 88, 88);
 
     ctx.fillStyle = '#BDBDBD';
     ctx.font = '22px Cairo, sans-serif';
@@ -274,14 +280,15 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 540" width="440" height="540">
   <rect width="440" height="540" rx="20" fill="#101010"/>
   <rect x="12" y="12" width="416" height="516" rx="14" fill="none" stroke="#D4AF37" stroke-width="4"/>
-  <image href="${logoDataUrl}" x="192" y="24" width="56" height="38" preserveAspectRatio="xMidYMid meet"/>
-  <text x="220" y="82" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="24" font-weight="700">${escapeXml(settings.restaurantName)}</text>
-  <text x="220" y="108" text-anchor="middle" fill="#D4AF37" font-family="sans-serif" font-size="17" font-weight="700">${escapeXml(`${tbl.code} · ${tbl.zone}`)}</text>
-  <rect x="55" y="124" width="330" height="330" rx="12" fill="#FFFFFF"/>
-  <svg x="65" y="134" width="310" height="310" viewBox="${escapeXml(qrViewBox)}">
+  <text x="220" y="58" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="24" font-weight="700">${escapeXml(settings.restaurantName)}</text>
+  <text x="220" y="88" text-anchor="middle" fill="#D4AF37" font-family="sans-serif" font-size="17" font-weight="700">${escapeXml(`${tbl.code} · ${tbl.zone}`)}</text>
+  <rect x="55" y="108" width="330" height="330" rx="12" fill="#FFFFFF"/>
+  <svg x="65" y="118" width="310" height="310" viewBox="${escapeXml(qrViewBox)}">
     ${qrInner}
   </svg>
-  <text x="220" y="486" text-anchor="middle" fill="#BDBDBD" font-family="sans-serif" font-size="13">${escapeXml(t.scanCaption)}</text>
+  <rect x="188" y="241" width="64" height="64" rx="8" fill="#FFFFFF" stroke="#D4AF37" stroke-width="3"/>
+  <image href="${logoDataUrl}" x="193" y="246" width="54" height="54" preserveAspectRatio="xMidYMid meet"/>
+  <text x="220" y="472" text-anchor="middle" fill="#BDBDBD" font-family="sans-serif" font-size="13">${escapeXml(t.scanCaption)}</text>
 </svg>`;
 
     const blob = new Blob([brandedSvg], { type: 'image/svg+xml;charset=utf-8' });
@@ -331,7 +338,6 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
       docPdf.setFillColor(20, 20, 20);
       docPdf.roundedRect(x, y, 86, 80, 4, 4, 'FD');
 
-      docPdf.addImage(logoDataUrl, 'JPEG', x + 37, y + 2, 12, 8);
       docPdf.setTextColor(255, 255, 255);
       docPdf.setFontSize(12);
       docPdf.text(settings.restaurantName, x + 43, y + 14, { align: 'center' });
@@ -341,8 +347,12 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
       docPdf.text(`${tbl.code} · ${tbl.zone}`, x + 43, y + 19, { align: 'center' });
 
       docPdf.setFillColor(255, 255, 255);
-      docPdf.rect(x + 20, y + 23, 46, 46, 'F');
-      docPdf.addImage(qrDataUrl, 'PNG', x + 21, y + 24, 44, 44);
+      docPdf.rect(x + 20, y + 19, 46, 46, 'F');
+      docPdf.addImage(qrDataUrl, 'PNG', x + 21, y + 20, 44, 44);
+      docPdf.setFillColor(255, 255, 255);
+      docPdf.setDrawColor(212, 175, 55);
+      docPdf.roundedRect(x + 38, y + 37, 10, 10, 1, 1, 'FD');
+      docPdf.addImage(logoDataUrl, 'JPEG', x + 38.6, y + 37.6, 8.8, 8.8);
 
       docPdf.setTextColor(200, 200, 200);
       docPdf.setFontSize(7.5);
