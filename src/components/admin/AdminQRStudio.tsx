@@ -86,11 +86,6 @@ const ResponsiveQRCanvas: React.FC<{ value: string; code: string; generatingLabe
         className={`max-w-full max-h-full ${rendered ? 'block' : 'hidden'}`}
       />
       {!rendered && <div className="text-xs text-black">{generatingLabel}</div>}
-      {rendered && (
-        <div className="absolute w-12 h-12 rounded-lg bg-white border-2 border-[#D4AF37] p-0.5 overflow-hidden flex items-center justify-center pointer-events-none shadow-lg">
-          <img src={logoUrl} alt="Mexican Food 39" className="w-full h-full object-contain rounded-md" />
-        </div>
-      )}
     </div>
   );
 };
@@ -475,6 +470,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
               </div>
 
               <div className="space-y-1">
+                <img src={logoUrl} alt="Mexican Food 39" className="w-14 h-10 object-contain mx-auto mb-2" />
                 <div className="flex items-center justify-center gap-2">
                   <span className="font-display text-2xl font-bold text-white print:text-black">
                     {tbl.code}
