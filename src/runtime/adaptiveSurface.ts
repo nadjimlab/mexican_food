@@ -76,6 +76,65 @@ window.addEventListener('orientationchange', scheduleUpdate, { passive: true });
 document.addEventListener('fullscreenchange', scheduleUpdate);
 mediaQueries.forEach((query) => query.addEventListener('change', scheduleUpdate));
 
+
+function handleRemoteNavigation(event: KeyboardEvent): void {
+  const root = document.documentElement;
+  if (root.dataset.surface !== 'tv' && root.dataset.surface !== 'kiosk') return;
+  if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+
+  const active = document.activeElement as HTMLElement | null;
+  if (active && (
+    active.isContentEditable ||
+    active.matches('input, textarea, select, [role="textbox"], [data-arrow-keys="native"]')
+  )) return;
+
+  const candidates = Array.from(document.querySelectorAll<HTMLElement>(
+    'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [role="button"]:not([aria-disabled="true"]), [tabindex]:not([tabindex="-1"])',
+  )).filter((element) => {
+    const style = window.getComputedStyle(element);
+    return style.visibility !== 'hidden' && style.display !== 'none' && element.getClientRects().length > 0;
+  });
+
+  if (!candidates.length) return;
+  const origin = active?.getBoundingClientRect();
+  if (!origin || !active || !candidates.includes(active)) {
+    event.preventDefault();
+    candidates[0]?.focus({ preventScroll: false });
+    return;
+  }
+
+  const fromX = origin.left + origin.width / 2;
+  const fromY = origin.top + origin.height / 2;
+  const direction = event.key;
+  let winner: HTMLElement | null = null;
+  let winnerScore = Number.POSITIVE_INFINITY;
+
+  for (const candidate of candidates) {
+    if (candidate === active) continue;
+    const rect = candidate.getBoundingClientRect();
+    const dx = rect.left + rect.width / 2 - fromX;
+    const dy = rect.top + rect.height / 2 - fromY;
+    const primary = direction === 'ArrowRight' ? dx
+      : direction === 'ArrowLeft' ? -dx
+      : direction === 'ArrowDown' ? dy : -dy;
+    if (primary <= 0) continue;
+    const cross = direction === 'ArrowLeft' || direction === 'ArrowRight' ? Math.abs(dy) : Math.abs(dx);
+    const score = primary + cross * 1.65;
+    if (score < winnerScore) {
+      winner = candidate;
+      winnerScore = score;
+    }
+  }
+
+  if (winner) {
+    event.preventDefault();
+    winner.focus({ preventScroll: true });
+    winner.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+}
+
+document.addEventListener('keydown', handleRemoteNavigation);
+
 export function refreshAdaptiveSurface(): void {
   scheduleUpdate();
 }
