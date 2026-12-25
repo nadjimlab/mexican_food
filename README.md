@@ -34,11 +34,10 @@ bun run build
 
 ## Database and storage
 
-- `supabase/migrations/001_initial_schema.sql` — initial restaurant schema.
-- `supabase/migrations/202612250001_legacy_app_compatibility_and_storage.sql` — compatibility fields for the current UI, promotions, Realtime publication, and the `restaurant-assets` Storage bucket.
-- `supabase/seed.sql` — reference seed data; do not run against a live menu without reviewing its contents first.
+- `supabase/migrations/202612250001_legacy_app_compatibility_and_storage.sql` — additive compatibility fields for the current UI, promotions, Realtime publication, and the `restaurant-assets` Storage bucket.
+- `supabase/archive/` — archived prototype schema and seed files; these are not active migrations and must not be applied to the current project.
 
-The live Supabase project already has the initial schema and compatibility migration applied. Do not reset the database as part of deployment.
+The normalized base schema and the compatibility migration are already applied to the existing Supabase project. Demo catalog data is seeded from the owner-only admin screen. Do not reset or recreate the database as part of deployment.
 
 ## Project structure
 
