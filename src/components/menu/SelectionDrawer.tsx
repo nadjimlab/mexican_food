@@ -1,7 +1,8 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ClipboardList, HandPlatter, Minus, Plus, QrCode, Trash2, X } from 'lucide-react';
 import { useApp, type TableResolution } from '../../context/AppContext';
 import { formatDZD, tText, UI_STRINGS } from '../../i18n/translations';
+import { CustomerOrderReview } from './CustomerOrderReview';
 
 interface SelectionDrawerProps {
   open: boolean;
@@ -25,6 +26,7 @@ export const SelectionDrawer: React.FC<SelectionDrawerProps> = ({
   } = useApp();
 
   const dict = UI_STRINGS[lang];
+  const [reviewing, setReviewing] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -69,6 +71,14 @@ export const SelectionDrawer: React.FC<SelectionDrawerProps> = ({
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
+          {reviewing ? (
+            <CustomerOrderReview
+              lang={lang}
+              items={selection}
+              tableLabel={tableResolution.table ? `${tableResolution.table.code} · ${tText(tableResolution.table.label, lang)}` : "—"}
+              onBack={() => setReviewing(false)}
+            />
+          ) : (<>
           {/* Active Table Banner */}
           {tableResolution.status === 'active' && tableResolution.table && (
             <div className="rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/40 px-3.5 py-2.5 flex items-center gap-2.5 text-xs font-semibold text-[#D4AF37]">
@@ -200,7 +210,7 @@ export const SelectionDrawer: React.FC<SelectionDrawerProps> = ({
         </div>
 
         {/* Summary Footer (Local Calculation Only — Never Submits Online Orders) */}
-        {selection.length > 0 && (
+        {selection.length > 0 && !reviewing && (
           <div className="p-4 sm:p-5 pb-safe bg-[#101010] border-t border-white/10 space-y-3 shrink-0">
             <div className="flex items-center justify-between text-xs text-[#BDBDBD]">
               <span>{dict.itemsCountLabel}</span>
@@ -212,6 +222,19 @@ export const SelectionDrawer: React.FC<SelectionDrawerProps> = ({
               <span className="font-mono-num text-[#D4AF37]">{formatDZD(selectionSubtotal, lang)}</span>
             </div>
 
+            <button
+              type="button"
+              onClick={() => setReviewing(true)}
+              disabled={tableResolution.status !== 'active' || selection.some((item) => item.product.isDemo)}
+              className="w-full min-h-[48px] rounded-xl bg-[#176B3A] hover:bg-[#145A31] disabled:bg-white/10 disabled:text-white/40 text-white text-sm font-bold cursor-pointer disabled:cursor-not-allowed"
+            >
+              {lang === 'ar' ? 'مراجعة الطلب' : lang === 'fr' ? 'Vérifier la commande' : 'Review order'}
+            </button>
+            {(tableResolution.status !== 'active' || selection.some((item) => item.product.isDemo)) && (
+              <p className="text-[11px] text-amber-200/80 text-center">
+                {lang === 'ar' ? 'يلزم مسح رمز طاولة نشط واختيار منتجات حقيقية قبل المتابعة.' : lang === 'fr' ? 'Scannez un QR de table actif et choisissez des produits réels pour continuer.' : 'Scan an active table QR and choose live products to continue.'}
+              </p>
+            )}
             <div className="grid grid-cols-2 gap-2.5 pt-1">
               <button
                 type="button"
