@@ -1,11 +1,5 @@
 import { supabase } from '../lib/supabase';
-import {
-  DEFAULT_SETTINGS,
-  DEMO_CATEGORIES,
-  DEMO_PRODUCTS,
-  DEMO_PROMOTIONS,
-  DEMO_TABLES,
-} from '../data/demoSeed';
+import { DEFAULT_SETTINGS } from '../data/demoSeed';
 import type {
   ActivityLog,
   AdminActor,
@@ -282,130 +276,6 @@ export async function logAdminActivity(
   fail(error, 'تعذر تسجيل النشاط الإداري.');
 }
 
-// --- Demo catalog ---
-
-export async function seedDemoDatabase(actor: AdminActor): Promise<void> {
-  const settingsPayload = { ...DEFAULT_SETTINGS, demoModeActive: true };
-  const { error: settingsError } = await supabase.from('restaurant_settings').upsert({
-    id: 1,
-    restaurant_name: { ar: settingsPayload.restaurantName, fr: settingsPayload.restaurantName, en: settingsPayload.restaurantName },
-    slogan: settingsPayload.tagline,
-    phone: settingsPayload.phoneNumber || null,
-    whatsapp: settingsPayload.whatsappNumber || null,
-    address: { ar: settingsPayload.address, fr: settingsPayload.address, en: settingsPayload.address },
-    social_links: {
-      instagram: settingsPayload.instagramUrl,
-      facebook: settingsPayload.facebookUrl,
-      whatsapp: settingsPayload.whatsappUrl,
-      tiktok: settingsPayload.tiktokUrl,
-    },
-    currency_code: settingsPayload.currency,
-    is_open: true,
-    legacy_payload: settingsPayload,
-  }, { onConflict: 'id' });
-  fail(settingsError, 'تعذر تهيئة إعدادات المطعم.');
-
-  const categoryRows = DEMO_CATEGORIES.map((category) => ({
-    legacy_id: category.id,
-    slug: category.slug,
-    name: category.name,
-    description: category.description,
-    image_url: category.imageUrl || null,
-    display_order: category.displayOrder,
-    is_active: category.isActive,
-    is_demo: true,
-    legacy_payload: category,
-  }));
-  const { data: savedCategories, error: categoryError } = await supabase
-    .from('categories').upsert(categoryRows, { onConflict: 'legacy_id' }).select('id, legacy_id');
-  fail(categoryError, 'تعذر تهيئة تصنيفات القائمة.');
-  const categoryIds = new Map((savedCategories || []).map((row) => [row.legacy_id, row.id]));
-
-  const productRows = DEMO_PRODUCTS.map((product) => {
-    const categoryId = categoryIds.get(product.categoryId);
-    if (!categoryId) throw new Error(`التصنيف غير موجود للمنتج: ${product.name.en}`);
-    return {
-      legacy_id: product.id,
-      category_id: categoryId,
-      category_legacy_id: product.categoryId,
-      slug: product.slug,
-      name: product.name,
-      description: product.description,
-      image_url: product.imageUrl || null,
-      gallery_urls: product.galleryUrls,
-      price: product.price,
-      discount_price: product.discountPrice,
-      prep_time_minutes: product.prepTimeMinutes,
-      is_available: product.isAvailable,
-      is_published: true,
-      is_featured: product.isFeatured,
-      is_demo: true,
-      spicy_level: product.spicyLevel,
-      display_order: product.displayOrder,
-      ingredients: product.ingredients || {},
-      ingredient_options: product.ingredientOptions || [],
-      variants: product.variants || [],
-      extras: product.extras || [],
-      legacy_payload: product,
-    };
-  });
-  const { error: productError } = await supabase.from('products').upsert(productRows, { onConflict: 'legacy_id' });
-  fail(productError, 'تعذر تهيئة المنتجات التجريبية.');
-
-  const promotionRows = DEMO_PROMOTIONS.map((promotion) => ({
-    legacy_id: promotion.id,
-    title: promotion.title,
-    subtitle: promotion.subtitle,
-    badge_text: promotion.badgeText,
-    discount_percent: promotion.discountPercent,
-    is_active: promotion.isActive,
-    product_legacy_id: promotion.productId,
-    legacy_payload: promotion,
-  }));
-  const { error: promotionError } = await supabase.from('promotions').upsert(promotionRows, { onConflict: 'legacy_id' });
-  fail(promotionError, 'تعذر تهيئة العروض التجريبية.');
-
-  const tableRows = DEMO_TABLES.map((table, index) => {
-    const numeric = Number(table.code.replace(/\D/g, '')) || (table.qrType === 'restaurant' ? 500 : index + 1);
-    return {
-      legacy_id: table.id,
-      table_number: numeric,
-      code: table.code,
-      label: table.label,
-      zone: table.zone || 'Main Hall',
-      seats: table.seats,
-      qr_type: table.qrType,
-      target_path: table.targetPath,
-      is_active: table.isActive,
-      legacy_payload: table,
-    };
-  });
-  const { error: tableError } = await supabase.from('restaurant_tables').upsert(tableRows, { onConflict: 'legacy_id' });
-  fail(tableError, 'تعذر تهيئة الطاولات.');
-
-  await logAdminActivity(actor, 'SEED_DEMO', 'catalog', 'Initialized MEXICAN FOOD 39 demo catalog and settings');
-}
-
-export async function clearDemoItems(actor: AdminActor): Promise<void> {
-  const { error: productsError } = await supabase.from('products').delete().eq('is_demo', true);
-  fail(productsError, 'تعذر حذف المنتجات التجريبية.');
-  const { error: categoriesError } = await supabase.from('categories').delete().eq('is_demo', true);
-  fail(categoriesError, 'تعذر حذف التصنيفات التجريبية.');
-  const { error: promotionsError } = await supabase.from('promotions').delete().in('legacy_id', DEMO_PROMOTIONS.map((item) => item.id));
-  fail(promotionsError, 'تعذر حذف العروض التجريبية.');
-  const { error: settingsError } = await supabase.from('restaurant_settings').update({
-    legacy_payload: { ...DEFAULT_SETTINGS, demoModeActive: false },
-  }).eq('id', 1);
-  fail(settingsError, 'تعذر تحديث إعدادات المطعم.');
-  await logAdminActivity(actor, 'CLEAR_DEMO', 'catalog', 'Removed demo categories, products, and promotions');
-}
-
-async function ensureCatalogInitialized(actor: AdminActor): Promise<void> {
-  const { data, error } = await supabase.from('restaurant_settings').select('id').eq('id', 1).maybeSingle();
-  fail(error, 'تعذر التحقق من إعدادات المطعم.');
-  if (!data) await seedDemoDatabase(actor);
-}
-
 function normalizeSlug(raw: string, fallbackName: string, fallbackId: string): string {
   const clean = (value: string) => value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
   const candidates = [raw, fallbackName, fallbackId].map(clean);
@@ -525,7 +395,6 @@ export async function saveProduct(
   _isNew: boolean,
   actor: AdminActor,
 ): Promise<void> {
-  await ensureCatalogInitialized(actor);
   const { data: category, error: categoryError } = await supabase
     .from('categories').select('id').eq('legacy_id', product.categoryId).maybeSingle();
   fail(categoryError, 'تعذر التحقق من تصنيف المنتج.');
