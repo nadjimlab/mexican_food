@@ -94,11 +94,11 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-2xl max-h-[92dvh] bg-[#1C1C1C] border border-white/10 rounded-t-3xl sm:rounded-2xl overflow-hidden flex flex-col"
+        className="w-full h-[94dvh] sm:h-auto sm:max-h-[92dvh] sm:max-w-2xl bg-[#1C1C1C] border border-white/10 rounded-t-3xl sm:rounded-2xl overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Gallery / Image */}
-        <div className="relative aspect-[16/9] sm:aspect-[16/8] w-full bg-[#101010] shrink-0">
+        <div className="relative h-[27dvh] min-h-[170px] max-h-[250px] sm:h-auto sm:aspect-[16/8] sm:max-h-none w-full bg-[#101010] shrink-0">
           <ProductVisual
             src={images[selectedImageIdx] || product.imageUrl}
             alt={tText(product.name, lang)}
@@ -133,7 +133,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         </div>
 
         {/* Scrollable Details */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4 sm:space-y-6">
           <div>
             <div className="flex flex-wrap items-center gap-2 text-xs text-[#BDBDBD] mb-1.5">
               <span className="inline-flex items-center gap-1 font-mono-num">
@@ -283,8 +283,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         </div>
 
         {/* Sticky Bottom Add Bar */}
-        <div className="p-4 sm:p-5 pb-safe bg-[#141414] border-t border-white/10 flex flex-wrap min-[360px]:flex-nowrap items-center justify-between gap-3 shrink-0">
-          <div className="inline-flex items-center rounded-xl bg-[#1C1C1C] border border-white/10 p-1 shrink-0">
+        <div className="p-3 sm:p-5 pb-safe bg-[#141414] border-t border-white/10 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3 shrink-0">
+          <div className="inline-flex items-center self-center sm:self-auto rounded-xl bg-[#1C1C1C] border border-white/10 p-1 shrink-0">
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -310,9 +310,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             type="button"
             disabled={!product.isAvailable}
             onClick={handleAdd}
-            className="flex-1 min-h-[48px] px-4 py-3 rounded-xl bg-[#E53935] hover:bg-[#d32f2f] disabled:bg-white/10 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="w-full sm:flex-1 min-h-[48px] px-4 py-3 rounded-xl bg-[#E53935] hover:bg-[#d32f2f] disabled:bg-white/10 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
-            <span className="truncate">{dict.addToSelection}</span>
+            <span className="text-center leading-tight">{dict.addToSelection}</span>
             <span className="font-mono-num shrink-0">· {formatDZD(grandTotal, lang)}</span>
           </button>
         </div>
