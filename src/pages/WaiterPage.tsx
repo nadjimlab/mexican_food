@@ -160,9 +160,9 @@ export const WaiterPage: React.FC = () => {
     finally{setLoading(false);}
   };
 
-  const act=async(orderId:string,action:'take'|'prepare'|'serve')=>{
+  const act=async(orderId:string,action:'take'|'prepare'|'serve'|'cancel')=>{
     setBusyOrder(orderId);setError(null);
-    const rpc=action==='take'?'waiter_take_order':action==='prepare'?'waiter_start_preparing':'waiter_complete_order';
+    const rpc=action==='take'?'waiter_take_order':action==='prepare'?'waiter_start_preparing':action==='cancel'?'waiter_cancel_order':'waiter_complete_order';
     try{
       const {data,error}=await supabase.rpc(rpc,{p_order_id:orderId});
       if(error)throw error;
@@ -219,8 +219,8 @@ export const WaiterPage: React.FC = () => {
       {o.customer_note&&<p className="text-xs text-white/60">ملاحظة: {o.customer_note}</p>}
       <div className="grid grid-cols-2 gap-2">
         {o.status==='waiter_notified'&&<button disabled={busyOrder===o.id} onClick={()=>void act(o.id,'take')} className="col-span-2 min-h-11 rounded-xl bg-[#176B3A] font-bold disabled:opacity-50">{busyOrder===o.id?'جارٍ الاستلام…':'استلام الطلب'}</button>}
-        {o.status==='taken'&&<button disabled={busyOrder===o.id} onClick={()=>void act(o.id,'prepare')} className="col-span-2 min-h-11 rounded-xl bg-[#D4AF37] font-bold text-black disabled:opacity-50">بدء التحضير</button>}
-        {o.status==='preparing'&&<button disabled={busyOrder===o.id} onClick={()=>void act(o.id,'serve')} className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 font-bold disabled:opacity-50"><Check className="h-4 w-4"/>تأكيد التقديم</button>}
+        {o.status==='taken'&&<><button disabled={busyOrder===o.id} onClick={()=>void act(o.id,'prepare')} className="min-h-11 rounded-xl bg-[#D4AF37] font-bold text-black disabled:opacity-50">بدء التحضير</button><button disabled={busyOrder===o.id} onClick={()=>void act(o.id,'cancel')} className="min-h-11 rounded-xl border border-red-500/30 bg-red-500/10 font-bold text-red-200 disabled:opacity-50">إلغاء</button></>}
+        {o.status==='preparing'&&<><button disabled={busyOrder===o.id} onClick={()=>void act(o.id,'serve')} className="min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 font-bold disabled:opacity-50"><Check className="h-4 w-4"/>تأكيد التقديم</button><button disabled={busyOrder===o.id} onClick={()=>void act(o.id,'cancel')} className="min-h-11 rounded-xl border border-red-500/30 bg-red-500/10 font-bold text-red-200 disabled:opacity-50">إلغاء</button></>}
       </div>
     </article>
   );
