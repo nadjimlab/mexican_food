@@ -9,9 +9,10 @@ import { PWAInstallButton } from '../common/PWAHelpers';
 
 interface MenuHeaderProps {
   onOpenSelection: () => void;
+  minimal?: boolean;
 }
 
-export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenSelection }) => {
+export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenSelection, minimal = false }) => {
   const { lang, settings, selectionCount, selectionSubtotal, activeTableCode } = useApp();
   const dict = UI_STRINGS[lang];
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -48,7 +49,7 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenSelection }) => {
               <Menu className="w-5 h-5" />
             </button>
             <Link to={menuLinkHref} className="min-w-0 rounded-lg py-1">
-              <BrandLogo name={settings.restaurantName} logoUrl={settings.logoUrl} compact />
+              <BrandLogo name={minimal ? "" : settings.restaurantName} logoUrl={settings.logoUrl} compact />
             </Link>
           </div>
 
@@ -65,7 +66,7 @@ export const MenuHeader: React.FC<MenuHeaderProps> = ({ onOpenSelection }) => {
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            {socialLinks.length > 0 && (
+            {!minimal && socialLinks.length > 0 && (
               <div className="mf39-menu-header-social flex items-center gap-1.5 sm:gap-2" aria-label="Social media links">
                 {socialLinks.map(({ label, href, Icon, brand, glow, background }) => (
                   <a
