@@ -78,14 +78,10 @@ const AppContext = createContext<AppContextValue | undefined>(undefined);
 const SELECTION_STORAGE_KEY = 'mf39_selection_v1';
 const LEGACY_CART_KEY = 'mf39_cart_v1';
 const LEGACY_LAST_ORDER_KEY = 'mf39_last_order_v1';
-const LANG_STORAGE_KEY = 'mf39_lang_v1';
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [lang, setLangState] = useState<Language>(() => {
-    const saved = localStorage.getItem(LANG_STORAGE_KEY);
-    if (saved === 'ar' || saved === 'fr' || saved === 'en') return saved;
-    return 'fr';
-  });
+  // Always start the app in Arabic; language switching applies to the current session.
+  const [lang, setLangState] = useState<Language>('ar');
 
   const [dbSettings, setDbSettings] = useState<RestaurantSettings | null>(null);
   const [dbCategories, setDbCategories] = useState<Category[]>([]);
@@ -114,7 +110,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const setLang = (next: Language) => {
     setLangState(next);
-    localStorage.setItem(LANG_STORAGE_KEY, next);
   };
 
   useEffect(() => {
