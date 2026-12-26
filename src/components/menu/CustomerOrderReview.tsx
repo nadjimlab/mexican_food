@@ -186,8 +186,9 @@ export const CustomerOrderReview: React.FC<Props> = ({ lang, items, tableLabel, 
             <div className="flex items-center gap-2 text-sm font-bold text-amber-200"><Clock3 className="h-4 w-4" />{text.pending}</div>
             <p className="text-xs leading-relaxed text-amber-100/80">{text.pendingDesc}</p>
           </div>
+          {!tableToken && <p role="alert" className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm leading-6 text-amber-200">{text.qrMissing}</p>}
           {submitError && <p role="alert" className="text-sm text-red-300">{submitError}</p>}
-          <button type="button" onClick={() => void handleSubmit()} disabled={submitting || !tableToken} className="w-full min-h-12 rounded-xl bg-[#176B3A] font-bold text-white disabled:bg-white/10 disabled:text-white/40">{submitting ? 'جارٍ إرسال الطلب…' : text.next}</button>
+          <button type="button" onClick={() => void handleSubmit()} disabled={submitting} className="w-full min-h-12 rounded-xl bg-[#176B3A] font-bold text-white disabled:bg-white/10 disabled:text-white/40">{submitting ? 'جارٍ إرسال الطلب…' : text.next}</button>
           <button type="button" onClick={onBack} className="w-full min-h-11 text-sm text-white/80">{text.back}</button>
         </>
       )}
