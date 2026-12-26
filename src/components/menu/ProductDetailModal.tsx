@@ -276,39 +276,64 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             </div>
           )}
 
-          {/* Extras & Sauces */}
-          <div>
-            <h3 className="text-sm font-semibold text-white mb-2.5">{dict.extrasAndSauces}</h3>
-            {product.extras && product.extras.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {product.extras.map((extra) => {
-                  const checked = selectedExtras.some((e) => e.id === extra.id);
-                  return (
-                    <button
-                      key={extra.id}
-                      type="button"
-                      aria-pressed={checked}
-                      onClick={() => toggleExtra(extra)}
-                      className={`min-h-[44px] px-4 py-2.5 rounded-xl border text-sm flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                        checked
-                          ? 'border-[#D4AF37] bg-[#D4AF37]/15 text-white font-semibold'
-                          : 'border-white/10 bg-[#141414] text-[#BDBDBD] hover:border-white/25'
-                      }`}
-                    >
-                      <span className="truncate">{tText(extra.name, lang)}</span>
-                      <span className="font-mono-num text-xs text-[#D4AF37] shrink-0">
-                        +{formatDZD(extra.price, lang)}
-                      </span>
-                    </button>
-                  );
-                })}
+          {/* Sauces and extras — grouped like the reference ordering flow */}
+          {(['sauce', 'extra'] as const).map((kind) => {
+            const choices = (product.extras || []).filter((item) => item.type === kind);
+            const selectedCount = choices.filter((item) => selectedExtras.some((selected) => selected.id === item.id)).length;
+            const heading = kind === 'sauce'
+              ? (lang === 'ar' ? 'اختر صلصاتك المفضلة' : lang === 'fr' ? 'Choisissez vos sauces' : 'Choose your sauces')
+              : (lang === 'ar' ? 'أضف لمستك الخاصة' : lang === 'fr' ? 'Personnalisez avec des suppléments' : 'Make it yours with extras');
+            return (
+              <div key={kind}>
+                <div className="flex items-center justify-between gap-2 mb-2.5">
+                  <h3 className="text-sm font-semibold text-white">{heading}</h3>
+                  {choices.length > 0 && (
+                    <span className="text-[10px] text-white/45">
+                      {selectedCount} / {choices.length}
+                    </span>
+                  )}
+                </div>
+                {choices.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {choices.map((choice) => {
+                      const checked = selectedExtras.some((item) => item.id === choice.id);
+                      return (
+                        <button
+                          key={choice.id}
+                          type="button"
+                          aria-pressed={checked}
+                          onClick={() => toggleExtra(choice)}
+                          className={`min-h-[54px] px-4 py-3 rounded-2xl border text-sm flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                            checked
+                              ? 'border-[#D7FF45]/70 bg-[#D7FF45]/10 text-white font-semibold shadow-[0_0_18px_rgba(215,255,69,0.08)]'
+                              : 'border-white/10 bg-[#141414] text-[#BDBDBD] hover:border-white/25'
+                          }`}
+                        >
+                          <span className="min-w-0 text-start leading-5">{tText(choice.name, lang)}</span>
+                          <span className="flex items-center gap-2 shrink-0">
+                            <span className="font-mono-num text-xs font-bold text-[#D7FF45]">
+                              {choice.price > 0 ? `+${formatDZD(choice.price, lang)}` : (lang === 'ar' ? 'مجاني' : lang === 'fr' ? 'Gratuit' : 'Free')}
+                            </span>
+                            <span className={`w-5 h-5 rounded-full border flex items-center justify-center text-[11px] ${
+                              checked ? 'bg-[#D7FF45] border-[#D7FF45] text-black' : 'border-white/25 text-transparent'
+                            }`}>✓</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="rounded-xl border border-dashed border-white/10 bg-white/[0.03] px-4 py-3 text-xs leading-6 text-white/45">
+                    {lang === 'ar'
+                      ? (kind === 'sauce' ? 'لا توجد صلصات مضافة لهذا الطبق بعد.' : 'لا توجد إضافات متاحة لهذا الطبق بعد.')
+                      : lang === 'fr'
+                        ? (kind === 'sauce' ? 'Aucune sauce configurée pour ce plat.' : 'Aucun supplément configuré pour ce plat.')
+                        : (kind === 'sauce' ? 'No sauces configured for this dish yet.' : 'No extras configured for this dish yet.')}
+                  </p>
+                )}
               </div>
-            ) : (
-              <p className="rounded-xl border border-dashed border-white/10 bg-white/[0.03] px-4 py-3 text-xs leading-6 text-white/45">
-                {lang === 'ar' ? 'لا توجد إضافات أو صلصات مفعّلة لهذا الطبق حاليًا.' : lang === 'fr' ? 'Aucun supplément ni sauce disponible pour ce plat actuellement.' : 'No extras or sauces are currently available for this dish.'}
-              </p>
-            )}
-          </div>
+            );
+          })}
 
           {/* Special Notes for Waiter */}
           <div>
