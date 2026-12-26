@@ -42,13 +42,13 @@ export const MenuPage: React.FC = () => {
   const [selectionOpen, setSelectionOpen] = useState(false);
   const [menuStarted, setMenuStarted] = useState(false);
 
-  const [tableToken] = useState(() => searchParams.get('token') || '');
+  const [tableToken] = useState(() => new URLSearchParams(window.location.hash.replace(/^#/, '')).get('token') || '');
   useEffect(() => {
-    if (!searchParams.has('token')) return;
+    if (!tableToken) return;
     const cleanUrl = new URL(window.location.href);
-    cleanUrl.searchParams.delete('token');
-    window.history.replaceState(window.history.state, '', `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`);
-  }, [searchParams]);
+    cleanUrl.hash = '';
+    window.history.replaceState(window.history.state, '', `${cleanUrl.pathname}${cleanUrl.search}`);
+  }, [tableToken]);
 
   const tableParam = searchParams.get('table');
   const tableResolution = useMemo(

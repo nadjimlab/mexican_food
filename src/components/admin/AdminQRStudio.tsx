@@ -151,7 +151,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
 
   const normalizedOrigin = baseUrl.replace(/\/+$/, '');
   const secureTargetPath = (tbl: DiningTable) => qrTokens[tbl.id]
-    ? `/menu?table=${encodeURIComponent(tbl.code)}&token=${encodeURIComponent(qrTokens[tbl.id])}`
+    ? `/menu?table=${encodeURIComponent(tbl.code)}#token=${encodeURIComponent(qrTokens[tbl.id])}`
     : null;
   const secureFullUrl = (tbl: DiningTable) => {
     const path = secureTargetPath(tbl);
