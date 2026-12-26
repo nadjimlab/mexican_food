@@ -101,11 +101,18 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         <div className="absolute inset-0 bg-[#090909]">
           <ProductVisual
             src={images[selectedImageIdx] || product.imageUrl}
+            alt=""
+            categoryId={product.categoryId}
+            className="absolute inset-0 !h-full !w-full !object-cover blur-2xl scale-110 opacity-35"
+          />
+          <ProductVisual
+            src={images[selectedImageIdx] || product.imageUrl}
             alt={tText(product.name, lang)}
             categoryId={product.categoryId}
+            className="absolute inset-0 z-[1] !h-full !w-full !object-contain px-2 pt-16 pb-[42dvh] sm:pb-[38dvh]"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/95" />
-          <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/45 to-transparent" />
+          <div className="absolute inset-0 z-[2] pointer-events-none bg-gradient-to-b from-black/25 via-transparent to-black/20" />
+          <div className="absolute inset-x-0 top-0 z-[3] h-32 bg-gradient-to-b from-black/45 to-transparent" />
           <div className="absolute top-[max(1rem,env(safe-area-inset-top))] inset-x-4 flex items-center justify-between">
             <button
               type="button"
@@ -119,7 +126,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               MEXICAN FOOD 39
             </span>
           </div>
-          <div className="absolute inset-x-5 bottom-[53%] text-white pointer-events-none">
+          <div className="absolute inset-x-5 bottom-[49%] z-[3] text-white pointer-events-none">
             <span className="inline-flex rounded-full border border-[#D7FF45]/40 bg-black/35 px-3 py-1.5 text-[10px] font-bold tracking-widest text-[#D7FF45] backdrop-blur-md">
               {lang === 'ar' ? 'اختيار الشيف' : lang === 'fr' ? 'SÉLECTION DU CHEF' : "CHEF'S PICK"}
             </span>
@@ -144,7 +151,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         </div>
 
         {/* Scrollable Details */}
-        <div className="absolute inset-x-0 bottom-[82px] z-10 max-h-[57dvh] overflow-y-auto overscroll-contain rounded-t-[30px] border-t border-white/15 bg-[#101010]/88 px-5 pb-6 pt-5 shadow-[0_-18px_60px_rgba(0,0,0,0.45)] backdrop-blur-2xl sm:bottom-[90px] sm:mx-auto sm:max-w-2xl sm:rounded-[28px] sm:border sm:max-h-[58dvh] space-y-6 sm:space-y-7">
+        <div className="absolute inset-x-0 bottom-[82px] z-10 max-h-[44dvh] overflow-y-auto overscroll-contain rounded-t-[30px] border-t border-white/15 bg-[#101010]/94 px-5 pb-6 pt-4 shadow-[0_-18px_60px_rgba(0,0,0,0.5)] backdrop-blur-2xl sm:bottom-[90px] sm:mx-auto sm:max-w-2xl sm:rounded-[28px] sm:border sm:max-h-[48dvh] space-y-5 sm:space-y-6">
           <div>
             <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#BDBDBD] mb-3">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] border border-white/[0.08] px-3 py-1.5 font-mono-num">
