@@ -78,7 +78,7 @@ export const WaiterPage: React.FC = () => {
     setLoading(true);setError(null);
     try{
       const {data:orderRows,error:orderError}=await supabase.from('orders').select('*')
-        .in('status',['waiter_notified','taken','preparing']).order('created_at',{ascending:false}).limit(100);
+        .in('status',['new','waiter_notified','taken','preparing']).order('created_at',{ascending:false}).limit(100);
       if(orderError) throw orderError;
       const ids=(orderRows||[]).map((o:any)=>o.id);
       const tableIds=[...new Set((orderRows||[]).map((o:any)=>o.table_id))];
