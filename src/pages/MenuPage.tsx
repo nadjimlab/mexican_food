@@ -12,6 +12,14 @@ import { ProductDetailModal } from '../components/menu/ProductDetailModal';
 import { SelectionDrawer } from '../components/menu/SelectionDrawer';
 import type { Product } from '../types/restaurant';
 
+function ingredientSearchText(value: Product['ingredients'], lang: 'ar' | 'fr' | 'en'): string {
+  if (typeof value === 'string') return value.toLowerCase();
+  if (!value) return '';
+  const localized = value[lang];
+  if (Array.isArray(localized)) return localized.join(' ').toLowerCase();
+  return typeof localized === 'string' ? localized.toLowerCase() : '';
+}
+
 export const MenuPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const {
@@ -75,9 +83,7 @@ export const MenuPage: React.FC = () => {
           p.name.en.toLowerCase().includes(q) ||
           p.description.fr.toLowerCase().includes(q) ||
           p.description.en.toLowerCase().includes(q) ||
-          (p.ingredients?.ar || '').toLowerCase().includes(q) ||
-          (p.ingredients?.fr || '').toLowerCase().includes(q) ||
-          (p.ingredients?.en || '').toLowerCase().includes(q)
+          ingredientSearchText(p.ingredients, lang).includes(q)
         );
       })
       .sort((a, b) => a.displayOrder - b.displayOrder);
