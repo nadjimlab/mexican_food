@@ -70,7 +70,10 @@ export const WaiterPage: React.FC = () => {
       };
       const now=ctx.currentTime;play(880,now);play(1175,now+0.18);
     }
-    if(typeof navigator!=='undefined' && 'vibrate' in navigator) navigator.vibrate?.([180,80,180]);
+    if(typeof navigator!=='undefined' && 'vibrate' in navigator) navigator.vibrate?.([220,100,220]);
+    if(typeof window!=='undefined' && 'Notification' in window && Notification.permission==='granted') {
+      new Notification('MEXICAN FOOD 39 · طلب جديد', { body:'اكتمل طلب زبون جديد. افتح لوحة النادل لاستلامه.', tag:'mf39-new-order' });
+    }
   },[soundEnabled]);
 
   const refresh=useCallback(async()=>{
@@ -92,7 +95,7 @@ export const WaiterPage: React.FC = () => {
       const nextIds=new Set(mapped.map((o:any)=>o.id));
       if(firstLoad.current){knownOrders.current=nextIds;firstLoad.current=false;}
       else{
-        const incoming=mapped.filter((o:any)=>o.status==='waiter_notified'&&!knownOrders.current.has(o.id));
+        const incoming=mapped.filter((o:any)=>(o.status==='waiter_notified'||o.status==='new')&&!knownOrders.current.has(o.id));
         if(incoming.length) alertNewOrder();
         knownOrders.current=nextIds;
       }
@@ -160,9 +163,9 @@ export const WaiterPage: React.FC = () => {
     finally{setLoading(false);}
   };
 
-  const act=async(orderId:string,action:'take'|'prepare'|'serve'|'cancel')=>{
+  const act=async(orderId:string)=>{
     setBusyOrder(orderId);setError(null);
-    const rpc=action==='take'?'waiter_take_order':action==='prepare'?'waiter_start_preparing':action==='cancel'?'waiter_cancel_order':'waiter_complete_order';
+    const rpc='waiter_take_order';
     try{
       const {data,error}=await supabase.rpc(rpc,{p_order_id:orderId});
       if(error)throw error;
@@ -174,6 +177,7 @@ export const WaiterPage: React.FC = () => {
 
   const enableSound=async()=>{
     try{
+      if('Notification' in window && Notification.permission==='default') await Notification.requestPermission();
       const Ctx=window.AudioContext||(window as any).webkitAudioContext;
       if(!Ctx)throw new Error('الصوت غير مدعوم في هذا المتصفح.');
       const ctx=new Ctx();await ctx.resume();audioRef.current=ctx;setSoundEnabled(true);
@@ -205,7 +209,7 @@ export const WaiterPage: React.FC = () => {
   );
 
   const pending=orders.filter(o=>o.status==='waiter_notified'||o.status==='new');
-  const mine=orders.filter(o=>o.status==='taken'||o.status==='preparing');
+  const mine=orders.filter(o=>o.status==='taken');
   const focused=focusedOrder===null?null:orders.find(o=>o.order_number===focusedOrder)||null;
   const card=(o:WaiterOrder)=>(
     <article id={`order-${o.order_number}`} key={o.id} className={`rounded-2xl border bg-[#1C1C1C] p-4 space-y-3 ${focusedOrder===o.order_number?'border-[#E84A27] ring-2 ring-[#E84A27]/20':'border-white/10'}`}>
@@ -218,9 +222,8 @@ export const WaiterPage: React.FC = () => {
       </div>
       {o.customer_note&&<p className="text-xs text-white/60">ملاحظة: {o.customer_note}</p>}
       <div className="grid grid-cols-2 gap-2">
-        {o.status==='waiter_notified'&&<button disabled={busyOrder===o.id} onClick={()=>void act(o.id,'take')} className="col-span-2 min-h-11 rounded-xl bg-[#E84A27] font-bold disabled:opacity-50">{busyOrder===o.id?'جارٍ الاستلام…':'استلام الطلب'}</button>}
-        {o.status==='taken'&&<><button disabled={busyOrder===o.id} onClick={()=>void act(o.id,'prepare')} className="min-h-11 rounded-xl bg-[#D4AF37] font-bold text-black disabled:opacity-50">بدء التحضير</button><button disabled={busyOrder===o.id} onClick={()=>void act(o.id,'cancel')} className="min-h-11 rounded-xl border border-red-500/30 bg-red-500/10 font-bold text-red-200 disabled:opacity-50">إلغاء</button></>}
-        {o.status==='preparing'&&<><button disabled={busyOrder===o.id} onClick={()=>void act(o.id,'serve')} className="min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 font-bold disabled:opacity-50"><Check className="h-4 w-4"/>تأكيد التقديم</button><button disabled={busyOrder===o.id} onClick={()=>void act(o.id,'cancel')} className="min-h-11 rounded-xl border border-red-500/30 bg-red-500/10 font-bold text-red-200 disabled:opacity-50">إلغاء</button></>}
+        {(o.status==='waiter_notified'||o.status==='new')&&<button disabled={busyOrder===o.id} onClick={()=>void act(o.id)} className="col-span-2 min-h-11 rounded-xl bg-[#E84A27] font-bold disabled:opacity-50">{busyOrder===o.id?'جارٍ الاستلام…':'استلام الطلب'}</button>}
+        {o.status==='taken'&&<p className="rounded-xl bg-emerald-500/10 px-3 py-2 text-center text-sm font-bold text-emerald-300">تم استلام الطلب — لا توجد إجراءات إضافية للنادل.</p>}
       </div>
     </article>
   );
@@ -233,7 +236,7 @@ export const WaiterPage: React.FC = () => {
       </header>
       <section className="mx-auto max-w-5xl space-y-5">
         <div className="flex flex-wrap gap-2">
-          <button onClick={()=>void enableSound()} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-bold">{soundEnabled?<Volume2 className="h-4 w-4 text-[#E84A27]"/>:<VolumeX className="h-4 w-4"/>}{soundEnabled?'الصوت مفعّل':'تفعيل صوت التنبيهات'}</button>
+          <button onClick={()=>void enableSound()} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-bold">{soundEnabled?<Volume2 className="h-4 w-4 text-[#E84A27]"/>:<VolumeX className="h-4 w-4"/>}{soundEnabled?'التنبيهات مفعّلة':'تفعيل التنبيهات الفورية'}</button>
           <button onClick={()=>setScannerOpen(v=>!v)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-bold"><ScanLine className="h-4 w-4"/>مسح QR الطلب</button>
         </div>
         {scannerOpen&&<div className="grid gap-3 rounded-2xl border border-[#D4AF37]/30 bg-[#1C1C1C] p-4 sm:grid-cols-2">
@@ -243,7 +246,7 @@ export const WaiterPage: React.FC = () => {
         {error&&<p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">{error}</p>}
         {focusedOrder!==null&&<div className="flex items-center justify-between rounded-xl border border-[#E84A27]/25 bg-[#E84A27]/10 p-3 text-sm"><span>الطلب المحدد: <strong>#{focusedOrder}</strong></span><button onClick={()=>setFocusedOrder(null)} className="text-xs text-[#E84A27]">إلغاء التحديد</button></div>}
         <div><h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Clock3 className="h-5 w-5 text-[#D4AF37]"/>طلبات جديدة <span className="text-[#D4AF37]">({pending.length})</span></h2>{pending.length===0?<p className="rounded-xl border border-dashed border-white/10 p-5 text-sm text-white/45">لا توجد طلبات جديدة حالياً.</p>:<div className="grid gap-4 md:grid-cols-2">{pending.map(card)}</div>}</div>
-        <div><h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Utensils className="h-5 w-5 text-[#D4AF37]"/>طلبات مستلمة وقيد التحضير <span className="text-[#D4AF37]">({mine.length})</span></h2>{mine.length===0?<p className="rounded-xl border border-dashed border-white/10 p-5 text-sm text-white/45">لا توجد طلبات مستلمة حالياً.</p>:<div className="grid gap-4 md:grid-cols-2">{mine.map(card)}</div>}</div>
+        <div><h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Utensils className="h-5 w-5 text-[#D4AF37]"/>طلبات تم استلامها <span className="text-[#D4AF37]">({mine.length})</span></h2>{mine.length===0?<p className="rounded-xl border border-dashed border-white/10 p-5 text-sm text-white/45">لا توجد طلبات مستلمة حالياً.</p>:<div className="grid gap-4 md:grid-cols-2">{mine.map(card)}</div>}</div>
         <div className="flex items-center gap-2 text-[11px] text-white/35"><CircleCheck className="h-4 w-4"/>تحديث مباشر عبر Supabase Realtime · {loading?'جارٍ التحديث…':'متصل'}</div>
       </section>
     </main>
