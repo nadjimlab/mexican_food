@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, Check, ChefHat, CircleCheck, Clock3, LogOut, RefreshCw, ScanLine, Volume2, VolumeX, UserRound, Utensils } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { PWAInstallButton } from '../components/common/PWAInstallButton';
 
 type OrderStatus = 'new' | 'waiter_notified' | 'taken' | 'preparing' | 'served' | 'cancelled';
 type OrderRow = {
@@ -232,7 +233,7 @@ export const WaiterPage: React.FC = () => {
     <main className="min-h-dvh bg-[#101010] p-4 text-white sm:p-6">
       <header className="mx-auto mb-5 flex max-w-5xl items-center justify-between gap-3">
         <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-[#E84A27]/20"><ChefHat className="text-[#D4AF37]"/></div><div><h1 className="text-xl font-black">طلبات المطعم</h1><p className="text-xs text-white/50">واجهة النادل · داخل المطعم فقط</p></div></div>
-        <div className="flex gap-2"><button onClick={()=>void refresh()} className="grid min-h-11 min-w-11 place-items-center rounded-xl bg-white/10" aria-label="تحديث"><RefreshCw className="h-4 w-4"/></button><button onClick={()=>void supabase.auth.signOut()} className="grid min-h-11 min-w-11 place-items-center rounded-xl bg-white/10" aria-label="خروج"><LogOut className="h-4 w-4"/></button></div>
+        <div className="flex flex-wrap items-center justify-end gap-2"><PWAInstallButton app="waiter" /><button onClick={()=>void refresh()} className="grid min-h-11 min-w-11 place-items-center rounded-xl bg-white/10" aria-label="تحديث"><RefreshCw className="h-4 w-4"/></button><button onClick={()=>void supabase.auth.signOut()} className="grid min-h-11 min-w-11 place-items-center rounded-xl bg-white/10" aria-label="خروج"><LogOut className="h-4 w-4"/></button></div>
       </header>
       <section className="mx-auto max-w-5xl space-y-5">
         <div className="flex flex-wrap gap-2">
