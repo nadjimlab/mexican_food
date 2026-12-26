@@ -1,14 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowRight, ClipboardList, Facebook, Instagram, MessageCircle, Music2, Search, Sparkles, UtensilsCrossed, X } from 'lucide-react';
+import { ArrowRight, ClipboardList, Facebook, Instagram, LayoutGrid, MessageCircle, Music2, Search, Sparkles, UtensilsCrossed, Clapperboard, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatDZD, tText, UI_STRINGS } from '../i18n/translations';
 import { OfflineIndicator } from '../components/common/PWAHelpers';
 import { MenuHeader } from '../components/menu/MenuHeader';
-import { HeroSection } from '../components/menu/HeroSection';
-import { FeaturedAndOffers } from '../components/menu/FeaturedAndOffers';
 import { ProductCard } from '../components/menu/ProductCard';
 import { ProductReels } from '../components/menu/ProductReels';
+import { BrandLogo } from '../components/common/BrandLogo';
 import { ProductDetailModal } from '../components/menu/ProductDetailModal';
 import { SelectionDrawer } from '../components/menu/SelectionDrawer';
 import type { Product } from '../types/restaurant';
@@ -42,6 +41,7 @@ export const MenuPage: React.FC = () => {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectionOpen, setSelectionOpen] = useState(false);
   const [menuStarted, setMenuStarted] = useState(false);
+  const [menuView, setMenuView] = useState<'grid' | 'reels'>('grid');
 
   const [tableToken] = useState(() => new URLSearchParams(window.location.hash.replace(/^#/, '')).get('token') || '');
   useEffect(() => {
@@ -117,7 +117,7 @@ export const MenuPage: React.FC = () => {
           <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_70%_20%,rgba(232,74,39,0.16),transparent_45%)]" />
           <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-between px-6 pb-10 pt-14 sm:px-10">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-black tracking-[0.35em] text-[#E84A27]">MF39 / MEXICAN FOOD</span>
+              <BrandLogo name=" " logoUrl="/mf39-official-logo.jpg" compact />
               <span className="rounded-full border border-white/20 bg-black/30 px-4 py-2 text-xs text-white/85 backdrop-blur-md">
                 {lang === 'ar' ? `طاولة ${tableResolution.table?.label || tableResolution.table?.code || ''}` : lang === 'fr' ? `Table ${tableResolution.table?.label || tableResolution.table?.code || ''}` : `Table ${tableResolution.table?.label || tableResolution.table?.code || ''}`}
               </span>
@@ -165,18 +165,17 @@ export const MenuPage: React.FC = () => {
       ) : (
       <>
       <main className="flex-1 pb-24 sm:pb-16">
-        <HeroSection tableResolution={tableResolution} />
-
-        <FeaturedAndOffers onSelectProduct={setSelectedProduct} />
-
-        <ProductReels products={products.filter((product) => product.isAvailable)} lang={lang} onSelect={setSelectedProduct} />
 
         {/* Catalog Section */}
         <section id="catalog" className="container-fluid pt-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-            <h2 className="font-display text-fluid-h2 font-bold tracking-tight text-white">
-              {dict.menuCatalog}
-            </h2>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-display text-fluid-h2 font-bold tracking-tight text-white">{dict.menuCatalog}</h2>
+              <div className="inline-flex shrink-0 rounded-xl border border-white/10 bg-[#171310] p-1" role="group" aria-label={lang === 'ar' ? 'طريقة عرض القائمة' : lang === 'fr' ? 'Affichage du menu' : 'Menu view'}>
+                <button type="button" onClick={() => setMenuView('grid')} aria-pressed={menuView === 'grid'} className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition ${menuView === 'grid' ? 'bg-[#E84A27] text-white shadow' : 'text-white/60 hover:text-white'}`}><LayoutGrid className="h-4 w-4" />{lang === 'ar' ? 'شبكة' : lang === 'fr' ? 'Grille' : 'Grid'}</button>
+                <button type="button" onClick={() => setMenuView('reels')} aria-pressed={menuView === 'reels'} className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition ${menuView === 'reels' ? 'bg-[#E84A27] text-white shadow' : 'text-white/60 hover:text-white'}`}><Clapperboard className="h-4 w-4" />Reels</button>
+              </div>
+            </div>
 
             {/* Search Input */}
             <div className="relative w-full md:w-80 lg:w-96">
@@ -288,16 +287,15 @@ export const MenuPage: React.FC = () => {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6">
-              {filteredProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  categoryName={getCategoryName(product.categoryId)}
-                  onSelect={setSelectedProduct}
-                />
-              ))}
-            </div>
+            menuView === 'grid' ? (
+              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-6">
+                {filteredProducts.map((product) => (
+                  <ProductCard key={product.id} product={product} categoryName={getCategoryName(product.categoryId)} onSelect={setSelectedProduct} />
+                ))}
+              </div>
+            ) : (
+              <ProductReels products={filteredProducts.filter((product) => product.isAvailable)} lang={lang} onSelect={setSelectedProduct} />
+            )
           )}
         </section>
       </main>
