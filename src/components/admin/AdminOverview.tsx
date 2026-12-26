@@ -187,6 +187,34 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
           )}
         </div>
       </div>
+
+      {/* Dining tables are surfaced directly on the dashboard for quick access. */}
+      <section className="rounded-2xl bg-[#1C1C1C] border border-white/10 overflow-hidden">
+        <div className="px-4 sm:px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3">
+          <div>
+            <h3 className="text-base font-bold text-white">{lang === 'ar' ? 'طاولات المطعم' : lang === 'fr' ? 'Tables du restaurant' : 'Restaurant tables'}</h3>
+            <p className="mt-1 text-xs text-[#BDBDBD]">{tables.filter((table) => table.qrType === 'table').length} {lang === 'ar' ? 'طاولة مسجلة' : lang === 'fr' ? 'tables enregistrées' : 'registered tables'}</p>
+          </div>
+          <button type="button" onClick={onNavigateQr} className="min-h-[42px] rounded-xl bg-[#E84A27] px-4 text-xs font-bold text-white">
+            {lang === 'ar' ? 'إدارة الطاولات و QR' : lang === 'fr' ? 'Gérer les tables et QR' : 'Manage tables & QR'}
+          </button>
+        </div>
+        {tables.filter((table) => table.qrType === 'table').length === 0 ? (
+          <p className="p-5 text-sm text-[#BDBDBD]">{lang === 'ar' ? 'لا توجد طاولات مسجلة حالياً.' : lang === 'fr' ? 'Aucune table enregistrée.' : 'No tables registered yet.'}</p>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 p-3 sm:p-4">
+            {tables.filter((table) => table.qrType === 'table').sort((x, y) => x.code.localeCompare(y.code)).map((table) => (
+              <button key={table.id} type="button" onClick={onNavigateQr} className="min-w-0 rounded-xl border border-white/10 bg-[#101010] p-3 text-start hover:border-[#D4AF37]/50">
+                <span className="block font-mono-num text-lg font-bold text-white">{table.code}</span>
+                <span className="mt-1 block truncate text-xs text-[#BDBDBD]">{tText(table.label, lang)}</span>
+                <span className={`mt-2 inline-flex rounded-full px-2 py-1 text-[10px] font-semibold ${table.isActive ? 'bg-emerald-500/10 text-emerald-300' : 'bg-white/10 text-white/50'}`}>
+                  {table.isActive ? (lang === 'ar' ? 'نشطة' : lang === 'fr' ? 'Active' : 'Active') : (lang === 'ar' ? 'متوقفة' : lang === 'fr' ? 'Inactive' : 'Inactive')}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 };
