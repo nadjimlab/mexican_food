@@ -161,7 +161,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
   const handleIssueQr = async (tbl: DiningTable) => {
     setIssuingTokenFor(tbl.id); setNotice(null);
     try {
-      const token = await issueTableQrToken(tbl.id);
+      const token = await issueTableQrToken(tbl.code);
       setQrTokens((previous) => ({ ...previous, [tbl.id]: token }));
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'تعذر إصدار رمز الطاولة.');
@@ -295,7 +295,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
   };
 
   const downloadSvg = async (tbl: DiningTable) => {
-    const fullUrl = `${normalizedOrigin}${tbl.targetPath}`;
+    const fullUrl = secureFullUrl(tbl);
     const qrCanvas = createMexicanQrCanvas(fullUrl, 620);
     const qrImageData = qrCanvas.toDataURL('image/png');
 
@@ -342,7 +342,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
       const x = 15 + col * 92;
       const y = 18 + row * 88;
       const tbl = activeTables[i];
-      const fullUrl = `${normalizedOrigin}${tbl.targetPath}`;
+      const fullUrl = secureFullUrl(tbl);
       const qrDataUrl = createMexicanQrCanvas(fullUrl, 400).toDataURL('image/png');
 
       docPdf.setDrawColor(215, 166, 42);
@@ -469,7 +469,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
       {/* QR Cards Grid (Print-Ready) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6">
         {tables.map((tbl) => {
-          const fullUrl = `${normalizedOrigin}${tbl.targetPath}`;
+          const fullUrl = secureTargetPath(tbl) ? secureFullUrl(tbl) : '';
           return (
             <div
               key={tbl.id}

@@ -504,8 +504,11 @@ export async function deletePromotion(id: string, title: string, actor: AdminAct
 
 // --- Secure dine-in orders and table QR credentials ---
 
-export async function issueTableQrToken(tableId: string): Promise<string> {
-  const { data, error } = await supabase.rpc('rotate_table_qr_token', { p_table_id: tableId });
+export async function issueTableQrToken(tableCode: string): Promise<string> {
+  const { data: table, error: lookupError } = await supabase.from('restaurant_tables').select('id').eq('code', tableCode).eq('is_active', true).single();
+  fail(lookupError, 'تعذر العثور على الطاولة النشطة.');
+  if (!table?.id) throw new Error('الطاولة غير موجودة.');
+  const { data, error } = await supabase.rpc('rotate_table_qr_token', { p_table_id: table.id });
   fail(error, 'تعذر إصدار رمز QR آمن للطاولة.');
   if (typeof data !== 'string' || data.length < 32) throw new Error('استجابة رمز QR غير صالحة.');
   return data;
