@@ -72,8 +72,26 @@ export const WaiterPage: React.FC = () => {
       const now=ctx.currentTime;play(880,now);play(1175,now+0.18);
     }
     if(typeof navigator!=='undefined' && 'vibrate' in navigator) navigator.vibrate?.([220,100,220]);
-    if(typeof window!=='undefined' && 'Notification' in window && Notification.permission==='granted') {
-      new Notification('MEXICAN FOOD 39 · طلب جديد', { body:'اكتمل طلب زبون جديد. افتح لوحة النادل لاستلامه.', tag:'mf39-new-order' });
+    if (
+      typeof window !== 'undefined' &&
+      'Notification' in window &&
+      Notification.permission === 'granted' &&
+      'serviceWorker' in navigator
+    ) {
+      void navigator.serviceWorker.ready
+        .then((registration) =>
+          registration.showNotification('MEXICAN FOOD 39 · طلب جديد', {
+            body: 'اكتمل طلب زبون جديد. افتح لوحة النادل لاستلامه.',
+            tag: 'mf39-new-order',
+            icon: '/pwa-192x192.png',
+            badge: '/pwa-192x192.png',
+            dir: 'rtl',
+            lang: 'ar',
+          }),
+        )
+        .catch((notificationError) => {
+          console.error('تعذر عرض إشعار الطلب الجديد:', notificationError);
+        });
     }
   },[soundEnabled]);
 
