@@ -117,9 +117,9 @@ export const MenuPage: React.FC = () => {
           <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_70%_20%,rgba(232,74,39,0.16),transparent_45%)]" />
           <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-between px-6 pb-10 pt-14 sm:px-10">
             <div className="flex items-center justify-between">
-              <BrandLogo name=" " logoUrl="/mf39-official-logo.jpg" compact />
+              <span className="text-[10px] font-semibold tracking-[0.18em] text-white/55">TABLE SERVICE</span>
               <span className="rounded-full border border-white/20 bg-black/30 px-4 py-2 text-xs text-white/85 backdrop-blur-md">
-                {lang === 'ar' ? `طاولة ${tableResolution.table?.label || tableResolution.table?.code || ''}` : lang === 'fr' ? `Table ${tableResolution.table?.label || tableResolution.table?.code || ''}` : `Table ${tableResolution.table?.label || tableResolution.table?.code || ''}`}
+                {lang === 'ar' ? `طاولة ${tableResolution.table?.code || ''}` : lang === 'fr' ? `Table ${tableResolution.table?.code || ''}` : `Table ${tableResolution.table?.code || ''}`}
               </span>
             </div>
             <div className="max-w-xl pb-6">
@@ -131,8 +131,8 @@ export const MenuPage: React.FC = () => {
                 {lang === 'ar' ? 'أهلاً وسهلاً بك في' : lang === 'fr' ? 'BIENVENUE CHEZ' : 'WELCOME TO'}
               </p>
               <h1 className="mf39-welcome-screen__title font-display text-5xl font-black leading-[1.05] tracking-tight sm:text-7xl">
-                {settings.restaurantName || 'Mexican Food 39'}
-                <span className="mt-2 block text-[#E84A27]">39.</span>
+                <span className="mf39-welcome-screen__title-main">MEXICAN FOOD</span>
+                <span className="mf39-welcome-screen__title-number">39</span>
               </h1>
               <p className="mt-5 max-w-md text-base leading-8 text-white/75 sm:text-lg">
                 {welcomeCopy || (lang === 'ar'
