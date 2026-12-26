@@ -13,6 +13,7 @@ import {
   QrCode,
   Settings,
   Sparkles,
+  Users,
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -27,8 +28,9 @@ import { AdminProducts } from '../components/admin/AdminProducts';
 import { AdminPromotions } from '../components/admin/AdminPromotions';
 import { AdminQRStudio } from '../components/admin/AdminQRStudio';
 import { AdminSettings } from '../components/admin/AdminSettings';
+import { AdminWaiters } from '../components/admin/AdminWaiters';
 
-type AdminTab = 'overview' | 'categories' | 'products' | 'promotions' | 'qr' | 'settings';
+type AdminTab = 'overview' | 'categories' | 'products' | 'promotions' | 'qr' | 'waiters' | 'settings';
 
 export const AdminPage: React.FC = () => {
   const {
@@ -158,6 +160,7 @@ export const AdminPage: React.FC = () => {
     { key: 'products', label: t.tabs.products, icon: <Package className="w-4 h-4 shrink-0" /> },
     { key: 'promotions', label: t.tabs.promotions, icon: <Sparkles className="w-4 h-4 shrink-0" /> },
     { key: 'qr', label: t.tabs.qr, icon: <QrCode className="w-4 h-4 shrink-0" /> },
+    { key: 'waiters', label: 'النادلون', icon: <Users className="w-4 h-4 shrink-0" /> },
     { key: 'settings', label: t.tabs.settings, icon: <Settings className="w-4 h-4 shrink-0" /> },
   ];
 
@@ -386,6 +389,7 @@ export const AdminPage: React.FC = () => {
                 isSeeded={isDatabaseSeeded}
               />
             )}
+            {tab === 'waiters' && <AdminWaiters isOwner={authUser?.app_metadata?.role === 'owner'} />}
             {tab === 'settings' && (
               <AdminSettings
                 settings={settings}
