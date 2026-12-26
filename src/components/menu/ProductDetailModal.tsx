@@ -136,13 +136,13 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             <div className="absolute inset-0 z-[2] pointer-events-none bg-gradient-to-b from-black/45 via-transparent to-black/10" />
           </div>
           <div className="absolute inset-x-0 top-[48dvh] bottom-0 z-[2] pointer-events-none bg-gradient-to-b from-transparent via-[#090909]/45 to-[#090909]" />
-          <div className="absolute inset-x-0 top-0 z-[3] h-32 bg-gradient-to-b from-black/45 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-[3] h-32 bg-gradient-to-b from-black/45 to-transparent" />
           <div className="absolute top-[max(1rem,env(safe-area-inset-top))] inset-x-4 flex items-center justify-between">
             <button
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="min-w-[48px] min-h-[48px] rounded-full border border-white/25 bg-black/45 hover:bg-black/70 backdrop-blur-xl text-white flex items-center justify-center shadow-lg transition-colors cursor-pointer"
+              className="relative z-[4] min-w-[48px] min-h-[48px] rounded-full border border-white/25 bg-black/45 hover:bg-black/70 backdrop-blur-xl text-white flex items-center justify-center shadow-lg transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
