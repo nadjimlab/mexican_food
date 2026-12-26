@@ -328,6 +328,7 @@ export const MenuPage: React.FC = () => {
         open={selectionOpen}
         onClose={() => setSelectionOpen(false)}
         tableResolution={tableResolution}
+        tableToken={searchParams.get('token') || ''}
       />
     </div>
   );

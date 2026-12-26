@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+
 import QRCode from 'qrcode';
 import { jsPDF } from 'jspdf';
-import { Download, Edit2, ExternalLink, FileText, Plus, Power, Printer, RefreshCw, Trash2, X } from 'lucide-react';
+import { Download, Edit2, ExternalLink, FileText, Plus, Power, Printer, QrCode, RefreshCw, Trash2, X } from 'lucide-react';
 import { ADMIN_STRINGS } from '../../i18n/adminTranslations';
 import { tText } from '../../i18n/translations';
-import { deleteTable, saveTable } from '../../services/supabaseService';
+import { deleteTable, issueTableQrToken, saveTable } from '../../services/supabaseService';
 import type { AdminActor, DiningTable, Language, QRType, RestaurantSettings } from '../../types/restaurant';
 
 interface AdminQRStudioProps {
@@ -146,8 +146,27 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
   const [editingTable, setEditingTable] = useState<Omit<DiningTable, 'createdAt' | 'updatedAt'> | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [qrTokens, setQrTokens] = useState<Record<string, string>>({});
+  const [issuingTokenFor, setIssuingTokenFor] = useState<string | null>(null);
 
   const normalizedOrigin = baseUrl.replace(/\/+$/, '');
+  const secureTargetPath = (tbl: DiningTable) => qrTokens[tbl.id]
+    ? `/menu?table=${encodeURIComponent(tbl.code)}&token=${encodeURIComponent(qrTokens[tbl.id])}`
+    : null;
+  const secureFullUrl = (tbl: DiningTable) => {
+    const path = secureTargetPath(tbl);
+    if (!path) throw new Error('أصدر رمز QR الآمن للطاولة أولاً.');
+    return `${normalizedOrigin}${path}`;
+  };
+  const handleIssueQr = async (tbl: DiningTable) => {
+    setIssuingTokenFor(tbl.id); setNotice(null);
+    try {
+      const token = await issueTableQrToken(tbl.id);
+      setQrTokens((previous) => ({ ...previous, [tbl.id]: token }));
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'تعذر إصدار رمز الطاولة.');
+    } finally { setIssuingTokenFor(null); }
+  };
 
   useEffect(() => {
     localStorage.setItem('mf39_qr_base_url', baseUrl);
@@ -235,7 +254,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
   };
 
   const downloadPng = async (tbl: DiningTable) => {
-    const fullUrl = `${normalizedOrigin}${tbl.targetPath}`;
+    const fullUrl = secureFullUrl(tbl);
     const canvas = document.createElement('canvas');
     const size = 760;
     canvas.width = size;
@@ -302,6 +321,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
 
   const exportA4PdfSheet = async () => {
     const activeTables = tables.filter((tbl) => tbl.isActive);
+    if (activeTables.some((tbl) => !qrTokens[tbl.id])) { setNotice('أصدر رمز QR آمن لكل طاولة نشطة قبل تصدير ملف PDF.'); return; }
     if (activeTables.length === 0) {
       setNotice(t.noActiveTablesPdf);
       return;
@@ -484,27 +504,28 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
                 <div className="text-xs text-[#BDBDBD] print:text-black">{tText(tbl.label, lang)}</div>
               </div>
 
-              <ResponsiveQRCanvas value={fullUrl} code={tbl.code} generatingLabel={t.generating} />
+              {fullUrl ? <ResponsiveQRCanvas value={fullUrl} code={tbl.code} generatingLabel={t.generating} /> : (
+                <div className="w-full max-w-[192px] aspect-square rounded-2xl border border-dashed border-amber-500/40 bg-amber-500/5 flex flex-col items-center justify-center gap-2 p-4">
+                  <QrCode className="w-8 h-8 text-amber-300" />
+                  <span className="text-xs text-amber-100">QR غير مُفعّل بعد</span>
+                </div>
+              )}
 
-              <Link
-                to={tbl.targetPath}
-                className="no-print inline-flex items-center justify-center gap-1.5 min-h-[40px] w-full px-3 rounded-xl bg-[#E53935]/15 border border-[#E53935]/40 text-xs font-semibold text-white hover:bg-[#E53935] transition-colors"
-              >
-                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                <span>{t.openMenuBtn}</span>
-              </Link>
+              {fullUrl ? <a href={secureTargetPath(tbl) || undefined} target="_blank" rel="noreferrer" className="no-print inline-flex items-center justify-center gap-1.5 min-h-[40px] w-full px-3 rounded-xl bg-[#E53935]/15 border border-[#E53935]/40 text-xs font-semibold text-white hover:bg-[#E53935] transition-colors">
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" /><span>{t.openMenuBtn}</span>
+              </a> : <button type="button" onClick={() => void handleIssueQr(tbl)} disabled={!tbl.isActive || issuingTokenFor === tbl.id} className="no-print w-full min-h-[40px] rounded-xl bg-[#176B3A] disabled:opacity-50 text-xs font-bold text-white">{issuingTokenFor === tbl.id ? 'جارٍ إصدار الرمز…' : 'إصدار QR آمن للطاولة'}</button>}
 
               <div className="w-full flex flex-wrap items-center justify-center gap-2 pt-2 border-t border-white/10 no-print">
                 <button
                   type="button"
-                  onClick={() => void downloadPng(tbl)}
+                  onClick={() => void downloadPng(tbl)} disabled={!qrTokens[tbl.id]}
                   className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-2.5 rounded-xl bg-[#101010] border border-white/15 text-xs font-semibold text-white hover:border-[#D4AF37] cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5 shrink-0" /> PNG
                 </button>
                 <button
                   type="button"
-                  onClick={() => void downloadSvg(tbl)}
+                  onClick={() => void downloadSvg(tbl)} disabled={!qrTokens[tbl.id]}
                   className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-2.5 rounded-xl bg-[#101010] border border-white/15 text-xs font-semibold text-white hover:border-[#D4AF37] cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5 shrink-0" /> SVG

@@ -1,14 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ArrowLeft, CheckCircle2, Clock3, MapPin, ShieldCheck } from 'lucide-react';
 import type { Language, SelectionItem } from '../../types/restaurant';
 import { formatDZD, tText } from '../../i18n/translations';
 import { ProductVisual } from '../common/ProductVisual';
+import { submitDineInOrder } from '../../services/supabaseService';
 
 interface Props {
   lang: Language;
   items: SelectionItem[];
   tableLabel: string;
   onBack: () => void;
+  tableToken: string;
+  onOrderSubmitted: () => void;
 }
 
 const copy = {
@@ -38,7 +41,17 @@ const copy = {
   },
 };
 
-export const CustomerOrderReview: React.FC<Props> = ({ lang, items, tableLabel, onBack }) => {
+export const CustomerOrderReview: React.FC<Props> = ({ lang, items, tableLabel, tableToken, onBack, onOrderSubmitted }) => {
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [confirmedOrder, setConfirmedOrder] = useState<number | null>(null);
+  const handleSubmit = async () => {
+    if (submitting || confirmedOrder !== null) return;
+    setSubmitting(true); setSubmitError(null);
+    try { const result = await submitDineInOrder(tableToken, items); setConfirmedOrder(result.orderNumber); }
+    catch (error) { setSubmitError(error instanceof Error ? error.message : 'تعذر إرسال الطلب.'); }
+    finally { setSubmitting(false); }
+  };
   const text = copy[lang];
   const total = items.reduce((sum, item) => {
     const base = item.product.discountPrice !== null && item.product.discountPrice > 0 && item.product.discountPrice < item.product.price
@@ -99,11 +112,23 @@ export const CustomerOrderReview: React.FC<Props> = ({ lang, items, tableLabel, 
         <p className="text-xs leading-relaxed text-[#BDBDBD]">{text.serviceDesc}</p>
       </div>
 
-      <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 space-y-2">
-        <div className="flex items-center gap-2 text-sm font-bold text-amber-200"><Clock3 className="w-4 h-4" />{text.pending}</div>
-        <p className="text-xs leading-relaxed text-amber-100/80">{text.pendingDesc}</p>
-      </div>
-      <button type="button" disabled className="w-full min-h-12 rounded-xl bg-white/10 text-[#BDBDBD] font-bold cursor-not-allowed">{text.next}</button>
+      {confirmedOrder !== null ? (
+        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 space-y-2">
+          <div className="font-bold text-emerald-200">تم إرسال طلبك بنجاح</div>
+          <div className="text-white">رقم الطلب: #{confirmedOrder}</div>
+          <p className="text-xs text-emerald-100/80">وصل الطلب إلى نظام المطعم. سيقوم النادل باستلامه.</p>
+          <button type="button" onClick={onOrderSubmitted} className="w-full min-h-11 rounded-xl bg-emerald-600 text-white font-bold">حسناً</button>
+        </div>
+      ) : (
+        <>
+          <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 space-y-2">
+            <div className="flex items-center gap-2 text-sm font-bold text-amber-200"><Clock3 className="w-4 h-4" />{text.pending}</div>
+            <p className="text-xs leading-relaxed text-amber-100/80">{text.pendingDesc}</p>
+          </div>
+          {submitError && <p role="alert" className="text-sm text-red-300">{submitError}</p>}
+          <button type="button" onClick={() => void handleSubmit()} disabled={submitting || !tableToken} className="w-full min-h-12 rounded-xl bg-[#176B3A] disabled:bg-white/10 disabled:text-white/40 text-white font-bold">{submitting ? "جارٍ إرسال الطلب…" : text.next}</button>
+        </>
+      )}
       <button type="button" onClick={onBack} className="w-full min-h-11 text-sm text-white/80">{text.back}</button>
     </section>
   );
