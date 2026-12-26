@@ -117,21 +117,25 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         className="relative w-full h-[100dvh] sm:h-[96dvh] sm:max-w-2xl bg-[#090909] sm:border sm:border-white/10 sm:rounded-[30px] overflow-hidden shadow-[0_-18px_70px_rgba(0,0,0,0.55)]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Full-screen product photography */}
+        {/* Product photography: dedicated upper stage keeps the full dish visible on phones */}
         <div className="absolute inset-0 bg-[#090909]">
-          <ProductVisual
-            src={images[selectedImageIdx] || product.imageUrl}
-            alt=""
-            categoryId={product.categoryId}
-            className="absolute inset-0 !h-full !w-full !object-cover blur-2xl scale-110 opacity-35"
-          />
-          <ProductVisual
-            src={images[selectedImageIdx] || product.imageUrl}
-            alt={tText(product.name, lang)}
-            categoryId={product.categoryId}
-            className="absolute inset-0 z-[1] !h-full !w-full !object-contain px-2 pt-16 pb-[42dvh] sm:pb-[38dvh]"
-          />
-          <div className="absolute inset-0 z-[2] pointer-events-none bg-gradient-to-b from-black/25 via-transparent to-black/20" />
+          <div className="absolute inset-x-0 top-0 h-[62dvh] overflow-hidden bg-[#090909]">
+            <ProductVisual
+              src={images[selectedImageIdx] || product.imageUrl}
+              alt=""
+              categoryId={product.categoryId}
+              className="absolute inset-0 !h-full !w-full !object-cover blur-2xl scale-110 opacity-40"
+            />
+            <div className="absolute inset-0 bg-black/15" />
+            <ProductVisual
+              src={images[selectedImageIdx] || product.imageUrl}
+              alt={tText(product.name, lang)}
+              categoryId={product.categoryId}
+              className="absolute inset-0 z-[1] !h-full !w-full !object-contain px-3 pt-20 pb-3"
+            />
+            <div className="absolute inset-0 z-[2] pointer-events-none bg-gradient-to-b from-black/45 via-transparent to-black/10" />
+          </div>
+          <div className="absolute inset-x-0 top-[48dvh] bottom-0 z-[2] pointer-events-none bg-gradient-to-b from-transparent via-[#090909]/45 to-[#090909]" />
           <div className="absolute inset-x-0 top-0 z-[3] h-32 bg-gradient-to-b from-black/45 to-transparent" />
           <div className="absolute top-[max(1rem,env(safe-area-inset-top))] inset-x-4 flex items-center justify-between">
             <button
