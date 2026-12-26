@@ -7,6 +7,9 @@ import { MenuPage } from './pages/MenuPage';
 const AdminPage = lazy(() =>
   import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })),
 );
+const WaiterPage = lazy(() =>
+  import('./pages/WaiterPage').then((m) => ({ default: m.WaiterPage })),
+);
 const OfflinePage = lazy(() =>
   import('./pages/OfflinePage').then((m) => ({ default: m.OfflinePage })),
 );
@@ -27,6 +30,7 @@ export default function App() {
               <Route path="/" element={<Navigate to="/menu" replace />} />
               <Route path="/menu" element={<MenuPage />} />
               <Route path="/admin" element={<AdminPage />} />
+              <Route path="/waiter" element={<WaiterPage />} />
               <Route path="/offline" element={<OfflinePage />} />
               <Route path="*" element={<Navigate to="/menu" replace />} />
             </Routes>

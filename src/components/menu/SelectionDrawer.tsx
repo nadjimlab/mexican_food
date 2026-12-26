@@ -8,12 +8,14 @@ interface SelectionDrawerProps {
   open: boolean;
   onClose: () => void;
   tableResolution: TableResolution;
+  tableToken: string;
 }
 
 export const SelectionDrawer: React.FC<SelectionDrawerProps> = ({
   open,
   onClose,
   tableResolution,
+  tableToken,
 }) => {
   const {
     lang,
@@ -76,6 +78,8 @@ export const SelectionDrawer: React.FC<SelectionDrawerProps> = ({
               lang={lang}
               items={selection}
               tableLabel={tableResolution.table ? `${tableResolution.table.code} · ${tText(tableResolution.table.label, lang)}` : "—"}
+              tableToken={tableToken}
+              onOrderSubmitted={() => { clearSelection(); setReviewing(false); onClose(); }}
               onBack={() => setReviewing(false)}
             />
           ) : (<>

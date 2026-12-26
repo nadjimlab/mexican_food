@@ -502,6 +502,34 @@ export async function deletePromotion(id: string, title: string, actor: AdminAct
   await logAdminActivity(actor, 'DELETE_PROMOTION', 'promotions', title || id);
 }
 
+// --- Secure dine-in orders and table QR credentials ---
+
+export async function issueTableQrToken(tableCode: string): Promise<string> {
+  const { data: table, error: lookupError } = await supabase.from('restaurant_tables').select('id').eq('code', tableCode).eq('is_active', true).single();
+  fail(lookupError, 'تعذر العثور على الطاولة النشطة.');
+  if (!table?.id) throw new Error('الطاولة غير موجودة.');
+  const { data, error } = await supabase.rpc('rotate_table_qr_token', { p_table_id: table.id });
+  fail(error, 'تعذر إصدار رمز QR آمن للطاولة.');
+  if (typeof data !== 'string' || data.length < 32) throw new Error('استجابة رمز QR غير صالحة.');
+  return data;
+}
+
+export async function submitDineInOrder(tableToken: string, items: import('../types/restaurant').SelectionItem[], idempotencyKey: string): Promise<{ orderId: string; orderNumber: number; status: string; total: number; replayed: boolean }> {
+  if (!tableToken || tableToken.length < 32) throw new Error('امسح رمز QR الأصلي للطاولة قبل تأكيد الطلب.');
+  const payload = items.map((item) => ({
+    productId: item.product.id, quantity: item.quantity, variantId: item.variant?.id || null,
+    extraIds: item.selectedExtras.map((extra) => extra.id),
+    removedIngredients: (item.removedIngredients || []).map((ingredient) => ({ name: ingredient.name })),
+    note: item.instructions.slice(0, 200),
+  }));
+  const { data, error } = await supabase.rpc('submit_dine_in_order', {
+    p_table_token: tableToken, p_items: payload, p_idempotency_key: idempotencyKey, p_customer_note: null,
+  });
+  fail(error, 'تعذر إرسال الطلب. تحقق من اتصالك برمز الطاولة وحاول مجدداً.');
+  if (!data || typeof data.orderId !== 'string' || !Number.isFinite(Number(data.orderNumber))) throw new Error('لم تصل استجابة تأكيد صالحة من الخادم.');
+  return data;
+}
+
 // --- Dining tables & QR ---
 
 export async function saveTable(

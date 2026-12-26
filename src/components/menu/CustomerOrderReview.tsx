@@ -1,14 +1,17 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Clock3, MapPin, ShieldCheck } from 'lucide-react';
 import type { Language, SelectionItem } from '../../types/restaurant';
 import { formatDZD, tText } from '../../i18n/translations';
 import { ProductVisual } from '../common/ProductVisual';
+import { submitDineInOrder } from '../../services/supabaseService';
 
 interface Props {
   lang: Language;
   items: SelectionItem[];
   tableLabel: string;
   onBack: () => void;
+  tableToken: string;
+  onOrderSubmitted: () => void;
 }
 
 const copy = {
@@ -16,29 +19,40 @@ const copy = {
     title: 'مراجعة طلبك', subtitle: 'تأكد من اختياراتك قبل إرسالها إلى فريق المطعم.',
     table: 'طاولتك', items: 'تفاصيل الأطباق', total: 'المجموع التقديري',
     service: 'الخدمة داخل المطعم فقط', serviceDesc: 'لا نوفر التوصيل أو الطلبات الخارجية عبر هذه الصفحة.',
-    next: 'تأكيد الطلب', pending: 'إرسال الطلب غير متاح بعد',
-    pendingDesc: 'نعمل على ربط التأكيد الآمن بقاعدة البيانات. لن نعرض طلبك على أنه أُرسل قبل اكتمال الربط.',
-    back: 'العودة إلى السلة', note: 'ملاحظاتك للنادل', secure: 'الأسعار النهائية ستُراجع من الخادم عند تفعيل الطلبات.', without: 'بدون: ',
+    next: 'تأكيد الطلب', pending: 'سيصل الطلب إلى النادل فور تأكيده',
+    pendingDesc: 'بعد التأكيد، سيظهر طلبك مباشرة في شاشة النادل داخل المطعم.',
+    back: 'العودة إلى السلة', note: 'ملاحظاتك للنادل', secure: 'يتم التحقق من الأسعار النهائية وحسابها داخل قاعدة البيانات.', without: 'بدون: ',
   },
   fr: {
     title: 'Vérifier votre commande', subtitle: 'Vérifiez votre sélection avant son envoi à l’équipe.',
     table: 'Votre table', items: 'Détail des plats', total: 'Total estimé',
     service: 'Service sur place uniquement', serviceDesc: 'La livraison et les commandes externes ne sont pas disponibles.',
-    next: 'Confirmer la commande', pending: 'Envoi pas encore disponible',
-    pendingDesc: 'La confirmation sécurisée avec la base de données est en préparation. Aucun envoi ne sera simulé.',
-    back: 'Retour à la sélection', note: 'Notes pour le serveur', secure: 'Le serveur vérifiera les prix définitifs lorsque les commandes seront activées.', without: 'Sans : ',
+    next: 'Confirmer la commande', pending: 'La commande sera transmise au serveur dès confirmation',
+    pendingDesc: 'Après confirmation, la commande apparaît immédiatement dans l’espace serveur.',
+    back: 'Retour à la sélection', note: 'Notes pour le serveur', secure: 'Les prix finaux sont vérifiés et calculés dans la base de données.', without: 'Sans : ',
   },
   en: {
     title: 'Review your order', subtitle: 'Check your selection before sending it to the restaurant team.',
     table: 'Your table', items: 'Order details', total: 'Estimated total',
     service: 'Dine-in only', serviceDesc: 'Delivery and off-premises orders are not available here.',
-    next: 'Confirm order', pending: 'Order submission is not available yet',
-    pendingDesc: 'Secure database confirmation is being prepared. We will not pretend that an order was sent.',
-    back: 'Back to selection', note: 'Notes for the waiter', secure: 'Final prices will be verified by the server when ordering is enabled.', without: 'Without: ',
+    next: 'Confirm order', pending: 'Your order will reach the waiter after confirmation',
+    pendingDesc: 'After confirmation, your order appears immediately in the in-restaurant waiter workspace.',
+    back: 'Back to selection', note: 'Notes for the waiter', secure: 'Final prices are verified and calculated in the database.', without: 'Without: ',
   },
 };
 
-export const CustomerOrderReview: React.FC<Props> = ({ lang, items, tableLabel, onBack }) => {
+export const CustomerOrderReview: React.FC<Props> = ({ lang, items, tableLabel, tableToken, onBack, onOrderSubmitted }) => {
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [confirmedOrder, setConfirmedOrder] = useState<number | null>(null);
+  const idempotencyKey = useRef(crypto.randomUUID());
+  const handleSubmit = async () => {
+    if (submitting || confirmedOrder !== null) return;
+    setSubmitting(true); setSubmitError(null);
+    try { const result = await submitDineInOrder(tableToken, items, idempotencyKey.current); setConfirmedOrder(result.orderNumber); }
+    catch (error) { setSubmitError(error instanceof Error ? error.message : 'تعذر إرسال الطلب.'); }
+    finally { setSubmitting(false); }
+  };
   const text = copy[lang];
   const total = items.reduce((sum, item) => {
     const base = item.product.discountPrice !== null && item.product.discountPrice > 0 && item.product.discountPrice < item.product.price
@@ -99,11 +113,23 @@ export const CustomerOrderReview: React.FC<Props> = ({ lang, items, tableLabel, 
         <p className="text-xs leading-relaxed text-[#BDBDBD]">{text.serviceDesc}</p>
       </div>
 
-      <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 space-y-2">
-        <div className="flex items-center gap-2 text-sm font-bold text-amber-200"><Clock3 className="w-4 h-4" />{text.pending}</div>
-        <p className="text-xs leading-relaxed text-amber-100/80">{text.pendingDesc}</p>
-      </div>
-      <button type="button" disabled className="w-full min-h-12 rounded-xl bg-white/10 text-[#BDBDBD] font-bold cursor-not-allowed">{text.next}</button>
+      {confirmedOrder !== null ? (
+        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 space-y-2">
+          <div className="font-bold text-emerald-200">تم إرسال طلبك بنجاح</div>
+          <div className="text-white">رقم الطلب: #{confirmedOrder}</div>
+          <p className="text-xs text-emerald-100/80">وصل الطلب إلى نظام المطعم. سيقوم النادل باستلامه.</p>
+          <button type="button" onClick={onOrderSubmitted} className="w-full min-h-11 rounded-xl bg-emerald-600 text-white font-bold">حسناً</button>
+        </div>
+      ) : (
+        <>
+          <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 space-y-2">
+            <div className="flex items-center gap-2 text-sm font-bold text-amber-200"><Clock3 className="w-4 h-4" />{text.pending}</div>
+            <p className="text-xs leading-relaxed text-amber-100/80">{text.pendingDesc}</p>
+          </div>
+          {submitError && <p role="alert" className="text-sm text-red-300">{submitError}</p>}
+          <button type="button" onClick={() => void handleSubmit()} disabled={submitting || !tableToken} className="w-full min-h-12 rounded-xl bg-[#176B3A] disabled:bg-white/10 disabled:text-white/40 text-white font-bold">{submitting ? "جارٍ إرسال الطلب…" : text.next}</button>
+        </>
+      )}
       <button type="button" onClick={onBack} className="w-full min-h-11 text-sm text-white/80">{text.back}</button>
     </section>
   );
