@@ -601,3 +601,25 @@ export async function changeAdminEmail(nextEmail: string, currentPassword: strin
   const { error: updateError } = await supabase.auth.updateUser({ email: nextEmail });
   fail(updateError, 'تعذر إرسال رابط تأكيد البريد الجديد.');
 }
+
+
+export interface DineInOrderStatus {
+  orderNumber: number;
+  status: 'new' | 'waiter_notified' | 'taken' | 'preparing' | 'served' | 'cancelled';
+  total: number;
+  createdAt: string;
+  items: Array<{ name: Record<string, string>; quantity: number; lineTotal: number; note: string | null }>;
+}
+
+export async function getDineInOrderStatus(tableToken: string, orderNumber: number): Promise<DineInOrderStatus> {
+  if (!tableToken || tableToken.length < 32) throw new Error('رمز QR للطاولة غير صالح.');
+  const { data, error } = await supabase.rpc('get_dine_in_order_status', {
+    p_table_token: tableToken,
+    p_order_number: orderNumber,
+  });
+  fail(error, 'تعذر جلب حالة الطلب.');
+  if (!data || Number(data.orderNumber) !== orderNumber || !Array.isArray(data.items)) {
+    throw new Error('استجابة حالة الطلب غير صالحة.');
+  }
+  return data as DineInOrderStatus;
+}
