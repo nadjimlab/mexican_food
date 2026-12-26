@@ -7,8 +7,10 @@ import { deleteProduct, saveProduct, uploadImageAsset } from '../../services/sup
 import type { AdminActor, Category, Language, Product, ProductExtra, ProductIngredient, ProductVariant } from '../../types/restaurant';
 import { ProductVisual } from '../common/ProductVisual';
 
-function ingredientField(value: string | string[] | undefined): string {
-  return Array.isArray(value) ? value.join(', ') : value || '';
+function ingredientField(value: Product['ingredients'], language: Language): string {
+  if (typeof value === 'string') return value;
+  const localized = value?.[language];
+  return Array.isArray(localized) ? localized.join(', ') : localized || '';
 }
 
 interface AdminProductsProps {
@@ -486,13 +488,13 @@ export const AdminProducts: React.FC<AdminProductsProps> = ({
             <div className="space-y-2">
               <label className="block text-xs text-[#BDBDBD]">{t.ingredientsLabel}</label>
               <input
-                value={ingredientField(editing.ingredients?.fr)}
+                value={ingredientField(editing.ingredients, 'fr')}
                 onChange={(e) =>
                   setEditing({
                     ...editing,
                     ingredients: {
-                      ar: ingredientField(editing.ingredients?.ar),
-                      en: ingredientField(editing.ingredients?.en),
+                      ar: ingredientField(editing.ingredients, 'ar'),
+                      en: ingredientField(editing.ingredients, 'en'),
                       fr: e.target.value,
                     },
                   })
@@ -501,13 +503,13 @@ export const AdminProducts: React.FC<AdminProductsProps> = ({
                 className="w-full min-h-[44px] rounded-xl bg-[#101010] border border-white/10 px-3 text-sm text-white"
               />
               <input
-                value={ingredientField(editing.ingredients?.en)}
+                value={ingredientField(editing.ingredients, 'en')}
                 onChange={(e) =>
                   setEditing({
                     ...editing,
                     ingredients: {
-                      ar: ingredientField(editing.ingredients?.ar),
-                      fr: ingredientField(editing.ingredients?.fr),
+                      ar: ingredientField(editing.ingredients, 'ar'),
+                      fr: ingredientField(editing.ingredients, 'fr'),
                       en: e.target.value,
                     },
                   })
@@ -517,13 +519,13 @@ export const AdminProducts: React.FC<AdminProductsProps> = ({
               />
               <input
                 dir="rtl"
-                value={ingredientField(editing.ingredients?.ar)}
+                value={ingredientField(editing.ingredients, 'ar')}
                 onChange={(e) =>
                   setEditing({
                     ...editing,
                     ingredients: {
-                      fr: ingredientField(editing.ingredients?.fr),
-                      en: ingredientField(editing.ingredients?.en),
+                      fr: ingredientField(editing.ingredients, 'fr'),
+                      en: ingredientField(editing.ingredients, 'en'),
                       ar: e.target.value,
                     },
                   })
