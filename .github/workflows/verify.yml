@@ -6,6 +6,7 @@ on:
       - feature/premium-dine-in-experience
       - migration/supabase-only
       - development
+      - feature/full-dine-in-experience
   pull_request:
     branches:
       - main
