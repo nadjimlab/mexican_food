@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Clock3, MapPin, ShieldCheck } from 'lucide-react';
 import type { Language, SelectionItem } from '../../types/restaurant';
 import { formatDZD, tText } from '../../i18n/translations';
@@ -45,10 +45,11 @@ export const CustomerOrderReview: React.FC<Props> = ({ lang, items, tableLabel, 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<number | null>(null);
+  const idempotencyKey = useRef(crypto.randomUUID());
   const handleSubmit = async () => {
     if (submitting || confirmedOrder !== null) return;
     setSubmitting(true); setSubmitError(null);
-    try { const result = await submitDineInOrder(tableToken, items); setConfirmedOrder(result.orderNumber); }
+    try { const result = await submitDineInOrder(tableToken, items, idempotencyKey.current); setConfirmedOrder(result.orderNumber); }
     catch (error) { setSubmitError(error instanceof Error ? error.message : 'تعذر إرسال الطلب.'); }
     finally { setSubmitting(false); }
   };

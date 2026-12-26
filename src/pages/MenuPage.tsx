@@ -34,6 +34,14 @@ export const MenuPage: React.FC = () => {
   const [selectionOpen, setSelectionOpen] = useState(false);
   const [menuStarted, setMenuStarted] = useState(false);
 
+  const [tableToken] = useState(() => searchParams.get('token') || '');
+  useEffect(() => {
+    if (!searchParams.has('token')) return;
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete('token');
+    window.history.replaceState(window.history.state, '', `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`);
+  }, [searchParams]);
+
   const tableParam = searchParams.get('table');
   const tableResolution = useMemo(
     () => resolveTableFromCode(tableParam),
@@ -328,7 +336,7 @@ export const MenuPage: React.FC = () => {
         open={selectionOpen}
         onClose={() => setSelectionOpen(false)}
         tableResolution={tableResolution}
-        tableToken={searchParams.get('token') || ''}
+        tableToken={tableToken}
       />
     </div>
   );

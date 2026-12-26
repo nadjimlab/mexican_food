@@ -514,7 +514,7 @@ export async function issueTableQrToken(tableCode: string): Promise<string> {
   return data;
 }
 
-export async function submitDineInOrder(tableToken: string, items: import('../types/restaurant').SelectionItem[]): Promise<{ orderId: string; orderNumber: number; status: string; total: number; replayed: boolean }> {
+export async function submitDineInOrder(tableToken: string, items: import('../types/restaurant').SelectionItem[], idempotencyKey: string): Promise<{ orderId: string; orderNumber: number; status: string; total: number; replayed: boolean }> {
   if (!tableToken || tableToken.length < 32) throw new Error('امسح رمز QR الأصلي للطاولة قبل تأكيد الطلب.');
   const payload = items.map((item) => ({
     productId: item.product.id, quantity: item.quantity, variantId: item.variant?.id || null,
@@ -523,7 +523,7 @@ export async function submitDineInOrder(tableToken: string, items: import('../ty
     note: item.instructions.slice(0, 200),
   }));
   const { data, error } = await supabase.rpc('submit_dine_in_order', {
-    p_table_token: tableToken, p_items: payload, p_idempotency_key: crypto.randomUUID(), p_customer_note: null,
+    p_table_token: tableToken, p_items: payload, p_idempotency_key: idempotencyKey, p_customer_note: null,
   });
   fail(error, 'تعذر إرسال الطلب. تحقق من اتصالك برمز الطاولة وحاول مجدداً.');
   if (!data || typeof data.orderId !== 'string' || !Number.isFinite(Number(data.orderNumber))) throw new Error('لم تصل استجابة تأكيد صالحة من الخادم.');
