@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Edit2, Plus, Trash2, Upload, X } from 'lucide-react';
-import { GENERATED_IMAGES } from '../../data/demoSeed';
 import { ADMIN_STRINGS } from '../../i18n/adminTranslations';
 import { formatDZD, tText } from '../../i18n/translations';
 import { deleteProduct, saveProduct, uploadImageAsset } from '../../services/supabaseService';
@@ -71,8 +70,8 @@ export const AdminProducts: React.FC<AdminProductsProps> = ({
       description: { ar: '', fr: '', en: '' },
       ingredients: { ar: '', fr: '', en: '' },
       ingredientOptions: [],
-      imageUrl: GENERATED_IMAGES.burger,
-      galleryUrls: [GENERATED_IMAGES.burger],
+      imageUrl: '',
+      galleryUrls: [],
       price: 700,
       discountPrice: null,
       prepTimeMinutes: 12,
@@ -621,22 +620,6 @@ export const AdminProducts: React.FC<AdminProductsProps> = ({
                     />
                   </label>
                 </div>
-              </div>
-              <div className="flex flex-wrap gap-2 pt-1">
-                {Object.entries(GENERATED_IMAGES).map(([key, url]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setEditing({ ...editing, imageUrl: url })}
-                    className={`min-h-[36px] px-3 py-1 rounded-lg text-xs border cursor-pointer ${
-                      editing.imageUrl === url
-                        ? 'border-[#D4AF37] text-[#D4AF37]'
-                        : 'border-white/10 text-[#BDBDBD]'
-                    }`}
-                  >
-                    {key}
-                  </button>
-                ))}
               </div>
             </div>
 
