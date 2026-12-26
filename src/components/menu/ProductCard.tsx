@@ -31,9 +31,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, categoryName,
       role="button"
       tabIndex={0}
       aria-label={`${tText(product.name, lang)} — ${formatDZD(price, lang)}`}
-      className={`group flex min-w-0 flex-col overflow-hidden rounded-[24px] border border-white/[0.08] bg-[#171719] shadow-[0_14px_34px_rgba(0,0,0,0.30)] transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-1 hover:border-[#FF6321]/45 hover:shadow-[0_18px_42px_rgba(0,0,0,0.4)] ${!product.isAvailable ? 'opacity-65' : ''}`}
+      className={`group flex min-w-0 flex-col overflow-hidden rounded-[22px] border border-white/[0.10] bg-gradient-to-b from-[#1b1816] to-[#121110] shadow-[0_14px_34px_rgba(0,0,0,0.30)] transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-1 hover:border-[#FF6321]/45 hover:shadow-[0_18px_42px_rgba(0,0,0,0.4)] ${!product.isAvailable ? 'opacity-65' : ''}`}
     >
-      <div className="relative aspect-[5/4] w-full overflow-hidden bg-[#0B0B0C]">
+      <div className="relative aspect-[1/1] w-full overflow-hidden bg-[#0B0B0C]">
         <ProductVisual
           src={product.imageUrl}
           alt={tText(product.name, lang)}
@@ -65,18 +65,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, categoryName,
         )}
       </div>
 
-      <div className="flex flex-1 flex-col px-4 pb-4 pt-3.5 text-center sm:px-5 sm:pb-5">
+      <div className="flex flex-1 flex-col px-3 pb-3 pt-3 text-start sm:px-4 sm:pb-4">
         <h3 className="font-display text-xl font-black leading-tight text-white transition-colors group-hover:text-[#FF8A50] sm:text-2xl">
           {tText(product.name, lang)}
         </h3>
         {description && (
-          <p className="mx-auto mt-2 line-clamp-2 max-w-[38ch] text-[11px] leading-5 text-white/55 sm:text-xs">
+          <p className="mt-1.5 line-clamp-2 max-w-[38ch] text-[10px] leading-5 text-white/55 sm:text-xs">
             {description}
           </p>
         )}
 
         {ingredients.length > 0 && (
-          <div className="mt-3 flex min-h-6 flex-wrap justify-center gap-1.5">
+          <div className="mt-2 flex min-h-6 flex-wrap justify-start gap-1">
             {ingredients.slice(0, 3).map((ingredient) => (
               <span key={ingredient.id} className="rounded-full border border-white/[0.08] bg-black/25 px-2.5 py-1 text-[9px] font-medium text-white/55">
                 {tText(ingredient.name, lang)}
@@ -86,13 +86,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, categoryName,
           </div>
         )}
 
-        <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/[0.08] pt-3.5">
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-white/[0.08] pt-3">
           <div className="min-w-0 text-start">
             <span className="mb-0.5 block text-[9px] font-bold uppercase tracking-[.16em] text-white/40">
               {lang === 'ar' ? 'السعر' : lang === 'fr' ? 'PRIX' : 'PRICE'}
             </span>
             <div className="flex flex-wrap items-baseline gap-1.5">
-              <span className="font-mono-num text-lg font-black text-[#FF6321] sm:text-xl">{formatDZD(price, lang)}</span>
+              <span className="font-mono-num text-base font-black text-[#F5A623] sm:text-lg">{formatDZD(price, lang)}</span>
               {hasDiscount && <span className="font-mono-num text-[10px] text-white/35 line-through">{formatDZD(product.price, lang)}</span>}
             </div>
           </div>
@@ -100,9 +100,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, categoryName,
             type="button"
             disabled={!product.isAvailable}
             onClick={(event) => { event.stopPropagation(); onSelect(product); }}
-            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-[#FF6321] px-4 py-2.5 text-xs font-black text-[#17100C] shadow-[0_5px_18px_rgba(255,99,33,0.22)] transition-all hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/35"
+            className="inline-flex h-10 w-10 min-h-10 shrink-0 items-center justify-center rounded-xl border border-[#E84A27]/50 bg-[#E84A27]/15 p-0 text-[#F06A3A] shadow-[0_5px_18px_rgba(255,99,33,0.22)] transition-all hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/35"
           >
-            <span>{lang === 'ar' ? 'خصص طلبك' : lang === 'fr' ? 'Personnaliser' : 'Customize'}</span>
+            <span className="sr-only">{lang === 'ar' ? 'خصص طلبك' : lang === 'fr' ? 'Personnaliser' : 'Customize'}</span>
             <Plus className="h-4 w-4" />
           </button>
         </div>
