@@ -8,6 +8,7 @@ import { MenuHeader } from '../components/menu/MenuHeader';
 import { HeroSection } from '../components/menu/HeroSection';
 import { FeaturedAndOffers } from '../components/menu/FeaturedAndOffers';
 import { ProductCard } from '../components/menu/ProductCard';
+import { ProductReels } from '../components/menu/ProductReels';
 import { ProductDetailModal } from '../components/menu/ProductDetailModal';
 import { SelectionDrawer } from '../components/menu/SelectionDrawer';
 import type { Product } from '../types/restaurant';
@@ -160,6 +161,8 @@ export const MenuPage: React.FC = () => {
         <HeroSection tableResolution={tableResolution} />
 
         <FeaturedAndOffers onSelectProduct={setSelectedProduct} />
+
+        <ProductReels products={products.filter((product) => product.isAvailable)} lang={lang} onSelect={setSelectedProduct} />
 
         {/* Catalog Section */}
         <section id="catalog" className="container-fluid pt-8">
