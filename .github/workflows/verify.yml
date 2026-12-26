@@ -1,4 +1,5 @@
 name: Verify application
+# Keep this workflow active on the full dine-in feature branch.
 on:
   push:
     branches:
