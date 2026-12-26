@@ -199,7 +199,7 @@ export const WaiterPage: React.FC = () => {
         <label className="block text-sm">البريد الإلكتروني<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 p-3"/></label>
         <label className="block text-sm">كلمة المرور<input type="password" required value={password} onChange={e=>setPassword(e.target.value)} className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 p-3"/></label>
         {error&&<p role="alert" className="text-sm text-red-300">{error}</p>}
-        <button disabled={loading} className="min-h-12 w-full rounded-xl bg-[#176B3A] font-bold disabled:opacity-50">{loading?'جارٍ الدخول…':'تسجيل الدخول'}</button>
+        <button disabled={loading} className="min-h-12 w-full rounded-xl bg-[#E84A27] font-bold disabled:opacity-50">{loading?'جارٍ الدخول…':'تسجيل الدخول'}</button>
       </form>
     </main>
   );
@@ -208,17 +208,17 @@ export const WaiterPage: React.FC = () => {
   const mine=orders.filter(o=>o.status==='taken'||o.status==='preparing');
   const focused=focusedOrder===null?null:orders.find(o=>o.order_number===focusedOrder)||null;
   const card=(o:WaiterOrder)=>(
-    <article id={`order-${o.order_number}`} key={o.id} className={`rounded-2xl border bg-[#1C1C1C] p-4 space-y-3 ${focusedOrder===o.order_number?'border-[#D7FF45] ring-2 ring-[#D7FF45]/20':'border-white/10'}`}>
+    <article id={`order-${o.order_number}`} key={o.id} className={`rounded-2xl border bg-[#1C1C1C] p-4 space-y-3 ${focusedOrder===o.order_number?'border-[#E84A27] ring-2 ring-[#E84A27]/20':'border-white/10'}`}>
       <div className="flex items-start justify-between gap-3">
         <div><p className="font-mono-num text-2xl font-black">#{o.order_number}</p><p className="text-sm text-[#D4AF37]">الطاولة {o.tableCode}</p><span className="mt-2 inline-flex rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold text-white/80">{statusText[o.status]}</span></div>
-        <p className="font-mono-num font-bold text-[#D7FF45]">{Number(o.total).toLocaleString('fr-DZ')} دج</p>
+        <p className="font-mono-num font-bold text-[#E84A27]">{Number(o.total).toLocaleString('fr-DZ')} دج</p>
       </div>
       <div className="space-y-2 border-t border-white/10 pt-3">
         {o.items.map(it=><div key={it.id} className="flex justify-between gap-3 text-sm"><span>{it.product_name?.ar||it.product_name?.fr||it.product_name?.en||'طبق'} × {it.quantity}{it.note&&<small className="block text-white/45">{it.note}</small>}</span><span className="shrink-0 text-white/65">{Number(it.line_total).toLocaleString('fr-DZ')} دج</span></div>)}
       </div>
       {o.customer_note&&<p className="text-xs text-white/60">ملاحظة: {o.customer_note}</p>}
       <div className="grid grid-cols-2 gap-2">
-        {o.status==='waiter_notified'&&<button disabled={busyOrder===o.id} onClick={()=>void act(o.id,'take')} className="col-span-2 min-h-11 rounded-xl bg-[#176B3A] font-bold disabled:opacity-50">{busyOrder===o.id?'جارٍ الاستلام…':'استلام الطلب'}</button>}
+        {o.status==='waiter_notified'&&<button disabled={busyOrder===o.id} onClick={()=>void act(o.id,'take')} className="col-span-2 min-h-11 rounded-xl bg-[#E84A27] font-bold disabled:opacity-50">{busyOrder===o.id?'جارٍ الاستلام…':'استلام الطلب'}</button>}
         {o.status==='taken'&&<><button disabled={busyOrder===o.id} onClick={()=>void act(o.id,'prepare')} className="min-h-11 rounded-xl bg-[#D4AF37] font-bold text-black disabled:opacity-50">بدء التحضير</button><button disabled={busyOrder===o.id} onClick={()=>void act(o.id,'cancel')} className="min-h-11 rounded-xl border border-red-500/30 bg-red-500/10 font-bold text-red-200 disabled:opacity-50">إلغاء</button></>}
         {o.status==='preparing'&&<><button disabled={busyOrder===o.id} onClick={()=>void act(o.id,'serve')} className="min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 font-bold disabled:opacity-50"><Check className="h-4 w-4"/>تأكيد التقديم</button><button disabled={busyOrder===o.id} onClick={()=>void act(o.id,'cancel')} className="min-h-11 rounded-xl border border-red-500/30 bg-red-500/10 font-bold text-red-200 disabled:opacity-50">إلغاء</button></>}
       </div>
@@ -228,20 +228,20 @@ export const WaiterPage: React.FC = () => {
   return(
     <main className="min-h-dvh bg-[#101010] p-4 text-white sm:p-6">
       <header className="mx-auto mb-5 flex max-w-5xl items-center justify-between gap-3">
-        <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-[#176B3A]/20"><ChefHat className="text-[#D4AF37]"/></div><div><h1 className="text-xl font-black">طلبات المطعم</h1><p className="text-xs text-white/50">واجهة النادل · داخل المطعم فقط</p></div></div>
+        <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-[#E84A27]/20"><ChefHat className="text-[#D4AF37]"/></div><div><h1 className="text-xl font-black">طلبات المطعم</h1><p className="text-xs text-white/50">واجهة النادل · داخل المطعم فقط</p></div></div>
         <div className="flex gap-2"><button onClick={()=>void refresh()} className="grid min-h-11 min-w-11 place-items-center rounded-xl bg-white/10" aria-label="تحديث"><RefreshCw className="h-4 w-4"/></button><button onClick={()=>void supabase.auth.signOut()} className="grid min-h-11 min-w-11 place-items-center rounded-xl bg-white/10" aria-label="خروج"><LogOut className="h-4 w-4"/></button></div>
       </header>
       <section className="mx-auto max-w-5xl space-y-5">
         <div className="flex flex-wrap gap-2">
-          <button onClick={()=>void enableSound()} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-bold">{soundEnabled?<Volume2 className="h-4 w-4 text-[#D7FF45]"/>:<VolumeX className="h-4 w-4"/>}{soundEnabled?'الصوت مفعّل':'تفعيل صوت التنبيهات'}</button>
+          <button onClick={()=>void enableSound()} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-bold">{soundEnabled?<Volume2 className="h-4 w-4 text-[#E84A27]"/>:<VolumeX className="h-4 w-4"/>}{soundEnabled?'الصوت مفعّل':'تفعيل صوت التنبيهات'}</button>
           <button onClick={()=>setScannerOpen(v=>!v)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-bold"><ScanLine className="h-4 w-4"/>مسح QR الطلب</button>
         </div>
         {scannerOpen&&<div className="grid gap-3 rounded-2xl border border-[#D4AF37]/30 bg-[#1C1C1C] p-4 sm:grid-cols-2">
           <div className="overflow-hidden rounded-xl bg-black"><video ref={videoRef} muted playsInline className="aspect-video w-full object-cover"/><div className="p-2 text-center text-[11px] text-white/50"><Camera className="me-1 inline h-3.5 w-3.5"/>وجّه الكاميرا نحو QR الطلب</div></div>
-          <div className="flex flex-col justify-center gap-2"><label className="text-xs text-white/70">أو أدخل رقم الطلب يدوياً<input value={manualCode} onChange={e=>setManualCode(e.target.value)} placeholder="مثال: 1042" className="mt-1 min-h-11 w-full rounded-xl border border-white/10 bg-black/30 p-3 text-white"/></label><button onClick={openScannedOrder} className="min-h-11 rounded-xl bg-[#D7FF45] font-bold text-black">فتح الطلب</button></div>
+          <div className="flex flex-col justify-center gap-2"><label className="text-xs text-white/70">أو أدخل رقم الطلب يدوياً<input value={manualCode} onChange={e=>setManualCode(e.target.value)} placeholder="مثال: 1042" className="mt-1 min-h-11 w-full rounded-xl border border-white/10 bg-black/30 p-3 text-white"/></label><button onClick={openScannedOrder} className="min-h-11 rounded-xl bg-[#E84A27] font-bold text-black">فتح الطلب</button></div>
         </div>}
         {error&&<p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">{error}</p>}
-        {focusedOrder!==null&&<div className="flex items-center justify-between rounded-xl border border-[#D7FF45]/25 bg-[#D7FF45]/10 p-3 text-sm"><span>الطلب المحدد: <strong>#{focusedOrder}</strong></span><button onClick={()=>setFocusedOrder(null)} className="text-xs text-[#D7FF45]">إلغاء التحديد</button></div>}
+        {focusedOrder!==null&&<div className="flex items-center justify-between rounded-xl border border-[#E84A27]/25 bg-[#E84A27]/10 p-3 text-sm"><span>الطلب المحدد: <strong>#{focusedOrder}</strong></span><button onClick={()=>setFocusedOrder(null)} className="text-xs text-[#E84A27]">إلغاء التحديد</button></div>}
         <div><h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Clock3 className="h-5 w-5 text-[#D4AF37]"/>طلبات جديدة <span className="text-[#D4AF37]">({pending.length})</span></h2>{pending.length===0?<p className="rounded-xl border border-dashed border-white/10 p-5 text-sm text-white/45">لا توجد طلبات جديدة حالياً.</p>:<div className="grid gap-4 md:grid-cols-2">{pending.map(card)}</div>}</div>
         <div><h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Utensils className="h-5 w-5 text-[#D4AF37]"/>طلبات مستلمة وقيد التحضير <span className="text-[#D4AF37]">({mine.length})</span></h2>{mine.length===0?<p className="rounded-xl border border-dashed border-white/10 p-5 text-sm text-white/45">لا توجد طلبات مستلمة حالياً.</p>:<div className="grid gap-4 md:grid-cols-2">{mine.map(card)}</div>}</div>
         <div className="flex items-center gap-2 text-[11px] text-white/35"><CircleCheck className="h-4 w-4"/>تحديث مباشر عبر Supabase Realtime · {loading?'جارٍ التحديث…':'متصل'}</div>
