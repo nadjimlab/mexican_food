@@ -555,13 +555,13 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
           <p className="mt-1 text-xs text-[#BDBDBD]">{lang === 'ar' ? 'أضف طاولة من النموذج أعلاه، وستظهر هنا مباشرة.' : lang === 'fr' ? 'Ajoutez une table avec le formulaire ci-dessus.' : 'Add a table using the form above.'}</p>
         </div>
       ) : (
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6">
+      <div className="grid w-full min-w-0 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6 pb-[calc(7.5rem+env(safe-area-inset-bottom))] sm:pb-0">
         {displayTables.map((tbl) => {
           const fullUrl = secureTargetPath(tbl) ? secureFullUrl(tbl) : '';
           return (
             <div
               key={tbl.id}
-              className={`rounded-2xl bg-[#1C1C1C] border p-4 sm:p-5 flex flex-col items-center text-center space-y-4 print:border-black print:bg-white print:text-black min-w-0 transition-opacity ${
+              className={`w-full min-w-0 scroll-mt-24 rounded-2xl bg-[#1C1C1C] border p-4 sm:p-5 flex flex-col items-center text-center space-y-4 print:border-black print:bg-white print:text-black transition-opacity ${
                 tbl.isActive ? 'border-white/10' : 'border-white/5 opacity-60'
               }`}
             >
