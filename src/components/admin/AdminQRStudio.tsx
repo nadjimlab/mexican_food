@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 import QRCode from 'qrcode';
+import { supabase } from '../../lib/supabase';
 import { jsPDF } from 'jspdf';
 import { Download, Edit2, ExternalLink, FileText, Plus, Power, Printer, QrCode, RefreshCw, Trash2, X } from 'lucide-react';
 import { ADMIN_STRINGS } from '../../i18n/adminTranslations';
@@ -130,6 +131,52 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
   user,
 }) => {
   const t = ADMIN_STRINGS[lang].qr;
+  const [liveTables, setLiveTables] = useState<DiningTable[]>([]);
+  const [tableLoadError, setTableLoadError] = useState<string | null>(null);
+  const [tablesLoading, setTablesLoading] = useState(true);
+
+  const refreshTables = async () => {
+    setTablesLoading(true);
+    const { data, error } = await supabase
+      .from('restaurant_tables')
+      .select('*')
+      .eq('is_active', true)
+      .order('table_number', { ascending: true })
+      .limit(100);
+    if (error) {
+      setTableLoadError(error.message);
+      setTablesLoading(false);
+      return;
+    }
+    const rows = (data || []).map((row: Record<string, any>) => ({
+      id: row.legacy_id || row.id,
+      code: row.code || String(row.table_number),
+      label: typeof row.label === 'string'
+        ? { ar: row.label, fr: row.label, en: row.label }
+        : (row.legacy_payload?.label || { ar: '', fr: '', en: '' }),
+      zone: row.zone || 'Main Hall',
+      seats: row.seats ?? 4,
+      qrType: row.qr_type || 'table',
+      targetPath: row.target_path || '/menu',
+      isActive: row.is_active ?? true,
+    })) as DiningTable[];
+    setLiveTables(rows);
+    setTableLoadError(null);
+    setTablesLoading(false);
+  };
+
+  useEffect(() => {
+    void refreshTables();
+    const channel = supabase
+      .channel('admin-qr-tables-direct')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'restaurant_tables' }, () => {
+        void refreshTables();
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, []);
+
+  const displayTables = liveTables.length > 0 ? liveTables : tables;
   const [baseUrl, setBaseUrl] = useState<string>(() => {
     const saved = localStorage.getItem('mf39_qr_base_url');
     if (saved && !(saved.includes('localhost') && !window.location.origin.includes('localhost'))) {
@@ -338,7 +385,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
   };
 
   const exportA4PdfSheet = async () => {
-    const activeTables = tables.filter((tbl) => tbl.isActive);
+    const activeTables = displayTables.filter((tbl) => tbl.isActive);
     if (activeTables.some((tbl) => !qrTokens[tbl.id])) { setNotice('أصدر رمز QR آمن لكل طاولة نشطة قبل تصدير ملف PDF.'); return; }
     if (activeTables.length === 0) {
       setNotice(t.noActiveTablesPdf);
@@ -488,10 +535,17 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
       <div className="flex items-center justify-between gap-3">
         <div>
           <h4 className="text-base font-bold text-white">{lang === 'ar' ? 'الطاولات ورموز QR' : lang === 'fr' ? 'Tables et codes QR' : 'Tables & QR codes'}</h4>
-          <p className="mt-1 text-xs text-[#BDBDBD]">{tables.length} {lang === 'ar' ? 'عنصر مسجل' : lang === 'fr' ? 'éléments enregistrés' : 'registered items'}</p>
+          <p className="mt-1 text-xs text-[#BDBDBD]">{displayTables.length} {lang === 'ar' ? 'عنصر مسجل' : lang === 'fr' ? 'éléments enregistrés' : 'registered items'}</p>
         </div>
       </div>
-      {tables.length === 0 ? (
+      {tableLoadError ? (
+        <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200">
+          {lang === 'ar' ? 'تعذر تحميل الطاولات من قاعدة البيانات: ' : lang === 'fr' ? 'Impossible de charger les tables : ' : 'Could not load tables: '}{tableLoadError}
+          <button type="button" onClick={() => void refreshTables()} className="ms-2 underline">{lang === 'ar' ? 'إعادة المحاولة' : lang === 'fr' ? 'Réessayer' : 'Retry'}</button>
+        </div>
+      ) : tablesLoading && displayTables.length === 0 ? (
+        <div className="rounded-2xl border border-white/10 bg-[#1C1C1C] p-8 text-center text-sm text-[#BDBDBD]">{lang === 'ar' ? 'جارٍ تحميل الطاولات…' : lang === 'fr' ? 'Chargement des tables…' : 'Loading tables…'}</div>
+      ) : displayTables.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-white/15 bg-[#1C1C1C] p-8 text-center">
           <QrCode className="mx-auto mb-3 h-8 w-8 text-[#D4AF37]" />
           <p className="text-sm font-semibold text-white">{lang === 'ar' ? 'لم يتم العثور على طاولات' : lang === 'fr' ? 'Aucune table trouvée' : 'No tables found'}</p>
@@ -499,7 +553,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
         </div>
       ) : (
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6">
-        {tables.map((tbl) => {
+        {displayTables.map((tbl) => {
           const fullUrl = secureTargetPath(tbl) ? secureFullUrl(tbl) : '';
           return (
             <div
