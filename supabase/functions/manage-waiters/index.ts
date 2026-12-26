@@ -67,7 +67,9 @@ Deno.serve(async (req: Request) => {
       if (!existing) waiterId = "";
     }
     if (!waiterId) {
-      const { data: created, error } = await admin.from("waiters").insert({ display_name: displayName, is_active: true, auth_user_id: uid }).select("id").single();
+      const randomSecret = crypto.getRandomValues(new Uint8Array(32));
+      const pinHash = Array.from(randomSecret, (byte) => byte.toString(16).padStart(2, "0")).join("");
+      const { data: created, error } = await admin.from("waiters").insert({ display_name: displayName, pin_hash: pinHash, is_active: true, auth_user_id: uid }).select("id").single();
       if (error || !created) return response({ error: error?.message || "Could not create waiter record" }, 400);
       waiterId = created.id;
     } else {
