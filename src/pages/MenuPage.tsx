@@ -5,6 +5,7 @@ import { useApp } from '../context/AppContext';
 import { formatDZD, tText, UI_STRINGS } from '../i18n/translations';
 import { OfflineIndicator } from '../components/common/PWAHelpers';
 import { MenuHeader } from '../components/menu/MenuHeader';
+import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
 import { ProductCard } from '../components/menu/ProductCard';
 import { ProductReels } from '../components/menu/ProductReels';
 import { BrandLogo } from '../components/common/BrandLogo';
@@ -111,17 +112,24 @@ export const MenuPage: React.FC = () => {
       <OfflineIndicator />
       <MenuHeader onOpenSelection={() => setSelectionOpen(true)} minimal={menuStarted} />
 
-      {tableResolution.status === 'active' && !menuStarted ? (
+      {!menuStarted && (tableResolution.status === 'active' || tableResolution.status === 'none') ? (
         <section className="mf39-welcome-screen relative isolate flex min-h-[calc(100dvh-4rem)] flex-col justify-end overflow-hidden bg-[#090909]">
           {welcomeImage && <img src={welcomeImage} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-65" />}
           <div className="absolute inset-0 -z-10 bg-gradient-to-b from-black/65 via-black/30 to-black" />
           <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_70%_20%,rgba(232,74,39,0.16),transparent_45%)]" />
           <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-between px-6 pb-10 pt-14 sm:px-10">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-semibold tracking-[0.18em] text-white/55">TABLE SERVICE</span>
-              <span className="rounded-full border border-white/20 bg-black/30 px-4 py-2 text-xs text-white/85 backdrop-blur-md">
-                {lang === 'ar' ? `طاولة ${tableResolution.table?.code || ''}` : lang === 'fr' ? `Table ${tableResolution.table?.code || ''}` : `Table ${tableResolution.table?.code || ''}`}
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[10px] font-semibold tracking-[0.18em] text-white/65">
+                {tableResolution.status === 'active' ? 'TABLE SERVICE' : 'WELCOME'}
               </span>
+              <div className="flex items-center gap-2">
+                {tableResolution.status === 'active' && (
+                  <span className="rounded-full border border-white/20 bg-black/30 px-4 py-2 text-xs text-white/85 backdrop-blur-md">
+                    {lang === 'ar' ? `طاولة ${tableResolution.table?.code || ''}` : `Table ${tableResolution.table?.code || ''}`}
+                  </span>
+                )}
+                <LanguageSwitcher />
+              </div>
             </div>
             <div className="max-w-xl pb-6">
               <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#E84A27]/35 bg-[#E84A27]/10 px-4 py-2 text-[11px] font-bold tracking-[0.18em] text-[#E84A27] backdrop-blur-md">
