@@ -146,7 +146,14 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
   const [editingTable, setEditingTable] = useState<Omit<DiningTable, 'createdAt' | 'updatedAt'> | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [qrTokens, setQrTokens] = useState<Record<string, string>>({});
+  const [qrTokens, setQrTokens] = useState<Record<string, string>>(() => {
+    try {
+      const raw = sessionStorage.getItem('mf39_admin_qr_tokens_v1');
+      return raw ? JSON.parse(raw) as Record<string, string> : {};
+    } catch {
+      return {};
+    }
+  });
   const [issuingTokenFor, setIssuingTokenFor] = useState<string | null>(null);
 
   const normalizedOrigin = baseUrl.replace(/\/+$/, '');
@@ -171,6 +178,17 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
   useEffect(() => {
     localStorage.setItem('mf39_qr_base_url', baseUrl);
   }, [baseUrl]);
+
+  // Keep issued QR credentials while navigating between admin tabs or refreshing
+  // the same browser tab. Do not rotate credentials automatically: printed QRs
+  // must remain valid until an administrator explicitly reissues them.
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('mf39_admin_qr_tokens_v1', JSON.stringify(qrTokens));
+    } catch {
+      // QR cards remain usable for this mounted session if storage is unavailable.
+    }
+  }, [qrTokens]);
 
   useEffect(() => {
     if (!editingTable) return;
