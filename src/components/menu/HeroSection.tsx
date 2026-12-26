@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom';
 import { useApp, type TableResolution } from '../../context/AppContext';
 import { tText, UI_STRINGS } from '../../i18n/translations';
 import { LanguageSwitcher } from '../common/LanguageSwitcher';
-import { PWAInstallButton } from '../common/PWAHelpers';
 
 interface HeroSectionProps {
   tableResolution: TableResolution;
@@ -27,7 +26,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ tableResolution }) => 
       <div className="container-fluid relative z-10">
         <div className="mf39-hero-classic__utility">
           <LanguageSwitcher />
-          <PWAInstallButton />
         </div>
 
         {tableResolution.status === 'active' && tableResolution.table && (
