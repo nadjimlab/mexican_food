@@ -25,9 +25,9 @@ export const ProductReels: React.FC<Props> = ({ products, lang, onSelect }) => {
         <span className="shrink-0 text-[10px] text-white/45 sm:text-[11px]">{hint}</span>
       </div>
 
-      <div className="mf39-reels flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3">
+      <div className="mf39-reels no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3">
         {products.slice(0, 5).map((product, index) => (
-          <article key={product.id} className="mf39-reel-card group relative isolate shrink-0 snap-start overflow-hidden rounded-2xl border border-white/10 bg-[#171717] sm:rounded-[24px]">
+          <article key={product.id} className="mf39-reel-card group relative isolate h-[min(64svh,500px)] min-h-[340px] w-[82vw] max-w-[360px] shrink-0 snap-start overflow-hidden rounded-2xl border border-white/10 bg-[#171717] sm:rounded-[24px] md:h-[min(68svh,560px)] md:w-[min(32vw,420px)] md:max-w-none">
             <div className="absolute inset-0 -z-20">
               <ProductVisual src={product.imageUrl} alt={tText(product.name, lang)} categoryId={product.categoryId} className="!h-full !w-full" />
             </div>
