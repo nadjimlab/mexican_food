@@ -21,6 +21,7 @@ import { ADMIN_STRINGS } from '../i18n/adminTranslations';
 import { subscribeActivityLogs } from '../services/supabaseService';
 import type { ActivityLog, AdminActor } from '../types/restaurant';
 import { BrandLogo } from '../components/common/BrandLogo';
+import { PWAInstallButton } from '../components/common/PWAInstallButton';
 import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
 import { AdminOverview } from '../components/admin/AdminOverview';
 import { AdminCategories } from '../components/admin/AdminCategories';
@@ -341,6 +342,7 @@ export const AdminPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <PWAInstallButton app="admin" />
             <LanguageSwitcher />
           </div>
         </header>
