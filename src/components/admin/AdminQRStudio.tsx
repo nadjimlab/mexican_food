@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 import QRCode from 'qrcode';
+import { supabase } from '../../lib/supabase';
 import { jsPDF } from 'jspdf';
 import { Download, Edit2, ExternalLink, FileText, Plus, Power, Printer, QrCode, RefreshCw, Trash2, X } from 'lucide-react';
 import { ADMIN_STRINGS } from '../../i18n/adminTranslations';
@@ -130,6 +131,52 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
   user,
 }) => {
   const t = ADMIN_STRINGS[lang].qr;
+  const [liveTables, setLiveTables] = useState<DiningTable[]>([]);
+  const [tableLoadError, setTableLoadError] = useState<string | null>(null);
+  const [tablesLoading, setTablesLoading] = useState(true);
+
+  const refreshTables = async () => {
+    setTablesLoading(true);
+    const { data, error } = await supabase
+      .from('restaurant_tables')
+      .select('*')
+      .eq('is_active', true)
+      .order('table_number', { ascending: true })
+      .limit(100);
+    if (error) {
+      setTableLoadError(error.message);
+      setTablesLoading(false);
+      return;
+    }
+    const rows = (data || []).map((row: Record<string, any>) => ({
+      id: row.legacy_id || row.id,
+      code: row.code || String(row.table_number),
+      label: typeof row.label === 'string'
+        ? { ar: row.label, fr: row.label, en: row.label }
+        : (row.legacy_payload?.label || { ar: '', fr: '', en: '' }),
+      zone: row.zone || 'Main Hall',
+      seats: row.seats ?? 4,
+      qrType: row.qr_type || 'table',
+      targetPath: row.target_path || '/menu',
+      isActive: row.is_active ?? true,
+    })) as DiningTable[];
+    setLiveTables(rows);
+    setTableLoadError(null);
+    setTablesLoading(false);
+  };
+
+  useEffect(() => {
+    void refreshTables();
+    const channel = supabase
+      .channel('admin-qr-tables-direct')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'restaurant_tables' }, () => {
+        void refreshTables();
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, []);
+
+  const displayTables = liveTables.length > 0 ? liveTables : tables;
   const [baseUrl, setBaseUrl] = useState<string>(() => {
     const saved = localStorage.getItem('mf39_qr_base_url');
     if (saved && !(saved.includes('localhost') && !window.location.origin.includes('localhost'))) {
@@ -146,7 +193,14 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
   const [editingTable, setEditingTable] = useState<Omit<DiningTable, 'createdAt' | 'updatedAt'> | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [qrTokens, setQrTokens] = useState<Record<string, string>>({});
+  const [qrTokens, setQrTokens] = useState<Record<string, string>>(() => {
+    try {
+      const raw = sessionStorage.getItem('mf39_admin_qr_tokens_v1');
+      return raw ? JSON.parse(raw) as Record<string, string> : {};
+    } catch {
+      return {};
+    }
+  });
   const [issuingTokenFor, setIssuingTokenFor] = useState<string | null>(null);
 
   const normalizedOrigin = baseUrl.replace(/\/+$/, '');
@@ -171,6 +225,17 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
   useEffect(() => {
     localStorage.setItem('mf39_qr_base_url', baseUrl);
   }, [baseUrl]);
+
+  // Keep issued QR credentials while navigating between admin tabs or refreshing
+  // the same browser tab. Do not rotate credentials automatically: printed QRs
+  // must remain valid until an administrator explicitly reissues them.
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('mf39_admin_qr_tokens_v1', JSON.stringify(qrTokens));
+    } catch {
+      // QR cards remain usable for this mounted session if storage is unavailable.
+    }
+  }, [qrTokens]);
 
   useEffect(() => {
     if (!editingTable) return;
@@ -208,6 +273,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
         user,
       );
       setNewCode('');
+      await refreshTables();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Failed to add table');
     } finally {
@@ -219,6 +285,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
     setNotice(null);
     try {
       await saveTable({ ...tbl, isActive: !tbl.isActive }, false, user);
+      await refreshTables();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Failed to update table status');
     }
@@ -246,6 +313,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
         user,
       );
       setEditingTable(null);
+      await refreshTables();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Failed to update table');
     } finally {
@@ -253,120 +321,181 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
     }
   };
 
-  const downloadPng = async (tbl: DiningTable) => {
-    const fullUrl = secureFullUrl(tbl);
+  const drawSocialMarks = (ctx: CanvasRenderingContext2D, centers: number[], y: number, radius: number) => {
+    const marks = [
+      { x: centers[0], color: '#B83B78', type: 'instagram' },
+      { x: centers[1], color: '#28599A', type: 'facebook' },
+      { x: centers[2], color: '#21845B', type: 'whatsapp' },
+    ] as const;
+    marks.forEach(({ x, color, type }) => {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.lineWidth = Math.max(4, radius * 0.095);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (type === 'instagram') {
+        const s = radius * 0.48;
+        ctx.beginPath();
+        ctx.roundRect(x - s, y - s, s * 2, s * 2, radius * 0.2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(x, y, radius * 0.22, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(x + radius * 0.29, y - radius * 0.29, radius * 0.055, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (type === 'facebook') {
+        ctx.font = 'bold ' + (radius * 1.45) + 'px Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('f', x, y + radius * 0.12);
+      } else {
+        ctx.beginPath();
+        ctx.arc(x, y - radius * 0.03, radius * 0.49, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x - radius * 0.34, y + radius * 0.30);
+        ctx.lineTo(x - radius * 0.52, y + radius * 0.52);
+        ctx.lineTo(x - radius * 0.06, y + radius * 0.43);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x - radius * 0.19, y - radius * 0.2);
+        ctx.lineTo(x - radius * 0.04, y + radius * 0.03);
+        ctx.lineTo(x + radius * 0.2, y + radius * 0.19);
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+  };
+
+  const drawPrintPoster = (tbl: DiningTable, fullUrl: string, size = 900) => {
     const canvas = document.createElement('canvas');
-    const size = 760;
     canvas.width = size;
-    canvas.height = 920;
+    canvas.height = Math.round(size * 1.42);
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) throw new Error('تعذر إنشاء تصميم الطباعة.');
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.fillStyle = '#F8F3E7';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#14583D';
+    ctx.lineWidth = size * 0.012;
+    ctx.strokeRect(size * 0.035, size * 0.035, w - size * 0.07, h - size * 0.07);
+    ctx.strokeStyle = '#D9CBAE';
+    ctx.lineWidth = Math.max(2, size * 0.0025);
+    ctx.strokeRect(size * 0.052, size * 0.052, w - size * 0.104, h - size * 0.104);
 
-    ctx.fillStyle = '#FFF9EA';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.strokeStyle = '#176B3A';
-    ctx.lineWidth = 8;
-    ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
-
-    ctx.fillStyle = '#174D35';
-    ctx.font = 'bold 42px sans-serif';
+    ctx.fillStyle = '#14583D';
+    ctx.font = 'bold ' + (size * 0.052) + 'px Arial, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(settings.restaurantName, size / 2, 118);
+    ctx.textBaseline = 'middle';
+    ctx.fillText(settings.restaurantName || 'MEXICAN FOOD 39', w / 2, size * 0.105, w * 0.82);
 
-    ctx.fillStyle = '#B92E24';
-    ctx.font = 'bold 26px sans-serif';
-    ctx.fillText(`${tbl.code} · ${tbl.zone}`, size / 2, 154);
+    ctx.fillStyle = '#B63B32';
+    ctx.font = 'bold ' + (size * 0.036) + 'px Arial, sans-serif';
+    ctx.fillText(tbl.code + '  ·  ' + tbl.zone, w / 2, size * 0.16, w * 0.82);
 
-    const qrCanvas = createMexicanQrCanvas(fullUrl, 560);
+    ctx.strokeStyle = '#D8C9A7';
+    ctx.lineWidth = Math.max(2, size * 0.003);
+    ctx.beginPath();
+    ctx.moveTo(size * 0.18, size * 0.205);
+    ctx.lineTo(w - size * 0.18, size * 0.205);
+    ctx.stroke();
 
-    ctx.fillStyle = '#FFF9EA';
-    ctx.fillRect(100, 170, 560, 560);
-    ctx.drawImage(qrCanvas, 100, 170);
+    const qrSize = size * 0.69;
+    const qrCanvas = createMexicanQrCanvas(fullUrl, Math.round(qrSize));
+    const qrX = (w - qrSize) / 2;
+    const qrY = size * 0.235;
+    ctx.fillStyle = '#FFFDF6';
+    ctx.beginPath();
+    ctx.roundRect(qrX - size * 0.018, qrY - size * 0.018, qrSize + size * 0.036, qrSize + size * 0.036, size * 0.025);
+    ctx.fill();
+    ctx.strokeStyle = '#14583D';
+    ctx.lineWidth = size * 0.008;
+    ctx.stroke();
+    ctx.drawImage(qrCanvas, qrX, qrY, qrSize, qrSize);
 
-    ctx.fillStyle = '#59351B';
-    ctx.font = '22px Cairo, sans-serif';
-    ctx.fillText(t.scanCaption, size / 2, 795);
+    ctx.fillStyle = '#3F392F';
+    ctx.font = (size * 0.032) + 'px Arial, sans-serif';
+    ctx.fillText(t.scanCaption, w / 2, size * 1.015, w * 0.84);
 
+    ctx.strokeStyle = '#D8C9A7';
+    ctx.lineWidth = Math.max(2, size * 0.003);
+    ctx.beginPath();
+    ctx.moveTo(size * 0.14, size * 1.075);
+    ctx.lineTo(w - size * 0.14, size * 1.075);
+    ctx.stroke();
+
+    ctx.fillStyle = '#14583D';
+    ctx.font = 'bold ' + (size * 0.027) + 'px Arial, sans-serif';
+    ctx.fillText(lang === 'ar' ? 'تابعونا على مواقع التواصل الاجتماعي' : lang === 'fr' ? 'SUIVEZ-NOUS' : 'FOLLOW US', w / 2, size * 1.125);
+
+    drawSocialMarks(ctx, [w * 0.30, w * 0.50, w * 0.70], size * 1.235, size * 0.047);
+    return canvas;
+  };
+
+  const downloadPng = async (tbl: DiningTable) => {
+    const poster = drawPrintPoster(tbl, secureFullUrl(tbl), 1200);
     const link = document.createElement('a');
-    link.download = `${settings.restaurantName.replace(/\s+/g, '_')}_QR_${tbl.code}.png`;
-    link.href = canvas.toDataURL('image/png');
+    link.download = settings.restaurantName.replace(/\s+/g, '_') + '_QR_' + tbl.code + '.png';
+    link.href = poster.toDataURL('image/png');
     link.click();
   };
 
   const downloadSvg = async (tbl: DiningTable) => {
     const fullUrl = secureFullUrl(tbl);
-    const qrCanvas = createMexicanQrCanvas(fullUrl, 620);
+    const qrCanvas = createMexicanQrCanvas(fullUrl, 900);
     const qrImageData = qrCanvas.toDataURL('image/png');
-
+    const label = escapeXml(settings.restaurantName || 'MEXICAN FOOD 39');
+    const tableLabel = escapeXml(tbl.code + ' · ' + tbl.zone);
+    const caption = escapeXml(t.scanCaption);
+    const socialHeading = escapeXml(lang === 'ar' ? 'تابعونا على مواقع التواصل الاجتماعي' : lang === 'fr' ? 'SUIVEZ-NOUS' : 'FOLLOW US');
     const brandedSvg = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 540" width="440" height="540">
-  <rect width="440" height="540" rx="20" fill="#FFF9EA"/>
-  <rect x="12" y="12" width="416" height="516" rx="14" fill="none" stroke="#176B3A" stroke-width="4"/>
-  <text x="220" y="58" text-anchor="middle" fill="#59351B" font-family="sans-serif" font-size="24" font-weight="700">${escapeXml(settings.restaurantName)}</text>
-  <text x="220" y="88" text-anchor="middle" fill="#C9362B" font-family="sans-serif" font-size="17" font-weight="700">${escapeXml(`${tbl.code} · ${tbl.zone}`)}</text>
-  <rect x="55" y="108" width="330" height="330" rx="12" fill="#FFF9EA"/>
-  <image href="${qrImageData}" x="65" y="118" width="310" height="310"/>
-  <text x="220" y="472" text-anchor="middle" fill="#59351B" font-family="sans-serif" font-size="13">${escapeXml(t.scanCaption)}</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1080" width="760" height="1080">
+  <rect width="760" height="1080" fill="#F8F3E7"/>
+  <rect x="27" y="27" width="706" height="1026" rx="16" fill="none" stroke="#14583D" stroke-width="9"/>
+  <rect x="40" y="40" width="680" height="1000" rx="12" fill="none" stroke="#D9CBAE" stroke-width="2"/>
+  <text x="380" y="115" text-anchor="middle" fill="#14583D" font-family="Arial,sans-serif" font-size="40" font-weight="700">${label}</text>
+  <text x="380" y="168" text-anchor="middle" fill="#B63B32" font-family="Arial,sans-serif" font-size="27" font-weight="700">${tableLabel}</text>
+  <path d="M145 205 H615" stroke="#D8C9A7" stroke-width="3"/>
+  <rect x="100" y="235" width="560" height="560" rx="22" fill="#FFFDF6" stroke="#14583D" stroke-width="7"/>
+  <image href="${qrImageData}" x="120" y="255" width="520" height="520"/>
+  <text x="380" y="835" text-anchor="middle" fill="#3F392F" font-family="Arial,sans-serif" font-size="25">${caption}</text>
+  <path d="M105 875 H655" stroke="#D8C9A7" stroke-width="3"/>
+  <text x="380" y="920" text-anchor="middle" fill="#14583D" font-family="Arial,sans-serif" font-size="22" font-weight="700">${socialHeading}</text>
+  <circle cx="228" cy="985" r="34" fill="#B83B78"/><rect x="210" y="967" width="36" height="36" rx="10" fill="none" stroke="#fff" stroke-width="4"/><circle cx="228" cy="985" r="9" fill="none" stroke="#fff" stroke-width="4"/><circle cx="241" cy="972" r="3" fill="#fff"/>
+  <circle cx="380" cy="985" r="34" fill="#28599A"/><text x="380" y="1007" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="58" font-weight="700">f</text>
+  <circle cx="532" cy="985" r="34" fill="#21845B"/><circle cx="532" cy="983" r="19" fill="none" stroke="#fff" stroke-width="4"/><path d="M518 997 l-8 13 18 -7 M520 974 l8 13 13 8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`;
-
     const blob = new Blob([brandedSvg], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.download = `${settings.restaurantName.replace(/\s+/g, '_')}_QR_${tbl.code}.svg`;
+    link.download = settings.restaurantName.replace(/\s+/g, '_') + '_QR_' + tbl.code + '.svg';
     link.href = url;
     link.click();
     URL.revokeObjectURL(url);
   };
 
   const exportA4PdfSheet = async () => {
-    const activeTables = tables.filter((tbl) => tbl.isActive);
+    const activeTables = displayTables.filter((tbl) => tbl.isActive);
     if (activeTables.some((tbl) => !qrTokens[tbl.id])) { setNotice('أصدر رمز QR آمن لكل طاولة نشطة قبل تصدير ملف PDF.'); return; }
     if (activeTables.length === 0) {
       setNotice(t.noActiveTablesPdf);
       return;
     }
     setNotice(null);
-
     const docPdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-    const cols = 2;
-    const rows = 3;
-    const perPage = cols * rows;
-    for (let i = 0; i < activeTables.length; i++) {
-      if (i > 0 && i % perPage === 0) {
-        docPdf.addPage();
-      }
-      const idxOnPage = i % perPage;
-      const col = idxOnPage % cols;
-      const row = Math.floor(idxOnPage / cols);
-      const x = 15 + col * 92;
-      const y = 18 + row * 88;
-      const tbl = activeTables[i];
-      const fullUrl = secureFullUrl(tbl);
-      const qrDataUrl = createMexicanQrCanvas(fullUrl, 400).toDataURL('image/png');
-
-      docPdf.setDrawColor(215, 166, 42);
-      docPdf.setFillColor(255, 249, 234);
-      docPdf.roundedRect(x, y, 86, 80, 4, 4, 'FD');
-
-      docPdf.setTextColor(23, 77, 53);
-      docPdf.setFontSize(12);
-      docPdf.text(settings.restaurantName, x + 43, y + 14, { align: 'center' });
-
-      docPdf.setTextColor(185, 46, 36);
-      docPdf.setFontSize(11);
-      docPdf.text(`${tbl.code} · ${tbl.zone}`, x + 43, y + 19, { align: 'center' });
-
-      docPdf.setFillColor(255, 249, 234);
-      docPdf.rect(x + 20, y + 19, 46, 46, 'F');
-      docPdf.addImage(qrDataUrl, 'PNG', x + 21, y + 20, 44, 44);
-
-      docPdf.setTextColor(200, 200, 200);
-      docPdf.setFontSize(7.5);
-      docPdf.text(t.pdfTitleCaption, x + 43, y + 71, { align: 'center' });
-    }
-
-    docPdf.save('MEXICAN_FOOD_39_QR_A4_Sheets.pdf');
+    activeTables.forEach((tbl, index) => {
+      if (index > 0) docPdf.addPage('a4', 'portrait');
+      const poster = drawPrintPoster(tbl, secureFullUrl(tbl), 1200);
+      docPdf.addImage(poster.toDataURL('image/png'), 'PNG', 0, 0, 210, 297);
+    });
+    docPdf.save('MEXICAN_FOOD_39_QR_A4_Posters.pdf');
   };
 
   return (
@@ -466,14 +595,34 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
         </form>
       </div>
 
-      {/* QR Cards Grid (Print-Ready) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6">
-        {tables.map((tbl) => {
+      {/* Registered tables and QR cards */}
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h4 className="text-base font-bold text-white">{lang === 'ar' ? 'الطاولات ورموز QR' : lang === 'fr' ? 'Tables et codes QR' : 'Tables & QR codes'}</h4>
+          <p className="mt-1 text-xs text-[#BDBDBD]">{displayTables.length} {lang === 'ar' ? 'عنصر مسجل' : lang === 'fr' ? 'éléments enregistrés' : 'registered items'}</p>
+        </div>
+      </div>
+      {tableLoadError ? (
+        <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200">
+          {lang === 'ar' ? 'تعذر تحميل الطاولات من قاعدة البيانات: ' : lang === 'fr' ? 'Impossible de charger les tables : ' : 'Could not load tables: '}{tableLoadError}
+          <button type="button" onClick={() => void refreshTables()} className="ms-2 underline">{lang === 'ar' ? 'إعادة المحاولة' : lang === 'fr' ? 'Réessayer' : 'Retry'}</button>
+        </div>
+      ) : tablesLoading && displayTables.length === 0 ? (
+        <div className="rounded-2xl border border-white/10 bg-[#1C1C1C] p-8 text-center text-sm text-[#BDBDBD]">{lang === 'ar' ? 'جارٍ تحميل الطاولات…' : lang === 'fr' ? 'Chargement des tables…' : 'Loading tables…'}</div>
+      ) : displayTables.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-white/15 bg-[#1C1C1C] p-8 text-center">
+          <QrCode className="mx-auto mb-3 h-8 w-8 text-[#D4AF37]" />
+          <p className="text-sm font-semibold text-white">{lang === 'ar' ? 'لم يتم العثور على طاولات' : lang === 'fr' ? 'Aucune table trouvée' : 'No tables found'}</p>
+          <p className="mt-1 text-xs text-[#BDBDBD]">{lang === 'ar' ? 'أضف طاولة من النموذج أعلاه، وستظهر هنا مباشرة.' : lang === 'fr' ? 'Ajoutez une table avec le formulaire ci-dessus.' : 'Add a table using the form above.'}</p>
+        </div>
+      ) : (
+      <div className="grid w-full min-w-0 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6 pb-[calc(7.5rem+env(safe-area-inset-bottom))] sm:pb-0">
+        {displayTables.map((tbl) => {
           const fullUrl = secureTargetPath(tbl) ? secureFullUrl(tbl) : '';
           return (
             <div
               key={tbl.id}
-              className={`rounded-2xl bg-[#1C1C1C] border p-4 sm:p-5 flex flex-col items-center text-center space-y-4 print:border-black print:bg-white print:text-black min-w-0 transition-opacity ${
+              className={`w-full min-w-0 scroll-mt-24 rounded-2xl bg-[#1C1C1C] border p-4 sm:p-5 flex flex-col items-center text-center space-y-4 print:border-black print:bg-white print:text-black transition-opacity ${
                 tbl.isActive ? 'border-white/10' : 'border-white/5 opacity-60'
               }`}
             >
@@ -566,6 +715,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
           );
         })}
       </div>
+      )}
 
       {/* Edit Table Modal */}
       {editingTable && (

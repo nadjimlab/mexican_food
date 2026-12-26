@@ -24,7 +24,7 @@ const copy = {
     pendingDesc: 'بعد التأكيد سيظهر طلبك مباشرة في شاشة النادل.',
     back: 'العودة إلى السلة', note: 'ملاحظاتك للنادل', secure: 'السعر النهائي يحسب ويتحقق منه الخادم.',
     sent: 'تم إرسال طلبك بنجاح', order: 'رقم الطلب', qr: 'امسح هذا الرمز لفتح طلبك لدى النادل',
-    status: 'حالة الطلب', refresh: 'تتحدث الحالة تلقائياً', done: 'حسناً',
+    status: 'حالة الطلب', refresh: 'تتحدث الحالة تلقائياً', done: 'تصفح أطباق أخرى', qrMissing: 'رمز الطاولة الآمن غير موجود في هذا الرابط. امسح رمز QR المحدّث للطاولة أو اطلب من النادل إعادة طباعته.',
     new: 'جديد', notified: 'وصل إلى النادل', taken: 'تم استلامه', preparing: 'قيد التحضير', served: 'تم تقديمه', cancelled: 'ملغى',
   },
   fr: {
@@ -35,7 +35,7 @@ const copy = {
     pendingDesc: 'Après confirmation, elle apparaîtra dans l’espace serveur.',
     back: 'Retour à la sélection', note: 'Notes pour le serveur', secure: 'Le prix final est calculé et vérifié par le serveur.',
     sent: 'Commande envoyée', order: 'N° de commande', qr: 'Scannez ce code pour retrouver la commande',
-    status: 'État de la commande', refresh: 'Mise à jour automatique', done: 'Terminé',
+    status: 'État de la commande', refresh: 'Mise à jour automatique', done: 'Découvrir d’autres plats', qrMissing: 'Le code sécurisé de la table est absent. Scannez le QR mis à jour ou demandez au serveur de le réimprimer.',
     new: 'Nouvelle', notified: 'Transmise', taken: 'Prise en charge', preparing: 'En préparation', served: 'Servie', cancelled: 'Annulée',
   },
   en: {
@@ -46,7 +46,7 @@ const copy = {
     pendingDesc: 'After confirmation, it appears in the waiter workspace.',
     back: 'Back to selection', note: 'Notes for the waiter', secure: 'The final price is calculated and verified by the server.',
     sent: 'Order sent successfully', order: 'Order number', qr: 'Scan this code to open the order for the waiter',
-    status: 'Order status', refresh: 'Updates automatically', done: 'Done',
+    status: 'Order status', refresh: 'Updates automatically', done: 'Browse more dishes', qrMissing: 'The secure table token is missing from this link. Scan the updated table QR or ask the waiter to reprint it.',
     new: 'New', notified: 'Sent to waiter', taken: 'Accepted', preparing: 'Preparing', served: 'Served', cancelled: 'Cancelled',
   },
 };
@@ -136,7 +136,7 @@ export const CustomerOrderReview: React.FC<Props> = ({ lang, items, tableLabel, 
           const extras = item.selectedExtras.reduce((s, extra) => s + extra.price, 0);
           const line = (base + (item.variant?.priceDelta || 0) + extras) * item.quantity;
           return (
-            <article key={item.selectionKey} className="rounded-xl border border-white/10 bg-[#1C1C1C] p-3.5">
+            <article key={item.selectionKey} className="rounded-xl border border-white/15 bg-[#242424] p-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.12)] backdrop-blur-md">
               <div className="flex gap-3">
                 <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[#101010]"><ProductVisual src={item.product.imageUrl} alt={tText(item.product.name, lang)} categoryId={item.product.categoryId} /></div>
                 <div className="flex min-w-0 flex-1 justify-between gap-3">
@@ -154,13 +154,13 @@ export const CustomerOrderReview: React.FC<Props> = ({ lang, items, tableLabel, 
         })}
       </div>
 
-      <div className="space-y-2 rounded-2xl border border-white/10 bg-[#1C1C1C] p-4">
-        <div className="flex items-center justify-between"><span className="text-sm text-[#BDBDBD]">{text.total}</span><strong className="text-xl text-[#D4AF37]">{formatDZD(confirmedOrder?.total ?? estimatedTotal, lang)}</strong></div>
-        <div className="flex items-center gap-2 text-xs text-[#BDBDBD]"><ShieldCheck className="h-4 w-4 text-emerald-400" />{text.secure}</div>
+      <div className="space-y-2 rounded-2xl border border-[#8A6A2B]/45 bg-[#292319] p-4 shadow-[0_10px_28px_rgba(0,0,0,0.14)] backdrop-blur-lg">
+        <div className="flex items-center justify-between"><span className="text-sm text-[#BDBDBD]">{text.total}</span><strong className="text-2xl font-black text-[#FFC247]">{formatDZD(confirmedOrder?.total ?? estimatedTotal, lang)}</strong></div>
+        <div className="flex items-center gap-2 text-xs text-white/75"><ShieldCheck className="h-4 w-4 text-emerald-400" />{text.secure}</div>
       </div>
 
       {confirmedOrder ? (
-        <div className="space-y-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4">
+        <div className="space-y-4 rounded-2xl border border-emerald-400/30 bg-[#10271F] p-4 shadow-[0_12px_32px_rgba(0,0,0,0.16)] backdrop-blur-lg">
           <div className="text-center">
             <p className="text-xs text-emerald-100/70">{text.order}</p>
             <p className="mt-1 font-mono-num text-4xl font-black text-white">#{confirmedOrder.orderNumber}</p>
@@ -170,11 +170,11 @@ export const CustomerOrderReview: React.FC<Props> = ({ lang, items, tableLabel, 
           </div>
           <p className="text-center text-xs text-emerald-100/80">{text.qr}</p>
           <div className="rounded-xl border border-white/10 bg-black/20 p-3">
-            <div className="flex items-center justify-between gap-3"><span className="text-sm font-bold text-white">{text.status}</span><span className="rounded-full bg-[#D7FF45]/15 px-3 py-1.5 text-xs font-bold text-[#D7FF45]">{statusLabel[liveStatus]}</span></div>
+            <div className="flex items-center justify-between gap-3"><span className="text-sm font-bold text-white">{text.status}</span><span className="rounded-full bg-emerald-400/15 px-3 py-1.5 text-xs font-bold text-emerald-300">{statusLabel[liveStatus]}</span></div>
             <p className="mt-2 text-xs text-white/50">{text.refresh}</p>
             {statusError && <p role="status" className="mt-2 text-xs text-amber-200">{statusError}</p>}
           </div>
-          <button type="button" onClick={onOrderSubmitted} className="w-full min-h-12 rounded-xl bg-emerald-600 font-bold text-white">{text.done}</button>
+          <button type="button" onClick={onOrderSubmitted} className="w-full min-h-12 rounded-xl bg-[#E84A27] hover:bg-[#D93D20] font-bold text-white">{text.done}</button>
         </div>
       ) : (
         <>
@@ -186,8 +186,9 @@ export const CustomerOrderReview: React.FC<Props> = ({ lang, items, tableLabel, 
             <div className="flex items-center gap-2 text-sm font-bold text-amber-200"><Clock3 className="h-4 w-4" />{text.pending}</div>
             <p className="text-xs leading-relaxed text-amber-100/80">{text.pendingDesc}</p>
           </div>
+          {!tableToken && <p role="alert" className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm leading-6 text-amber-200">{text.qrMissing}</p>}
           {submitError && <p role="alert" className="text-sm text-red-300">{submitError}</p>}
-          <button type="button" onClick={() => void handleSubmit()} disabled={submitting || !tableToken} className="w-full min-h-12 rounded-xl bg-[#176B3A] font-bold text-white disabled:bg-white/10 disabled:text-white/40">{submitting ? 'جارٍ إرسال الطلب…' : text.next}</button>
+          <button type="button" onClick={() => void handleSubmit()} disabled={submitting} className="w-full min-h-12 rounded-xl bg-[#176B3A] font-bold text-white disabled:bg-white/10 disabled:text-white/40">{submitting ? 'جارٍ إرسال الطلب…' : text.next}</button>
           <button type="button" onClick={onBack} className="w-full min-h-11 text-sm text-white/80">{text.back}</button>
         </>
       )}

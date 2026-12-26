@@ -200,9 +200,9 @@ export const SelectionDrawer: React.FC<SelectionDrawerProps> = ({
               </div>
 
               {/* Manual Waiter Instruction Banner */}
-              <div className="rounded-2xl bg-[#D4AF37]/10 border border-[#D4AF37]/40 p-4 space-y-2">
-                <div className="flex items-center gap-2 text-sm font-bold text-[#D4AF37]">
-                  <HandPlatter className="w-5 h-5 shrink-0" />
+              <div className="rounded-2xl bg-[#18211D] border border-[#35483D] p-4 space-y-2 shadow-[0_8px_24px_rgba(0,0,0,0.16)]">
+                <div className="flex items-center gap-2 text-sm font-bold text-[#DCE8DF]">
+                  <HandPlatter className="w-5 h-5 shrink-0 text-[#8DB69A]" />
                   <span>{dict.waiterInstructionTitle}</span>
                 </div>
                 <p className="text-xs text-[#BDBDBD] leading-relaxed">
@@ -224,7 +224,7 @@ export const SelectionDrawer: React.FC<SelectionDrawerProps> = ({
 
             <div className="flex justify-between text-base font-bold text-white pt-1.5 border-t border-white/10">
               <span>{dict.estimatedTotal}</span>
-              <span className="font-mono-num text-[#D4AF37]">{formatDZD(selectionSubtotal, lang)}</span>
+              <span className="font-mono-num text-[#F3E8D0]">{formatDZD(selectionSubtotal, lang)}</span>
             </div>
 
             <button
