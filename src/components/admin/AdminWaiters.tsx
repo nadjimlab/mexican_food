@@ -7,6 +7,7 @@ type Waiter = { id: string; display_name: string; is_active: boolean; auth_user_
 export const AdminWaiters: React.FC<{ isOwner: boolean }> = ({ isOwner }) => {
   const [waiters,setWaiters]=useState<Waiter[]>([]);
   const [email,setEmail]=useState('');
+  const [password,setPassword]=useState('');
   const [displayName,setDisplayName]=useState('');
   const [loading,setLoading]=useState(false);
   const [error,setError]=useState<string|null>(null);
@@ -26,11 +27,15 @@ export const AdminWaiters: React.FC<{ isOwner: boolean }> = ({ isOwner }) => {
   const add=async(e:React.FormEvent)=>{
     e.preventDefault();setLoading(true);setError(null);setNotice(null);
     try{
-      const {error}=await supabase.functions.invoke('manage-waiters',{body:{action:'grant',email:email.trim(),displayName:displayName.trim()}});
+      const {data,error}=await supabase.functions.invoke<{success:boolean}>('manage-waiters',{
+        body:{action:'grant',email:email.trim(),password,displayName:displayName.trim()}
+      });
       if(error)throw error;
-      setEmail('');setDisplayName('');setNotice('تم ربط حساب النادل بنجاح. اطلب منه تسجيل الدخول من صفحة /waiter.');
+      if(!data?.success)throw new Error('لم يتم إنشاء حساب النادل.');
+      setEmail('');setPassword('');setDisplayName('');
+      setNotice('تم إنشاء حساب النادل وربطه بصلاحية waiter. يمكنه الآن الدخول من صفحة /waiter.');
       await refresh();
-    }catch(e){setError(e instanceof Error?e.message:'تعذر تفعيل حساب النادل.');}
+    }catch(e){setError(e instanceof Error?e.message:'تعذر إنشاء حساب النادل.');}
     finally{setLoading(false);}
   };
 
@@ -48,13 +53,14 @@ export const AdminWaiters: React.FC<{ isOwner: boolean }> = ({ isOwner }) => {
 
   return <section className="space-y-5">
     <div className="rounded-2xl border border-white/10 bg-[#1C1C1C] p-4 sm:p-5">
-      <div className="flex items-center gap-3 mb-3"><Users className="w-6 h-6 text-[#D4AF37]"/><div><h2 className="text-lg font-bold text-white">حسابات النادلين</h2><p className="text-xs text-white/50">صلاحيات موثوقة عبر Supabase Auth</p></div></div>
-      <p className="text-sm text-white/70 leading-6">أنشئ حساب المستخدم أولاً في Supabase Auth وتأكد من تأكيد بريده الإلكتروني، ثم أدخل البريد نفسه هنا لمنحه صلاحية النادل.</p>
-      {!isOwner&&<p className="mt-3 text-xs text-amber-200">يمكن للمدير الاطلاع على القائمة. إضافة النادلين أو إيقافهم متاحة للمالك فقط.</p>}
+      <div className="flex items-center gap-3 mb-3"><Users className="w-6 h-6 text-[#D4AF37]"/><div><h2 className="text-lg font-bold text-white">حسابات النادلين</h2><p className="text-xs text-white/50">إنشاء وربط مباشر وآمن عبر Supabase Auth</p></div></div>
+      <p className="text-sm text-white/70 leading-6">أنشئ حساب النادل من هنا مباشرة. سيُنشأ مستخدم Supabase Auth ويُربط تلقائياً بدور waiter، دون الحاجة إلى إنشاء الحساب يدوياً من لوحة Supabase.</p>
+      {!isOwner&&<p className="mt-3 text-xs text-amber-200">يمكن للمدير الاطلاع على القائمة. إنشاء النادلين أو إيقافهم متاح للمالك فقط.</p>}
       {isOwner&&<form onSubmit={add} className="grid gap-3 sm:grid-cols-2 mt-4">
         <label className="text-xs text-white/70">اسم النادل<input required minLength={2} maxLength={100} value={displayName} onChange={e=>setDisplayName(e.target.value)} className="mt-1 w-full min-h-11 rounded-xl bg-black/30 border border-white/10 px-3 text-sm text-white"/></label>
-        <label className="text-xs text-white/70">البريد المؤكد في Supabase Auth<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} className="mt-1 w-full min-h-11 rounded-xl bg-black/30 border border-white/10 px-3 text-sm text-white"/></label>
-        <button disabled={loading} className="sm:col-span-2 min-h-11 rounded-xl bg-[#176B3A] text-white font-bold disabled:opacity-50"><UserPlus className="inline w-4 h-4 me-2"/>تفعيل حساب النادل</button>
+        <label className="text-xs text-white/70">البريد الإلكتروني<input type="email" autoComplete="off" required value={email} onChange={e=>setEmail(e.target.value)} className="mt-1 w-full min-h-11 rounded-xl bg-black/30 border border-white/10 px-3 text-sm text-white"/></label>
+        <label className="text-xs text-white/70 sm:col-span-2">كلمة المرور (8 أحرف على الأقل)<input type="password" autoComplete="new-password" minLength={8} required value={password} onChange={e=>setPassword(e.target.value)} className="mt-1 w-full min-h-11 rounded-xl bg-black/30 border border-white/10 px-3 text-sm text-white"/></label>
+        <button disabled={loading} className="sm:col-span-2 min-h-11 rounded-xl bg-[#176B3A] text-white font-bold disabled:opacity-50"><UserPlus className="inline w-4 h-4 me-2"/>{loading?'جارٍ إنشاء الحساب…':'إنشاء حساب النادل'}</button>
       </form>}
     </div>
     {error&&<p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">{error}</p>}
