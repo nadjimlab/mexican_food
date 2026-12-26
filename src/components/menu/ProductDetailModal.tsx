@@ -63,7 +63,27 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const extrasSum = selectedExtras.reduce((sum, e) => sum + e.price, 0);
   const unitTotal = basePrice + variantDelta + extrasSum;
   const grandTotal = unitTotal * quantity;
-  const ingredientsText = tText(product.ingredients, lang).trim();
+  const ingredientData = product.ingredients;
+  const ingredientNames = ingredientData && typeof ingredientData === 'object' && !Array.isArray(ingredientData)
+    ? ingredientData as Partial<Record<'ar' | 'fr' | 'en', string[]>>
+    : null;
+  const localizedIngredientNames = ingredientNames?.[lang] || ingredientNames?.fr || ingredientNames?.en || ingredientNames?.ar || [];
+  const ingredientsText = typeof ingredientData === 'string'
+    ? ingredientData.trim()
+    : ingredientData && !Array.isArray(ingredientData) && typeof ingredientData === 'object' && !ingredientNames
+      ? tText(ingredientData as any, lang).trim()
+      : '';
+  const displayIngredients: ProductIngredient[] = product.ingredientOptions?.length
+    ? product.ingredientOptions
+    : localizedIngredientNames.map((name, index) => ({
+        id: `ingredient-${index}-${name}`,
+        name: {
+          ar: ingredientNames?.ar?.[index] || name,
+          fr: ingredientNames?.fr?.[index] || name,
+          en: ingredientNames?.en?.[index] || name,
+        },
+        removable: true,
+      }));
 
   const toggleIngredient = (ingredient: ProductIngredient) => {
     if (!ingredient.removable) return;
@@ -193,32 +213,35 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               {tText(product.description, lang)}
             </p>
 
-            {product.ingredientOptions && product.ingredientOptions.length > 0 ? (
+            {(displayIngredients.length > 0 || ingredientsText) && (
               <div className="mt-4 rounded-[22px] bg-gradient-to-br from-[#202020] to-[#151515] border border-white/[0.09] p-4 sm:p-5 space-y-3">
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4AF37]">
-                  <ListChecks className="w-3.5 h-3.5 shrink-0" />
-                  <span>{dict.ingredientsLabel}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4AF37]">
+                    <ListChecks className="w-3.5 h-3.5 shrink-0" />
+                    <span>{dict.ingredientsLabel}</span>
+                  </div>
+                  {displayIngredients.length > 0 && (
+                    <span className="text-[10px] text-white/45">
+                      {lang === 'ar' ? 'اضغط لإزالة مكوّن' : lang === 'fr' ? 'Touchez pour retirer' : 'Tap to remove'}
+                    </span>
+                  )}
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {product.ingredientOptions.map((ingredient) => {
-                    const removed = removedIngredients.some((item) => item.id === ingredient.id);
-                    return (
-                      <button key={ingredient.id} type="button" disabled={!ingredient.removable}
-                        aria-pressed={removed} onClick={() => toggleIngredient(ingredient)}
-                        className={`min-h-[40px] px-3 rounded-lg border text-xs transition-colors ${removed ? 'border-[#E53935] bg-[#E53935]/15 text-[#E7A09E] line-through' : 'border-white/10 bg-[#101010] text-[#BDBDBD]'} ${ingredient.removable ? 'cursor-pointer hover:border-[#E53935]' : 'cursor-default opacity-80'}`}>
-                        {tText(ingredient.name, lang)}{ingredient.removable ? (removed ? ' · ' + (lang === 'ar' ? 'محذوف' : lang === 'fr' ? 'retiré' : 'removed') : ' ×') : ''}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : ingredientsText && (
-              <div className="mt-4 rounded-[22px] bg-gradient-to-br from-[#202020] to-[#151515] border border-white/[0.09] p-4 sm:p-5 space-y-2">
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4AF37]">
-                  <ListChecks className="w-3.5 h-3.5 shrink-0" />
-                  <span>{dict.ingredientsLabel}</span>
-                </div>
-                <p className="text-xs sm:text-sm text-[#BDBDBD] leading-relaxed">{ingredientsText}</p>
+                {displayIngredients.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {displayIngredients.map((ingredient) => {
+                      const removed = removedIngredients.some((item) => item.id === ingredient.id);
+                      return (
+                        <button key={ingredient.id} type="button" disabled={!ingredient.removable}
+                          aria-pressed={removed} onClick={() => toggleIngredient(ingredient)}
+                          className={`min-h-[42px] px-3.5 rounded-full border text-xs font-semibold transition-all ${removed ? 'border-[#E53935]/70 bg-[#E53935]/15 text-[#F0A5A2] line-through' : 'border-white/10 bg-[#101010] text-white/85'} ${ingredient.removable ? 'cursor-pointer active:scale-95 hover:border-[#D7FF45]/60' : 'cursor-default opacity-80'}`}>
+                          {tText(ingredient.name, lang)}{ingredient.removable ? (removed ? '  ×' : '  +') : ''}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-sm text-white/70 leading-7">{ingredientsText}</p>
+                )}
               </div>
             )}
           </div>
