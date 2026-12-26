@@ -484,7 +484,20 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
         </form>
       </div>
 
-      {/* QR Cards Grid (Print-Ready) */}
+      {/* Registered tables and QR cards */}
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h4 className="text-base font-bold text-white">{lang === 'ar' ? 'الطاولات ورموز QR' : lang === 'fr' ? 'Tables et codes QR' : 'Tables & QR codes'}</h4>
+          <p className="mt-1 text-xs text-[#BDBDBD]">{tables.length} {lang === 'ar' ? 'عنصر مسجل' : lang === 'fr' ? 'éléments enregistrés' : 'registered items'}</p>
+        </div>
+      </div>
+      {tables.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-white/15 bg-[#1C1C1C] p-8 text-center">
+          <QrCode className="mx-auto mb-3 h-8 w-8 text-[#D4AF37]" />
+          <p className="text-sm font-semibold text-white">{lang === 'ar' ? 'لم يتم العثور على طاولات' : lang === 'fr' ? 'Aucune table trouvée' : 'No tables found'}</p>
+          <p className="mt-1 text-xs text-[#BDBDBD]">{lang === 'ar' ? 'أضف طاولة من النموذج أعلاه، وستظهر هنا مباشرة.' : lang === 'fr' ? 'Ajoutez une table avec le formulaire ci-dessus.' : 'Add a table using the form above.'}</p>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6">
         {tables.map((tbl) => {
           const fullUrl = secureTargetPath(tbl) ? secureFullUrl(tbl) : '';
@@ -584,6 +597,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
           );
         })}
       </div>
+      )}
 
       {/* Edit Table Modal */}
       {editingTable && (
