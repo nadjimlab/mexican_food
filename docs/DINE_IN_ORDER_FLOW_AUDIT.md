@@ -62,6 +62,23 @@ Postgres table grants currently include broad table privileges for `anon` and `a
 5. Remove or disable any legacy delivery-only paths without changing unrelated catalog or branding behavior.
 6. Run typecheck, production build, RLS negative tests, RPC tests, and a complete in-restaurant workflow test before opening a merge PR.
 
-## Rollout status
+## Implementation status — 2026-12-26
 
-No live database migration has been applied as part of this audit. The order flow must remain unavailable until the secure table-token and waiter-identity paths are implemented and tested.
+The following additive changes have now been applied:
+
+- Live Supabase migration `secure_dine_in_orders`: adds private table-token hashes, server-side order submission with database pricing and idempotency, waiter read/take policies, least-privilege order-table grants, and Realtime publication for orders, order items, and notifications.
+- Live Supabase migration `waiter_complete_order`: adds the authenticated waiter's serve/complete action.
+- Edge Function `manage-waiters` is deployed and active (JWT verification enabled). It provisions or revokes waiter identities using confirmed Supabase Auth users and server-managed `app_metadata`.
+- The `development` branch now includes the customer confirmation call, secure QR issuance UI, waiter administration UI, and the `/waiter` workspace.
+- GitHub Actions passed both TypeScript checking and production build on the current development head.
+
+## Remaining rollout gates
+
+The live database currently reports 10 active tables, 0 issued secure QR tokens, 0 active waiter accounts, and 0 orders. Therefore the flow is implemented but not yet operational for the restaurant.
+
+Before production use:
+1. In Admin → QR Studio, issue a secure token for each active table and immediately download/print the replacement QR. The raw token is returned only once and held in the current admin page session; rotating it invalidates the previous QR.
+2. Create and confirm waiter accounts in Supabase Auth, then assign them in Admin → Waiters.
+3. Scan a printed table QR from inside the restaurant, submit a real test order, confirm the waiter receives it live, take it, and mark it served.
+4. Review the intentional Supabase linter warning for the token-gated public `SECURITY DEFINER` order RPC, plus the pre-existing Auth password protection warning.
+5. Do not merge the draft PR or enable production ordering until the physical end-to-end test passes.
