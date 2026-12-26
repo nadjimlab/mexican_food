@@ -202,8 +202,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               <h2 id="product-modal-title" className="font-display min-w-0 flex-1 text-[clamp(1.35rem,5.5vw,2.25rem)] font-black leading-[1.2] tracking-tight text-white">
                 {tText(product.name, lang)}
               </h2>
-              <div className="flex items-baseline gap-2 shrink-0 rounded-xl bg-[#D4AF37]/[0.10] border border-[#D4AF37]/20 px-4 py-2">
-                <div className="font-mono-num text-lg sm:text-xl font-bold text-[#D4AF37]">
+              <div className="flex items-baseline gap-2 shrink-0 rounded-xl bg-transparent border border-[#D4AF37]/25 px-3 py-2">
+                <div className="font-mono-num text-base sm:text-lg font-bold text-[#D4AF37]">
                   {formatDZD(basePrice, lang)}
                 </div>
                 {product.discountPrice !== null && product.discountPrice > 0 && product.discountPrice < product.price && (
