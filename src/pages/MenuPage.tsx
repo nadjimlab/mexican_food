@@ -5,6 +5,7 @@ import { useApp } from '../context/AppContext';
 import { formatDZD, tText, UI_STRINGS } from '../i18n/translations';
 import { OfflineIndicator } from '../components/common/PWAHelpers';
 import { MenuHeader } from '../components/menu/MenuHeader';
+import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
 import { ProductCard } from '../components/menu/ProductCard';
 import { ProductReels } from '../components/menu/ProductReels';
 import { BrandLogo } from '../components/common/BrandLogo';
