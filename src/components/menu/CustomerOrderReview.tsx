@@ -24,7 +24,7 @@ const copy = {
     pendingDesc: 'بعد التأكيد سيظهر طلبك مباشرة في شاشة النادل.',
     back: 'العودة إلى السلة', note: 'ملاحظاتك للنادل', secure: 'السعر النهائي يحسب ويتحقق منه الخادم.',
     sent: 'تم إرسال طلبك بنجاح', order: 'رقم الطلب', qr: 'امسح هذا الرمز لفتح طلبك لدى النادل',
-    status: 'حالة الطلب', refresh: 'تتحدث الحالة تلقائياً', done: 'حسناً',
+    status: 'حالة الطلب', refresh: 'تتحدث الحالة تلقائياً', done: 'تصفح أطباق أخرى', qrMissing: 'رمز الطاولة الآمن غير موجود في هذا الرابط. امسح رمز QR المحدّث للطاولة أو اطلب من النادل إعادة طباعته.',
     new: 'جديد', notified: 'وصل إلى النادل', taken: 'تم استلامه', preparing: 'قيد التحضير', served: 'تم تقديمه', cancelled: 'ملغى',
   },
   fr: {
@@ -35,7 +35,7 @@ const copy = {
     pendingDesc: 'Après confirmation, elle apparaîtra dans l’espace serveur.',
     back: 'Retour à la sélection', note: 'Notes pour le serveur', secure: 'Le prix final est calculé et vérifié par le serveur.',
     sent: 'Commande envoyée', order: 'N° de commande', qr: 'Scannez ce code pour retrouver la commande',
-    status: 'État de la commande', refresh: 'Mise à jour automatique', done: 'Terminé',
+    status: 'État de la commande', refresh: 'Mise à jour automatique', done: 'Découvrir d’autres plats', qrMissing: 'Le code sécurisé de la table est absent. Scannez le QR mis à jour ou demandez au serveur de le réimprimer.',
     new: 'Nouvelle', notified: 'Transmise', taken: 'Prise en charge', preparing: 'En préparation', served: 'Servie', cancelled: 'Annulée',
   },
   en: {
@@ -46,7 +46,7 @@ const copy = {
     pendingDesc: 'After confirmation, it appears in the waiter workspace.',
     back: 'Back to selection', note: 'Notes for the waiter', secure: 'The final price is calculated and verified by the server.',
     sent: 'Order sent successfully', order: 'Order number', qr: 'Scan this code to open the order for the waiter',
-    status: 'Order status', refresh: 'Updates automatically', done: 'Done',
+    status: 'Order status', refresh: 'Updates automatically', done: 'Browse more dishes', qrMissing: 'The secure table token is missing from this link. Scan the updated table QR or ask the waiter to reprint it.',
     new: 'New', notified: 'Sent to waiter', taken: 'Accepted', preparing: 'Preparing', served: 'Served', cancelled: 'Cancelled',
   },
 };
