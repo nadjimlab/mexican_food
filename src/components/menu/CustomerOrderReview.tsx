@@ -10,7 +10,6 @@ interface Props {
   lang: Language;
   items: SelectionItem[];
   tableLabel: string;
-  tableCode: string;
   onBack: () => void;
   tableToken: string;
   onOrderSubmitted: () => void;
@@ -55,7 +54,7 @@ const copy = {
 type Confirmed = { orderNumber: number; total: number };
 type StatusKey = DineInOrderStatus['status'];
 
-export const CustomerOrderReview: React.FC<Props> = ({ lang, items, tableLabel, tableCode, tableToken, onBack, onOrderSubmitted }) => {
+export const CustomerOrderReview: React.FC<Props> = ({ lang, items, tableLabel, tableToken, onBack, onOrderSubmitted }) => {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<Confirmed | null>(null);
