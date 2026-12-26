@@ -15,9 +15,9 @@ export default defineConfig(() => {
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
           id: '/',
-          name: 'MEXICAN FOOD 39 – Digital Menu & QR Ordering',
+          name: 'MEXICAN FOOD 39 | القائمة الرقمية للمطعم',
           short_name: 'Mexican 39',
-          description: 'Digital restaurant menu and QR ordering system for MEXICAN FOOD 39 in El Oued, Algeria.',
+          description: 'القائمة الرقمية لمطعم MEXICAN FOOD 39. تصفّح الوجبات واختر إضافاتك وأكّد طلبك بسهولة من داخل المطعم.',
           theme_color: '#101010',
           background_color: '#101010',
           display: 'standalone',
