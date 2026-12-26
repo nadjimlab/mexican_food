@@ -90,7 +90,8 @@ export const MenuPage: React.FC = () => {
       .sort((a, b) => a.displayOrder - b.displayOrder);
   }, [products, activeCategories, selectedCatId, searchQuery]);
 
-  const welcomeImage = products.find((product) => product.imageUrl)?.imageUrl;
+  // Prefer the cover image configured by the admin; use a product photo only as a fallback.
+  const welcomeImage = settings.coverImageUrl || products.find((product) => product.imageUrl)?.imageUrl;
   const welcomeCopy = tText(settings.welcomeMessage, lang);
 
   const getCategoryName = (catId: string) => {
