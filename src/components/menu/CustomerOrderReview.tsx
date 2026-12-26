@@ -65,7 +65,7 @@ export const CustomerOrderReview: React.FC<Props> = ({ lang, items, tableLabel, 
   const text = copy[lang];
 
   useEffect(() => {
-    if (!confirmedOrder) return;
+    if (!confirmedOrder || liveStatus === 'served' || liveStatus === 'cancelled') return;
     let active = true;
     const refresh = async () => {
       try {
@@ -78,7 +78,7 @@ export const CustomerOrderReview: React.FC<Props> = ({ lang, items, tableLabel, 
     void refresh();
     const timer = window.setInterval(() => void refresh(), 5000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [confirmedOrder, tableToken]);
+  }, [confirmedOrder, tableToken, liveStatus]);
 
   useEffect(() => {
     if (!confirmedOrder) return;
