@@ -111,7 +111,7 @@ export const MenuPage: React.FC = () => {
       <MenuHeader onOpenSelection={() => setSelectionOpen(true)} />
 
       {tableResolution.status === 'active' && !menuStarted ? (
-        <section className="relative isolate flex min-h-[calc(100dvh-4rem)] flex-col justify-end overflow-hidden bg-[#090909]">
+        <section className="mf39-welcome-screen relative isolate flex min-h-[calc(100dvh-4rem)] flex-col justify-end overflow-hidden bg-[#090909]">
           {welcomeImage && <img src={welcomeImage} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-65" />}
           <div className="absolute inset-0 -z-10 bg-gradient-to-b from-black/65 via-black/30 to-black" />
           <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_70%_20%,rgba(232,74,39,0.16),transparent_45%)]" />
@@ -130,7 +130,7 @@ export const MenuPage: React.FC = () => {
               <p className="mb-3 text-sm font-semibold tracking-wide text-white/70">
                 {lang === 'ar' ? 'أهلاً وسهلاً بك في' : lang === 'fr' ? 'BIENVENUE CHEZ' : 'WELCOME TO'}
               </p>
-              <h1 className="font-display text-5xl font-black leading-[1.05] tracking-tight sm:text-7xl">
+              <h1 className="mf39-welcome-screen__title font-display text-5xl font-black leading-[1.05] tracking-tight sm:text-7xl">
                 {settings.restaurantName || 'Mexican Food 39'}
                 <span className="mt-2 block text-[#E84A27]">39.</span>
               </h1>
@@ -150,7 +150,7 @@ export const MenuPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setMenuStarted(true)}
-                className="mt-9 flex min-h-[60px] w-full items-center justify-between rounded-2xl bg-[#E84A27] px-6 text-base font-black text-[#101010] shadow-[0_12px_40px_rgba(232,74,39,0.2)] transition-transform active:scale-[0.98] sm:max-w-sm"
+                className="mf39-welcome-screen__button mt-9 flex min-h-[60px] w-full items-center justify-between rounded-2xl bg-[#E84A27] px-6 text-base font-black text-white shadow-[0_12px_40px_rgba(232,74,39,0.2)] transition-transform active:scale-[0.98] sm:max-w-sm"
               >
                 <span>{lang === 'ar' ? 'اكتشف قائمة الطعام' : lang === 'fr' ? 'Découvrir le menu' : 'Explore the menu'}</span>
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-black/10"><ArrowRight className="h-5 w-5" /></span>
