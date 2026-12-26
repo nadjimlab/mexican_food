@@ -455,23 +455,23 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
     const tableLabel = escapeXml(tbl.code + ' · ' + tbl.zone);
     const caption = escapeXml(t.scanCaption);
     const socialHeading = escapeXml(lang === 'ar' ? 'تابعونا على مواقع التواصل الاجتماعي' : lang === 'fr' ? 'SUIVEZ-NOUS' : 'FOLLOW US');
-    const brandedSvg = \`<?xml version="1.0" encoding="UTF-8"?>
+    const brandedSvg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1080" width="760" height="1080">
   <rect width="760" height="1080" fill="#F8F3E7"/>
   <rect x="27" y="27" width="706" height="1026" rx="16" fill="none" stroke="#14583D" stroke-width="9"/>
   <rect x="40" y="40" width="680" height="1000" rx="12" fill="none" stroke="#D9CBAE" stroke-width="2"/>
-  <text x="380" y="115" text-anchor="middle" fill="#14583D" font-family="Arial,sans-serif" font-size="40" font-weight="700">\${label}</text>
-  <text x="380" y="168" text-anchor="middle" fill="#B63B32" font-family="Arial,sans-serif" font-size="27" font-weight="700">\${tableLabel}</text>
+  <text x="380" y="115" text-anchor="middle" fill="#14583D" font-family="Arial,sans-serif" font-size="40" font-weight="700">${label}</text>
+  <text x="380" y="168" text-anchor="middle" fill="#B63B32" font-family="Arial,sans-serif" font-size="27" font-weight="700">${tableLabel}</text>
   <path d="M145 205 H615" stroke="#D8C9A7" stroke-width="3"/>
   <rect x="100" y="235" width="560" height="560" rx="22" fill="#FFFDF6" stroke="#14583D" stroke-width="7"/>
-  <image href="\${qrImageData}" x="120" y="255" width="520" height="520"/>
-  <text x="380" y="835" text-anchor="middle" fill="#3F392F" font-family="Arial,sans-serif" font-size="25">\${caption}</text>
+  <image href="${qrImageData}" x="120" y="255" width="520" height="520"/>
+  <text x="380" y="835" text-anchor="middle" fill="#3F392F" font-family="Arial,sans-serif" font-size="25">${caption}</text>
   <path d="M105 875 H655" stroke="#D8C9A7" stroke-width="3"/>
-  <text x="380" y="920" text-anchor="middle" fill="#14583D" font-family="Arial,sans-serif" font-size="22" font-weight="700">\${socialHeading}</text>
+  <text x="380" y="920" text-anchor="middle" fill="#14583D" font-family="Arial,sans-serif" font-size="22" font-weight="700">${socialHeading}</text>
   <circle cx="228" cy="985" r="34" fill="#B83B78"/><rect x="210" y="967" width="36" height="36" rx="10" fill="none" stroke="#fff" stroke-width="4"/><circle cx="228" cy="985" r="9" fill="none" stroke="#fff" stroke-width="4"/><circle cx="241" cy="972" r="3" fill="#fff"/>
   <circle cx="380" cy="985" r="34" fill="#28599A"/><text x="380" y="1007" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="58" font-weight="700">f</text>
   <circle cx="532" cy="985" r="34" fill="#21845B"/><circle cx="532" cy="983" r="19" fill="none" stroke="#fff" stroke-width="4"/><path d="M518 997 l-8 13 18 -7 M520 974 l8 13 13 8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>\`;
+</svg>`;
     const blob = new Blob([brandedSvg], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
