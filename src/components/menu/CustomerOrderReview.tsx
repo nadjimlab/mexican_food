@@ -136,7 +136,7 @@ export const CustomerOrderReview: React.FC<Props> = ({ lang, items, tableLabel, 
           const extras = item.selectedExtras.reduce((s, extra) => s + extra.price, 0);
           const line = (base + (item.variant?.priceDelta || 0) + extras) * item.quantity;
           return (
-            <article key={item.selectionKey} className="rounded-xl border border-white/[0.13] bg-white/[0.045] p-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.12)] backdrop-blur-md">
+            <article key={item.selectionKey} className="rounded-xl border border-white/15 bg-[#242424] p-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.12)] backdrop-blur-md">
               <div className="flex gap-3">
                 <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[#101010]"><ProductVisual src={item.product.imageUrl} alt={tText(item.product.name, lang)} categoryId={item.product.categoryId} /></div>
                 <div className="flex min-w-0 flex-1 justify-between gap-3">
@@ -154,13 +154,13 @@ export const CustomerOrderReview: React.FC<Props> = ({ lang, items, tableLabel, 
         })}
       </div>
 
-      <div className="space-y-2 rounded-2xl border border-white/[0.14] bg-white/[0.055] p-4 shadow-[0_10px_28px_rgba(0,0,0,0.14)] backdrop-blur-lg">
-        <div className="flex items-center justify-between"><span className="text-sm text-[#BDBDBD]">{text.total}</span><strong className="text-xl text-[#D4AF37]">{formatDZD(confirmedOrder?.total ?? estimatedTotal, lang)}</strong></div>
-        <div className="flex items-center gap-2 text-xs text-[#BDBDBD]"><ShieldCheck className="h-4 w-4 text-emerald-400" />{text.secure}</div>
+      <div className="space-y-2 rounded-2xl border border-[#8A6A2B]/45 bg-[#292319] p-4 shadow-[0_10px_28px_rgba(0,0,0,0.14)] backdrop-blur-lg">
+        <div className="flex items-center justify-between"><span className="text-sm text-[#BDBDBD]">{text.total}</span><strong className="text-2xl font-black text-[#FFC247]">{formatDZD(confirmedOrder?.total ?? estimatedTotal, lang)}</strong></div>
+        <div className="flex items-center gap-2 text-xs text-white/75"><ShieldCheck className="h-4 w-4 text-emerald-400" />{text.secure}</div>
       </div>
 
       {confirmedOrder ? (
-        <div className="space-y-4 rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.075] p-4 shadow-[0_12px_32px_rgba(0,0,0,0.16)] backdrop-blur-lg">
+        <div className="space-y-4 rounded-2xl border border-emerald-400/30 bg-[#10271F] p-4 shadow-[0_12px_32px_rgba(0,0,0,0.16)] backdrop-blur-lg">
           <div className="text-center">
             <p className="text-xs text-emerald-100/70">{text.order}</p>
             <p className="mt-1 font-mono-num text-4xl font-black text-white">#{confirmedOrder.orderNumber}</p>
@@ -170,11 +170,11 @@ export const CustomerOrderReview: React.FC<Props> = ({ lang, items, tableLabel, 
           </div>
           <p className="text-center text-xs text-emerald-100/80">{text.qr}</p>
           <div className="rounded-xl border border-white/10 bg-black/20 p-3">
-            <div className="flex items-center justify-between gap-3"><span className="text-sm font-bold text-white">{text.status}</span><span className="rounded-full bg-[#D7FF45]/15 px-3 py-1.5 text-xs font-bold text-[#D7FF45]">{statusLabel[liveStatus]}</span></div>
+            <div className="flex items-center justify-between gap-3"><span className="text-sm font-bold text-white">{text.status}</span><span className="rounded-full bg-emerald-400/15 px-3 py-1.5 text-xs font-bold text-emerald-300">{statusLabel[liveStatus]}</span></div>
             <p className="mt-2 text-xs text-white/50">{text.refresh}</p>
             {statusError && <p role="status" className="mt-2 text-xs text-amber-200">{statusError}</p>}
           </div>
-          <button type="button" onClick={onOrderSubmitted} className="w-full min-h-12 rounded-xl bg-emerald-600 font-bold text-white">{text.done}</button>
+          <button type="button" onClick={onOrderSubmitted} className="w-full min-h-12 rounded-xl bg-[#E84A27] hover:bg-[#D93D20] font-bold text-white">{text.done}</button>
         </div>
       ) : (
         <>
