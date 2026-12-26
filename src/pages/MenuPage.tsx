@@ -141,6 +141,12 @@ export const MenuPage: React.FC = () => {
                     ? 'Découvrez nos plats, composez vos envies et profitez d’un moment plein de saveurs.'
                     : 'Explore our dishes, make them your own, and enjoy a moment full of flavor.')}
               </p>
+              <div className="mt-5 flex items-center gap-2.5">
+                {settings.instagramUrl && <a href={settings.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/35 text-white/85 backdrop-blur transition hover:border-[#E1306C] hover:text-white"><Instagram className="h-4 w-4" /></a>}
+                {settings.facebookUrl && <a href={settings.facebookUrl} target="_blank" rel="noopener noreferrer" aria-label="Facebook" className="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/35 text-white/85 backdrop-blur transition hover:border-[#1877F2] hover:text-white"><Facebook className="h-4 w-4" /></a>}
+                {settings.whatsappUrl && <a href={settings.whatsappUrl} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/35 text-white/85 backdrop-blur transition hover:border-[#25D366] hover:text-white"><MessageCircle className="h-4 w-4" /></a>}
+                {settings.tiktokUrl && <a href={settings.tiktokUrl} target="_blank" rel="noopener noreferrer" aria-label="TikTok" className="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/35 text-white/85 backdrop-blur transition hover:border-white hover:text-white"><Music2 className="h-4 w-4" /></a>}
+              </div>
               <button
                 type="button"
                 onClick={() => setMenuStarted(true)}
