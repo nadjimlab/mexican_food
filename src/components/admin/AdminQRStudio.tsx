@@ -273,6 +273,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
         user,
       );
       setNewCode('');
+      await refreshTables();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Failed to add table');
     } finally {
@@ -284,6 +285,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
     setNotice(null);
     try {
       await saveTable({ ...tbl, isActive: !tbl.isActive }, false, user);
+      await refreshTables();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Failed to update table status');
     }
@@ -311,6 +313,7 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
         user,
       );
       setEditingTable(null);
+      await refreshTables();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Failed to update table');
     } finally {
