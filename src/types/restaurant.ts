@@ -73,7 +73,7 @@ export interface Product {
   slug: string;
   name: TrilingualText;
   description: TrilingualText;
-  ingredients?: TrilingualText;
+  ingredients?: TrilingualText | Partial<Record<Language, string[]>> | string;
   ingredientOptions?: ProductIngredient[];
   imageUrl: string;
   galleryUrls: string[];

@@ -1,50 +1,89 @@
-# MEXICAN FOOD 39 – Digital Menu & QR Ordering Platform
+# MEXICAN FOOD 39 — المنيو الرقمي داخل المطعم
 
-A production-ready, mobile-first digital restaurant menu, QR ordering system, and live kitchen management platform built for **MEXICAN FOOD 39** in **El Oued, Algeria** (currency: **DZD / DA**).
+تطبيق منيو رقمي يعمل عبر QR للطاولات، مع سلة طلبات وإرسالها إلى النادل ومتابعة حالة الطلب. الخدمة داخل المطعم فقط.
 
-## Key Capabilities
-- **Trilingual Instant Switching**: Arabic (**RTL**), French (**LTR**), and English (**LTR**) across categories, dishes, descriptions, options, cart, and checkout.
-- **Customer Digital Menu (`/menu`)**:
-  - Branded Charcoal (`#101010`), Mexican Red (`#E53935`), and Premium Gold (`#D4AF37`) restaurant interface.
-  - 9 categories: Burgers, Tacos, Pizza, Sandwiches, Panini, Snacks, Drinks, Menu & Combos, Extras & Sauces.
-  - Real-time search, category filters, featured dishes, special offers, and product detail modal with sizes/variants, extras/sauces, and custom kitchen instructions.
-- **Cart, Ordering & WhatsApp Checkout**:
-  - Supports **Dine-In** (auto-fills table number from `/menu?table=T01`), **Takeaway** (`/menu?mode=takeaway`), and **Delivery** (with configurable delivery fee & free-delivery threshold).
-  - Authoritative price verification against database product records before writing orders.
-  - Live non-PII kitchen status tracker (`Pending -> Accepted -> Preparing -> Ready -> Completed`).
-  - Formatted **WhatsApp Order Builder** using the editable WhatsApp business number in Restaurant Settings.
-- **Protected Admin Dashboard (`/admin`)**:
-  - Role-restricted Google authentication (public admin registration disabled).
-  - Real-time KPIs (Today's Orders, Today's Sales in DZD, Best-Selling Products, Activity Logs).
-  - Live Order Queue with Accept, Preparing, Ready, Complete, Reject, and Cancel actions.
-  - Full CRUD for Categories, Products (including Storage image uploads, sizes, extras), Promotions, Settings, and Authorized Staff Admins.
-  - **DEMO DATA Controls**: Clear `DEMO DATA` notice + one-click seed & one-click removal of demo items.
-- **QR Code Studio**:
-  - Generates permanent QR codes for the restaurant menu (`/menu`), takeaway counter (`/menu?mode=takeaway`), and each table (`/menu?table=T01`...).
-  - Downloadable **PNG**, **SVG**, and multi-card **Printable A4 PDF Sheets**.
-- **Progressive Web App (PWA) & SEO**:
-  - Installable standalone app on Android, iOS, and Desktop (`vite-plugin-pwa`), offline menu shell caching, `/offline` fallback page, OpenGraph tags, and `Schema.org/Restaurant` JSON-LD.
+## التقنيات
+- React 19 وTypeScript وVite
+- Tailwind CSS
+- Supabase PostgreSQL وAuth وRealtime وStorage وEdge Functions
+- PWA قابلة للتثبيت
 
-## Project Structure
-- `src/pages/MenuPage.tsx` — Customer digital menu & QR route entry
-- `src/pages/AdminPage.tsx` — Protected restaurant management console
-- `src/pages/OfflinePage.tsx` — Graceful offline fallback view
-- `src/services/firestoreService.ts` — Real-time data streams, seeding, Storage uploads, and authoritative order verification
-- `src/data/demoSeed.ts` — Complete trilingual demo catalog in Algerian Dinars (DZD)
-- `firestore.rules` & `firebase-blueprint.json` — Database security rules & schema blueprint
-- `supabase/migrations/001_initial_schema.sql` & `supabase/seed.sql` — PostgreSQL/Supabase migration deliverables
+## حدود الخدمة
+- لا يوجد توصيل أو طلب خارجي.
+- لا يوجد كاشير أو دفع إلكتروني.
+- لا تُعرض صور تجريبية للمنتجات؛ عند غياب الصورة يظهر placeholder أنيق إلى حين رفع الصورة الحقيقية.
+- يجب الحفاظ على شعار المطعم الرسمي كما هو.
 
-## Setup Instructions
-1. Install dependencies:
-   ```bash
-   npm install
+## التشغيل المحلي
+
+المتطلبات: Node.js حديث وnpm (أو Bun).
+
+```bash
+npm install
+npm run dev
+npm run lint
+npm run build
+```
+
+أنشئ ملف `.env.local`:
+
+```env
+VITE_SUPABASE_URL=https://xjyhyxarvfznpzihhsib.supabase.co
+VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
+```
+
+استخدم مفتاح Supabase publishable/anon فقط في تطبيق المتصفح. لا تضع `service_role` أو secret key في متغير يبدأ بـ `VITE_` ولا ترفعه إلى Git.
+
+## إعداد Supabase وإنشاء أول مدير
+
+1. اربط التطبيق بمشروع Supabase الحالي؛ لا تنشئ قاعدة جديدة ولا تنفذ reset.
+2. ملفات `supabase/migrations` هي سجل تغييرات المخطط. migrations الخاصة بهذه المرحلة طُبقت بالفعل على مشروع Supabase المرتبط؛ لا تنفذ reset أو تعِد تطبيقها يدوياً. راجع أي migration لاحقة وحدد مشروع Supabase المستهدف قبل تطبيقها.
+3. قاعدة المشروع الحالية تحتوي بيانات أصناف ومنتجات وطاولات قائمة. لا تستخدم seed تجريبياً فوق البيانات الحقيقية.
+4. من Supabase Dashboard افتح **Authentication → Users → Add user**، وأنشئ أول حساب مالك/مدير ببريد مؤكد وكلمة مرور قوية.
+5. من **SQL Editor** في مشروع Supabase نفّذ الأمر التالي بعد استبدال البريد بالبريد الذي أنشأته:
+
+   ```sql
+   UPDATE auth.users
+   SET raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+     || '{"role":"owner"}'::jsonb
+   WHERE lower(email) = lower('owner@example.com');
    ```
-2. Run locally on port `3000`:
-   ```bash
-   npm run dev
-   ```
-3. Build for production:
-   ```bash
-   npm run build
-   ```
-4. Sign in to `/admin` with the authorized owner Google account, click **Seed Demo Catalog to Firestore**, configure your **WhatsApp Number** in **Settings**, and replace demo prices with your live restaurant menu.
+
+   تحقّق أن صفاً واحداً تم تحديثه، ثم سجّل الدخول من `/admin`. هذا تعديل server-side على app_metadata؛ لا تستخدم user_metadata لتحديد الصلاحيات.
+6. يجب أن تكون Edge Function الخاصة بإدارة الموظفين منشورة مع JWT verification، وأن تبقى مفاتيحها السرية في إعدادات Supabase فقط.
+7. أنشئ حسابات النُدُل في Auth ببريد مؤكد، ثم اربطها من **Admin → Waiters**.
+
+## QR والطاولات
+- يصدر المدير رمزاً عشوائياً جديداً لكل طاولة من لوحة الإدارة.
+- يخزن Supabase hash الرمز فقط.
+- عند التجديد يصبح الرمز السابق غير صالح؛ أعد طباعة QR الجديد فوراً.
+- لا ينشئ الخادم طلباً من دون رمز طاولة صالح.
+- عند استلام الطلب يسجل النادل تأكيد وجود الزبون فعلياً؛ هذا مهم لأن رابط QR قد يُنسخ.
+
+## الطلب والزبون
+- يعرض المنيو استكشافاً عمودياً شبيهاً Reels إضافة إلى تصفية الأصناف وشبكة المنتجات.
+- صفحة المنتج تدعم المكونات القابلة للإزالة والإضافات والكمية والملاحظة.
+- بعد التأكيد يظهر رقم الطلب وQR بصيغة `MF39-ORDER:<رقم>` وملخص الطلب والسعر الذي أعاده الخادم.
+- تعرض حالة الطلب عبر RPC تتحقق من رمز QR السري للطاولة ورقم الطلب؛ لا يحصل الزبون على صلاحية قراءة جدول الطلبات.
+- السعر النهائي يحسب في PostgreSQL من الأسعار الحالية، ومفتاح idempotency يحد من تكرار الإرسال.
+
+## واجهة النادل
+- تسجيل الدخول عبر Supabase Auth بهوية نادل مخصصة.
+- تحديث الطلبات عبر Supabase Realtime.
+- يمكن مسح QR الطلب بكاميرا المتصفح إذا كانت `BarcodeDetector` مدعومة، أو إدخال الرقم يدوياً.
+- تتوفر حالات جديد، مستلم، قيد التحضير، مُقدَّم، وملغى.
+- يجب تفعيل الصوت بلمسة من واجهة النادل بسبب قيود تشغيل الصوت التلقائي في المتصفحات؛ الاهتزاز متاح على الأجهزة الداعمة.
+
+## النشر
+- التطوير يتم على فرع مستقل عن `main`.
+- ربط Git مع Vercel ينشئ معاينة للفروع غير الإنتاجية. قد تتطلب معاينات المشروع تسجيل الدخول إلى فريق Vercel بسبب حماية SSO.
+- لا تنشر إلى Production ولا تدمج PR قبل اختبار QR مطبوع، وإرسال طلب حقيقي، وتنبيه النادل، وتأكيد وجود الزبون، والاستلام، والتحضير، والتقديم.
+- لا تشارك رموز QR السرية أو مفاتيح Supabase.
+
+## المسارات
+- `/menu` — واجهة الزبون.
+- `/waiter` — مساحة النادل.
+- `/admin` — لوحة الإدارة.
+
+## حالة التنفيذ
+راجع [PROGRESS.md](./PROGRESS.md) و[DECISIONS.md](./DECISIONS.md) لمعرفة ما اكتمل وما لم يُختبر بعد.

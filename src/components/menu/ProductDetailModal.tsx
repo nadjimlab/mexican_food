@@ -63,7 +63,27 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const extrasSum = selectedExtras.reduce((sum, e) => sum + e.price, 0);
   const unitTotal = basePrice + variantDelta + extrasSum;
   const grandTotal = unitTotal * quantity;
-  const ingredientsText = tText(product.ingredients, lang).trim();
+  const ingredientData = product.ingredients;
+  const ingredientNames = ingredientData && typeof ingredientData === 'object' && !Array.isArray(ingredientData)
+    ? ingredientData as Partial<Record<'ar' | 'fr' | 'en', string[]>>
+    : null;
+  const localizedIngredientNames = ingredientNames?.[lang] || ingredientNames?.fr || ingredientNames?.en || ingredientNames?.ar || [];
+  const ingredientsText = typeof ingredientData === 'string'
+    ? ingredientData.trim()
+    : ingredientData && !Array.isArray(ingredientData) && typeof ingredientData === 'object' && !ingredientNames
+      ? tText(ingredientData as any, lang).trim()
+      : '';
+  const displayIngredients: ProductIngredient[] = product.ingredientOptions?.length
+    ? product.ingredientOptions
+    : localizedIngredientNames.map((name, index) => ({
+        id: `ingredient-${index}-${name}`,
+        name: {
+          ar: ingredientNames?.ar?.[index] || name,
+          fr: ingredientNames?.fr?.[index] || name,
+          en: ingredientNames?.en?.[index] || name,
+        },
+        removable: true,
+      }));
 
   const toggleIngredient = (ingredient: ProductIngredient) => {
     if (!ingredient.removable) return;
@@ -87,42 +107,64 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm sm:p-4"
+      className="fixed inset-0 z-50 flex items-stretch justify-center bg-[#090909]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="product-modal-title"
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-2xl max-h-[92dvh] bg-[#1C1C1C] border border-white/10 rounded-t-3xl sm:rounded-2xl overflow-hidden flex flex-col"
+        className="relative w-full h-[100dvh] sm:h-[96dvh] sm:max-w-2xl bg-[#090909] sm:border sm:border-white/10 sm:rounded-[30px] overflow-hidden shadow-[0_-18px_70px_rgba(0,0,0,0.55)]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Gallery / Image */}
-        <div className="relative aspect-[16/9] sm:aspect-[16/8] w-full bg-[#101010] shrink-0">
-          <ProductVisual
-            src={images[selectedImageIdx] || product.imageUrl}
-            alt={tText(product.name, lang)}
-            categoryId={product.categoryId}
-          />
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="absolute top-3 end-3 min-w-[44px] min-h-[44px] rounded-full bg-black/70 hover:bg-black text-white flex items-center justify-center transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-
+        {/* Product photography: dedicated upper stage keeps the full dish visible on phones */}
+        <div className="absolute inset-0 bg-[#090909]">
+          <div className="absolute inset-x-0 top-0 h-[62dvh] overflow-hidden bg-[#090909]">
+            <ProductVisual
+              src={images[selectedImageIdx] || product.imageUrl}
+              alt=""
+              categoryId={product.categoryId}
+              className="absolute inset-0 !h-full !w-full !object-cover blur-2xl scale-110 opacity-40"
+            />
+            <div className="absolute inset-0 bg-black/15" />
+            <ProductVisual
+              src={images[selectedImageIdx] || product.imageUrl}
+              alt={tText(product.name, lang)}
+              categoryId={product.categoryId}
+              className="absolute inset-0 z-[1] !h-full !w-full !object-contain px-3 pt-20 pb-3"
+            />
+            <div className="absolute inset-0 z-[2] pointer-events-none bg-gradient-to-b from-black/45 via-transparent to-black/10" />
+          </div>
+          <div className="absolute inset-x-0 top-[48dvh] bottom-0 z-[2] pointer-events-none bg-gradient-to-b from-transparent via-[#090909]/45 to-[#090909]" />
+          <div className="absolute inset-x-0 top-0 z-[3] h-32 bg-gradient-to-b from-black/45 to-transparent" />
+          <div className="absolute top-[max(1rem,env(safe-area-inset-top))] inset-x-4 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="min-w-[48px] min-h-[48px] rounded-full border border-white/25 bg-black/45 hover:bg-black/70 backdrop-blur-xl text-white flex items-center justify-center shadow-lg transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <span className="rounded-full border border-white/20 bg-black/35 px-4 py-2 text-[10px] font-black tracking-[0.24em] text-white/90 backdrop-blur-xl">
+              MEXICAN FOOD 39
+            </span>
+          </div>
+          <div className="absolute inset-x-5 bottom-[49%] z-[3] text-white pointer-events-none">
+            <span className="inline-flex rounded-full border border-[#D7FF45]/40 bg-black/35 px-3 py-1.5 text-[10px] font-bold tracking-widest text-[#D7FF45] backdrop-blur-md">
+              {lang === 'ar' ? 'اختيار الشيف' : lang === 'fr' ? 'SÉLECTION DU CHEF' : "CHEF'S PICK"}
+            </span>
+          </div>
           {images.length > 1 && (
-            <div className="absolute bottom-3 start-3 flex items-center gap-2 overflow-x-auto max-w-[calc(100%-1.5rem)]">
+            <div className="absolute top-1/2 start-4 -translate-y-1/2 flex flex-col gap-2">
               {images.map((imgUrl, idx) => (
                 <button
                   key={`${imgUrl}_${idx}`}
                   type="button"
                   onClick={() => setSelectedImageIdx(idx)}
                   aria-label={`Photo ${idx + 1}`}
-                  className={`min-w-[48px] min-h-[44px] w-12 h-11 rounded-lg overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${
-                    idx === selectedImageIdx ? 'border-[#D4AF37]' : 'border-white/25 opacity-75'
+                  className={`w-12 h-12 rounded-xl overflow-hidden border-2 shadow-lg transition-all cursor-pointer ${
+                    idx === selectedImageIdx ? 'border-[#D7FF45] scale-105' : 'border-white/35 opacity-75'
                   }`}
                 >
                   <img src={imgUrl} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
@@ -133,10 +175,10 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         </div>
 
         {/* Scrollable Details */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+        <div className="absolute inset-x-0 bottom-[82px] z-10 max-h-[44dvh] overflow-y-auto overscroll-contain rounded-t-[30px] border-t border-white/15 bg-[#101010]/94 px-5 pb-6 pt-4 shadow-[0_-18px_60px_rgba(0,0,0,0.5)] backdrop-blur-2xl sm:bottom-[90px] sm:mx-auto sm:max-w-2xl sm:rounded-[28px] sm:border sm:max-h-[48dvh] space-y-5 sm:space-y-6">
           <div>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#BDBDBD] mb-1.5">
-              <span className="inline-flex items-center gap-1 font-mono-num">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#BDBDBD] mb-3">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] border border-white/[0.08] px-3 py-1.5 font-mono-num">
                 <Clock className="w-3.5 h-3.5 text-[#D4AF37]" />
                 {product.prepTimeMinutes} {dict.minutes}
               </span>
@@ -152,16 +194,16 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               {product.isDemo && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="text-[#D4AF37]">Demo Item</span>
+                  <span className="rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1 text-[#D4AF37]">Demo Item</span>
                 </>
               )}
             </div>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <h2 id="product-modal-title" className="font-display text-fluid-h2 font-bold text-white">
+            <div className="flex flex-col items-start gap-3">
+              <h2 id="product-modal-title" className="font-display text-[clamp(1.7rem,7vw,2.5rem)] font-black leading-[1.12] tracking-tight text-white">
                 {tText(product.name, lang)}
               </h2>
-              <div className="text-end shrink-0">
-                <div className="font-mono-num text-xl font-bold text-[#D4AF37]">
+              <div className="flex items-baseline gap-2 shrink-0 rounded-2xl bg-[#D4AF37]/[0.10] border border-[#D4AF37]/20 px-4 py-2">
+                <div className="font-mono-num text-lg sm:text-xl font-bold text-[#D4AF37]">
                   {formatDZD(basePrice, lang)}
                 </div>
                 {product.discountPrice !== null && product.discountPrice > 0 && product.discountPrice < product.price && (
@@ -171,36 +213,39 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 )}
               </div>
             </div>
-            <p className="text-sm text-[#BDBDBD] mt-2 leading-relaxed prose-measure">
+            <p className="text-sm sm:text-base text-[#BDBDBD] mt-1 leading-7 prose-measure">
               {tText(product.description, lang)}
             </p>
 
-            {product.ingredientOptions && product.ingredientOptions.length > 0 ? (
-              <div className="mt-3.5 rounded-xl bg-[#141414] border border-white/10 p-3.5 space-y-2">
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4AF37]">
-                  <ListChecks className="w-3.5 h-3.5 shrink-0" />
-                  <span>{dict.ingredientsLabel}</span>
+            {(displayIngredients.length > 0 || ingredientsText) && (
+              <div className="mt-4 rounded-[22px] bg-gradient-to-br from-[#202020] to-[#151515] border border-white/[0.09] p-4 sm:p-5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4AF37]">
+                    <ListChecks className="w-3.5 h-3.5 shrink-0" />
+                    <span>{dict.ingredientsLabel}</span>
+                  </div>
+                  {displayIngredients.length > 0 && (
+                    <span className="text-[10px] text-white/45">
+                      {lang === 'ar' ? 'اضغط لإزالة مكوّن' : lang === 'fr' ? 'Touchez pour retirer' : 'Tap to remove'}
+                    </span>
+                  )}
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {product.ingredientOptions.map((ingredient) => {
-                    const removed = removedIngredients.some((item) => item.id === ingredient.id);
-                    return (
-                      <button key={ingredient.id} type="button" disabled={!ingredient.removable}
-                        aria-pressed={removed} onClick={() => toggleIngredient(ingredient)}
-                        className={`min-h-[40px] px-3 rounded-lg border text-xs transition-colors ${removed ? 'border-[#E53935] bg-[#E53935]/15 text-[#E7A09E] line-through' : 'border-white/10 bg-[#101010] text-[#BDBDBD]'} ${ingredient.removable ? 'cursor-pointer hover:border-[#E53935]' : 'cursor-default opacity-80'}`}>
-                        {tText(ingredient.name, lang)}{ingredient.removable ? (removed ? ' · ' + (lang === 'ar' ? 'محذوف' : lang === 'fr' ? 'retiré' : 'removed') : ' ×') : ''}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : ingredientsText && (
-              <div className="mt-3.5 rounded-xl bg-[#141414] border border-white/10 p-3.5 space-y-1">
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4AF37]">
-                  <ListChecks className="w-3.5 h-3.5 shrink-0" />
-                  <span>{dict.ingredientsLabel}</span>
-                </div>
-                <p className="text-xs sm:text-sm text-[#BDBDBD] leading-relaxed">{ingredientsText}</p>
+                {displayIngredients.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {displayIngredients.map((ingredient) => {
+                      const removed = removedIngredients.some((item) => item.id === ingredient.id);
+                      return (
+                        <button key={ingredient.id} type="button" disabled={!ingredient.removable}
+                          aria-pressed={removed} onClick={() => toggleIngredient(ingredient)}
+                          className={`min-h-[42px] px-3.5 rounded-full border text-xs font-semibold transition-all ${removed ? 'border-[#E53935]/70 bg-[#E53935]/15 text-[#F0A5A2] line-through' : 'border-white/10 bg-[#101010] text-white/85'} ${ingredient.removable ? 'cursor-pointer active:scale-95 hover:border-[#D7FF45]/60' : 'cursor-default opacity-80'}`}>
+                          {tText(ingredient.name, lang)}{ingredient.removable ? (removed ? '  ×' : '  +') : ''}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-sm text-white/70 leading-7">{ingredientsText}</p>
+                )}
               </div>
             )}
           </div>
@@ -235,35 +280,64 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             </div>
           )}
 
-          {/* Extras & Sauces */}
-          {product.extras && product.extras.length > 0 && (
-            <div>
-              <h3 className="text-sm font-semibold text-white mb-2.5">{dict.extrasAndSauces}</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {product.extras.map((extra) => {
-                  const checked = selectedExtras.some((e) => e.id === extra.id);
-                  return (
-                    <button
-                      key={extra.id}
-                      type="button"
-                      aria-pressed={checked}
-                      onClick={() => toggleExtra(extra)}
-                      className={`min-h-[44px] px-4 py-2.5 rounded-xl border text-sm flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                        checked
-                          ? 'border-[#D4AF37] bg-[#D4AF37]/15 text-white font-semibold'
-                          : 'border-white/10 bg-[#141414] text-[#BDBDBD] hover:border-white/25'
-                      }`}
-                    >
-                      <span className="truncate">{tText(extra.name, lang)}</span>
-                      <span className="font-mono-num text-xs text-[#D4AF37] shrink-0">
-                        +{formatDZD(extra.price, lang)}
-                      </span>
-                    </button>
-                  );
-                })}
+          {/* Sauces and extras — grouped like the reference ordering flow */}
+          {(['sauce', 'extra'] as const).map((kind) => {
+            const choices = (product.extras || []).filter((item) => item.type === kind);
+            const selectedCount = choices.filter((item) => selectedExtras.some((selected) => selected.id === item.id)).length;
+            const heading = kind === 'sauce'
+              ? (lang === 'ar' ? 'اختر صلصاتك المفضلة' : lang === 'fr' ? 'Choisissez vos sauces' : 'Choose your sauces')
+              : (lang === 'ar' ? 'أضف لمستك الخاصة' : lang === 'fr' ? 'Personnalisez avec des suppléments' : 'Make it yours with extras');
+            return (
+              <div key={kind}>
+                <div className="flex items-center justify-between gap-2 mb-2.5">
+                  <h3 className="text-sm font-semibold text-white">{heading}</h3>
+                  {choices.length > 0 && (
+                    <span className="text-[10px] text-white/45">
+                      {selectedCount} / {choices.length}
+                    </span>
+                  )}
+                </div>
+                {choices.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {choices.map((choice) => {
+                      const checked = selectedExtras.some((item) => item.id === choice.id);
+                      return (
+                        <button
+                          key={choice.id}
+                          type="button"
+                          aria-pressed={checked}
+                          onClick={() => toggleExtra(choice)}
+                          className={`min-h-[54px] px-4 py-3 rounded-2xl border text-sm flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                            checked
+                              ? 'border-[#D7FF45]/70 bg-[#D7FF45]/10 text-white font-semibold shadow-[0_0_18px_rgba(215,255,69,0.08)]'
+                              : 'border-white/10 bg-[#141414] text-[#BDBDBD] hover:border-white/25'
+                          }`}
+                        >
+                          <span className="min-w-0 text-start leading-5">{tText(choice.name, lang)}</span>
+                          <span className="flex items-center gap-2 shrink-0">
+                            <span className="font-mono-num text-xs font-bold text-[#D7FF45]">
+                              {choice.price > 0 ? `+${formatDZD(choice.price, lang)}` : (lang === 'ar' ? 'مجاني' : lang === 'fr' ? 'Gratuit' : 'Free')}
+                            </span>
+                            <span className={`w-5 h-5 rounded-full border flex items-center justify-center text-[11px] ${
+                              checked ? 'bg-[#D7FF45] border-[#D7FF45] text-black' : 'border-white/25 text-transparent'
+                            }`}>✓</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="rounded-xl border border-dashed border-white/10 bg-white/[0.03] px-4 py-3 text-xs leading-6 text-white/45">
+                    {lang === 'ar'
+                      ? (kind === 'sauce' ? 'لا توجد صلصات مضافة لهذا الطبق بعد.' : 'لا توجد إضافات متاحة لهذا الطبق بعد.')
+                      : lang === 'fr'
+                        ? (kind === 'sauce' ? 'Aucune sauce configurée pour ce plat.' : 'Aucun supplément configuré pour ce plat.')
+                        : (kind === 'sauce' ? 'No sauces configured for this dish yet.' : 'No extras configured for this dish yet.')}
+                  </p>
+                )}
               </div>
-            </div>
-          )}
+            );
+          })}
 
           {/* Special Notes for Waiter */}
           <div>
@@ -283,8 +357,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         </div>
 
         {/* Sticky Bottom Add Bar */}
-        <div className="p-4 sm:p-5 pb-safe bg-[#141414] border-t border-white/10 flex flex-wrap min-[360px]:flex-nowrap items-center justify-between gap-3 shrink-0">
-          <div className="inline-flex items-center rounded-xl bg-[#1C1C1C] border border-white/10 p-1 shrink-0">
+        <div className="absolute inset-x-0 bottom-0 z-20 px-4 py-3 sm:p-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#090909]/95 backdrop-blur-2xl border-t border-white/[0.10] flex items-center justify-between gap-2.5 sm:gap-3 shrink-0">
+          <div className="inline-flex items-center rounded-xl bg-white/[0.06] border border-white/[0.10] p-1 shrink-0">
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -310,9 +384,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             type="button"
             disabled={!product.isAvailable}
             onClick={handleAdd}
-            className="flex-1 min-h-[48px] px-4 py-3 rounded-xl bg-[#E53935] hover:bg-[#d32f2f] disabled:bg-white/10 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="flex-1 min-w-0 min-h-[50px] px-3 sm:px-4 py-3 rounded-xl bg-gradient-to-r from-[#F04438] to-[#D92D20] hover:bg-[#d32f2f] disabled:bg-white/10 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all shadow-[0_7px_22px_rgba(229,57,53,0.22)] active:scale-[0.98] cursor-pointer"
           >
-            <span className="truncate">{dict.addToSelection}</span>
+            <span className="text-center leading-tight">{dict.addToSelection}</span>
             <span className="font-mono-num shrink-0">· {formatDZD(grandTotal, lang)}</span>
           </button>
         </div>

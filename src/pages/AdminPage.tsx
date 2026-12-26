@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Database,
   ExternalLink,
   FolderKanban,
   LayoutDashboard,
@@ -14,16 +13,12 @@ import {
   QrCode,
   Settings,
   Sparkles,
-  Trash2,
+  Users,
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ADMIN_STRINGS } from '../i18n/adminTranslations';
-import {
-  clearDemoItems,
-  seedDemoDatabase,
-  subscribeActivityLogs,
-} from '../services/firestoreService';
+import { subscribeActivityLogs } from '../services/supabaseService';
 import type { ActivityLog, AdminActor } from '../types/restaurant';
 import { BrandLogo } from '../components/common/BrandLogo';
 import { LanguageSwitcher } from '../components/common/LanguageSwitcher';
@@ -33,8 +28,9 @@ import { AdminProducts } from '../components/admin/AdminProducts';
 import { AdminPromotions } from '../components/admin/AdminPromotions';
 import { AdminQRStudio } from '../components/admin/AdminQRStudio';
 import { AdminSettings } from '../components/admin/AdminSettings';
+import { AdminWaiters } from '../components/admin/AdminWaiters';
 
-type AdminTab = 'overview' | 'categories' | 'products' | 'promotions' | 'qr' | 'settings';
+type AdminTab = 'overview' | 'categories' | 'products' | 'promotions' | 'qr' | 'waiters' | 'settings';
 
 export const AdminPage: React.FC = () => {
   const {
@@ -46,7 +42,7 @@ export const AdminPage: React.FC = () => {
     tables,
     isDatabaseSeeded,
     authReady,
-    firebaseUser,
+    authUser,
     user,
     isAdmin,
     signInWithEmail,
@@ -58,10 +54,9 @@ export const AdminPage: React.FC = () => {
   const [tab, setTab] = useState<AdminTab>('overview');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [logs, setLogs] = useState<ActivityLog[]>([]);
-  const [seeding, setSeeding] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [email, setEmail] = useState('admin@admin.com');
+  const [email, setEmail] = useState('jimiweb73@gmail.com');
   const [password, setPassword] = useState('');
   const [resetNotice, setResetNotice] = useState<string | null>(null);
 
@@ -111,7 +106,7 @@ export const AdminPage: React.FC = () => {
   };
 
   if (!authReady || !isAdmin) {
-    const unauthorized = Boolean(firebaseUser && authReady && !isAdmin);
+    const unauthorized = Boolean(authUser && authReady && !isAdmin);
     return (
       <div className="min-h-dvh bg-[#101010] text-white flex flex-col items-center justify-center p-4 sm:p-6 pt-safe pb-safe">
         <div className="mb-6"><LanguageSwitcher /></div>
@@ -132,7 +127,7 @@ export const AdminPage: React.FC = () => {
             <>
               <label className="block text-start space-y-1.5">
                 <span className="text-xs text-[#BDBDBD]">البريد الإلكتروني</span>
-                <input type="email" autoComplete="username" required dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@admin.com" className="w-full min-h-[48px] rounded-xl bg-[#101010] border border-white/15 px-4 text-sm text-white focus:outline-none focus:border-[#D4AF37]" />
+                <input type="email" autoComplete="username" required dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="jimiweb73@gmail.com" className="w-full min-h-[48px] rounded-xl bg-[#101010] border border-white/15 px-4 text-sm text-white focus:outline-none focus:border-[#D4AF37]" />
               </label>
               <label className="block text-start space-y-1.5">
                 <span className="text-xs text-[#BDBDBD]">كلمة المرور</span>
@@ -159,35 +154,17 @@ export const AdminPage: React.FC = () => {
     void signOutAdmin();
   };
 
-  const handleSeed = async () => {
-    setSeeding(true);
-    try {
-      await seedDemoDatabase(effectiveActor);
-    } finally {
-      setSeeding(false);
-    }
-  };
-
-  const handleClearDemo = async () => {
-    setSeeding(true);
-    try {
-      await clearDemoItems(effectiveActor);
-    } finally {
-      setSeeding(false);
-    }
-  };
-
   const navItems: { key: AdminTab; label: string; icon: React.ReactNode }[] = [
     { key: 'overview', label: t.tabs.overview, icon: <LayoutDashboard className="w-4 h-4 shrink-0" /> },
     { key: 'categories', label: t.tabs.categories, icon: <FolderKanban className="w-4 h-4 shrink-0" /> },
     { key: 'products', label: t.tabs.products, icon: <Package className="w-4 h-4 shrink-0" /> },
     { key: 'promotions', label: t.tabs.promotions, icon: <Sparkles className="w-4 h-4 shrink-0" /> },
     { key: 'qr', label: t.tabs.qr, icon: <QrCode className="w-4 h-4 shrink-0" /> },
+    { key: 'waiters', label: 'النادلون', icon: <Users className="w-4 h-4 shrink-0" /> },
     { key: 'settings', label: t.tabs.settings, icon: <Settings className="w-4 h-4 shrink-0" /> },
   ];
 
   const mobileBottomTabs: AdminTab[] = ['overview', 'products', 'categories', 'qr'];
-  const hasDemoItems = products.some((p) => p.isDemo) || categories.some((c) => c.isDemo);
 
   const selectTab = (next: AdminTab) => {
     setTab(next);
@@ -365,49 +342,8 @@ export const AdminPage: React.FC = () => {
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <LanguageSwitcher />
-            {!isDatabaseSeeded && (
-              <button
-                type="button"
-                disabled={seeding}
-                onClick={handleSeed}
-                className="inline-flex items-center gap-2 min-h-[44px] px-3.5 sm:px-4 rounded-xl bg-[#D4AF37] hover:bg-[#c49f2d] text-black text-xs font-bold cursor-pointer"
-              >
-                <Database className="w-4 h-4 shrink-0" />
-                <span>{seeding ? t.seeding : t.seedDemo}</span>
-              </button>
-            )}
-            {isDatabaseSeeded && hasDemoItems && (
-              <button
-                type="button"
-                disabled={seeding}
-                onClick={handleClearDemo}
-                className="inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-xl bg-[#1C1C1C] border border-[#E53935]/40 text-[#E53935] text-xs font-semibold hover:bg-[#E53935]/10 cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                <span>{t.removeDemo}</span>
-              </button>
-            )}
           </div>
         </header>
-
-        {/* Clear DEMO Notice Banner */}
-        {(settings.demoModeActive || !isDatabaseSeeded || hasDemoItems) && (
-          <div className="bg-[#D4AF37]/10 border-b border-[#D4AF37]/25 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs no-print">
-            <span className="text-[#D4AF37] prose-measure">
-              <strong>{t.demoNoticeTitle}</strong> {t.demoNoticeBody}
-            </span>
-            {!isDatabaseSeeded && (
-              <button
-                type="button"
-                onClick={handleSeed}
-                disabled={seeding}
-                className="min-h-[44px] sm:min-h-0 px-2 font-bold text-white underline cursor-pointer"
-              >
-                {t.publishDemoNow}
-              </button>
-            )}
-          </div>
-        )}
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-10">
           <div className="w-full max-w-[1600px] mx-auto">
@@ -453,6 +389,7 @@ export const AdminPage: React.FC = () => {
                 isSeeded={isDatabaseSeeded}
               />
             )}
+            {tab === 'waiters' && <AdminWaiters isOwner={authUser?.app_metadata?.role === 'owner'} />}
             {tab === 'settings' && (
               <AdminSettings
                 settings={settings}
@@ -460,6 +397,7 @@ export const AdminPage: React.FC = () => {
                 user={effectiveActor}
                 isSeeded={isDatabaseSeeded}
                 isAdminCloudConnected={isAdmin}
+                isOwner={authUser?.app_metadata?.role === 'owner'}
               />
             )}
           </div>

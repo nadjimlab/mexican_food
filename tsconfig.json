@@ -24,5 +24,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": ["dist", "backups"]
+  "exclude": ["dist", "backups", "supabase/functions"]
 }

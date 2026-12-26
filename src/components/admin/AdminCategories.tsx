@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, Edit2, Plus, Trash2, Upload, X } from 'lucide-react
 import { GENERATED_IMAGES } from '../../data/demoSeed';
 import { ADMIN_STRINGS } from '../../i18n/adminTranslations';
 import { tText } from '../../i18n/translations';
-import { deleteCategory, saveCategory, uploadImageAsset } from '../../services/firestoreService';
+import { deleteCategory, saveCategory, uploadImageAsset } from '../../services/supabaseService';
 import type { AdminActor, Category, Language } from '../../types/restaurant';
 import { ProductVisual } from '../common/ProductVisual';
 

@@ -1,12 +1,17 @@
 name: Verify application
+# Keep this workflow active on the full dine-in feature branch.
 on:
   push:
     branches:
       - main
       - feature/premium-dine-in-experience
+      - migration/supabase-only
+      - development
+      - feature/full-dine-in-experience
   pull_request:
     branches:
       - main
+      - development
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -18,7 +23,7 @@ jobs:
         with:
           bun-version: latest
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: bun install
       - name: TypeScript check
         run: bun run lint
       - name: Production build
