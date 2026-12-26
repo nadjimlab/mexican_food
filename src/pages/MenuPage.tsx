@@ -108,7 +108,7 @@ export const MenuPage: React.FC = () => {
       </a>
 
       <OfflineIndicator />
-      <MenuHeader onOpenSelection={() => setSelectionOpen(true)} />
+      <MenuHeader onOpenSelection={() => setSelectionOpen(true)} minimal={menuStarted} />
 
       {tableResolution.status === 'active' && !menuStarted ? (
         <section className="mf39-welcome-screen relative isolate flex min-h-[calc(100dvh-4rem)] flex-col justify-end overflow-hidden bg-[#090909]">
