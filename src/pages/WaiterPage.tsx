@@ -110,7 +110,7 @@ export const WaiterPage: React.FC = () => {
       ]);
       if(itemError)throw itemError;if(tableError)throw tableError;
       const tableMap=new Map((tableRows||[]).map((t:any)=>[t.id,t.code||String(t.table_number)]));
-      const mapped=(orderRows||[]).map((o:any)=>({...o,items:(itemRows||[]).filter((it:any)=>it.order_id===o.id),tableCode:tableMap.get(o.table_id)||'—'}));
+      const mapped=(orderRows||[]).map((o:any)=>({...o,items:(itemRows||[]).filter((it:any)=>it.order_id===o.id),tableCode:(tableMap.get(o.table_id)==='WALKIN' ? 'بدون طاولة' : tableMap.get(o.table_id))||'—'}));
       const nextIds=new Set(mapped.map((o:any)=>o.id));
       if(firstLoad.current){knownOrders.current=nextIds;firstLoad.current=false;}
       else{
@@ -233,7 +233,7 @@ export const WaiterPage: React.FC = () => {
   const card=(o:WaiterOrder)=>(
     <article id={`order-${o.order_number}`} key={o.id} className={`rounded-2xl border bg-[#1C1C1C] p-4 space-y-3 ${focusedOrder===o.order_number?'border-[#E84A27] ring-2 ring-[#E84A27]/20':'border-white/10'}`}>
       <div className="flex items-start justify-between gap-3">
-        <div><p className="font-mono-num text-2xl font-black">#{o.order_number}</p><p className="text-sm text-[#D4AF37]">الطاولة {o.tableCode}</p><span className="mt-2 inline-flex rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold text-white/80">{statusText[o.status]}</span></div>
+        <div><p className="font-mono-num text-2xl font-black">#{o.order_number}</p><p className={`text-sm ${o.tableCode==='بدون طاولة'?'text-emerald-300':'text-[#D4AF37]'}`}>{o.tableCode==='بدون طاولة'?'طلب حضوري · بدون طاولة':`الطاولة ${o.tableCode}`}</p><span className="mt-2 inline-flex rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold text-white/80">{statusText[o.status]}</span></div>
         <p className="font-mono-num font-bold text-[#E84A27]">{Number(o.total).toLocaleString('fr-DZ')} دج</p>
       </div>
       <div className="space-y-2 border-t border-white/10 pt-3">

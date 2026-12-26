@@ -200,7 +200,7 @@ export function subscribeTables(
   onError?: (error: unknown) => void,
 ): Unsubscribe {
   return watchTable('restaurant_tables', 'mf39-tables', async () => {
-    const { data, error } = await supabase.from('restaurant_tables').select('*').eq('is_active', true).order('table_number', { ascending: true }).limit(100);
+    const { data, error } = await supabase.from('restaurant_tables').select('*').eq('is_active', true).neq('qr_type', 'walkin').order('table_number', { ascending: true }).limit(100);
     fail(error, 'تعذر تحميل الطاولات من Supabase.');
     return (data || []).map((row) => mapTable(row as Row));
   }, onData, onError);
@@ -513,6 +513,8 @@ export async function issueTableQrToken(tableCode: string): Promise<string> {
   if (typeof data !== 'string' || data.length < 32) throw new Error('استجابة رمز QR غير صالحة.');
   return data;
 }
+
+export const WALKIN_ORDER_TOKEN = 'MF39-WALKIN-ORDERING-TOKEN';
 
 export async function submitDineInOrder(tableToken: string, items: import('../types/restaurant').SelectionItem[], idempotencyKey: string): Promise<{ orderId: string; orderNumber: number; status: string; total: number; replayed: boolean }> {
   if (!tableToken || tableToken.length < 32) throw new Error('امسح رمز QR الأصلي للطاولة قبل تأكيد الطلب.');
