@@ -221,6 +221,24 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
           </div>
         </div>
 
+        <section className="space-y-3 rounded-xl border border-white/10 bg-[#101010]/40 p-4">
+          <div>
+            <h4 className="text-sm font-bold text-white">رسالة الترحيب للزبائن</h4>
+            <p className="mt-1 text-xs text-[#BDBDBD]">تظهر بعد مسح QR الطاولة في صفحة الترحيب.</p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <label className="block text-xs text-[#BDBDBD]">العربية
+              <textarea dir="rtl" rows={3} value={form.welcomeMessage.ar} onChange={(e) => setForm({ ...form, welcomeMessage: { ...form.welcomeMessage, ar: e.target.value } })} className="mt-1 w-full rounded-xl border border-white/10 bg-[#101010] p-3 text-sm text-white" />
+            </label>
+            <label className="block text-xs text-[#BDBDBD]">Français
+              <textarea rows={3} value={form.welcomeMessage.fr} onChange={(e) => setForm({ ...form, welcomeMessage: { ...form.welcomeMessage, fr: e.target.value } })} className="mt-1 w-full rounded-xl border border-white/10 bg-[#101010] p-3 text-sm text-white" />
+            </label>
+            <label className="block text-xs text-[#BDBDBD]">English
+              <textarea rows={3} value={form.welcomeMessage.en} onChange={(e) => setForm({ ...form, welcomeMessage: { ...form.welcomeMessage, en: e.target.value } })} className="mt-1 w-full rounded-xl border border-white/10 bg-[#101010] p-3 text-sm text-white" />
+            </label>
+          </div>
+        </section>
+
         {/* Opening Hours */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
