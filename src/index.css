@@ -772,3 +772,37 @@ html[data-input="hybrid"] :where(button, a, input, select, textarea, [role="butt
 .mf39-empty-menu__eyebrow { margin:.8rem 0 .35rem; color:#E8B957; font-size:.68rem; font-weight:900; letter-spacing:.16em; }
 .mf39-empty-menu h3 { margin:0; color:#fff; font-size:clamp(1.25rem,3vw,1.7rem); font-weight:850; }
 .mf39-empty-menu > p:last-child { max-width:34rem; margin:.7rem 0 0; color:#aaa; font-size:.88rem; line-height:1.8; }
+
+
+/* Mobile performance: keep the visual identity while avoiding continuous GPU-heavy effects. */
+@media (max-width: 640px) {
+  main > section:first-of-type::before,
+  main > section:first-of-type::after,
+  main > section:first-of-type > div:first-child img,
+  main > section:first-of-type > div:nth-child(2),
+  main > section:first-of-type h1,
+  main > section:first-of-type h1 + p,
+  .mf39-hero__backdrop > img,
+  .mf39-hero__copy,
+  .mf39-hero__imageframe,
+  .mf39-brand-logo,
+  .mf39-logo-orbit,
+  .mf39-logo-orbit__halo,
+  .mf39-logo-placeholder,
+  .mf39-hero-v2__number,
+  .mf39-hero-classic__photo img {
+    animation: none !important;
+    will-change: auto !important;
+  }
+
+  main > section:first-of-type > div:first-child img,
+  .mf39-hero__backdrop > img,
+  .mf39-hero-v2__photo img,
+  .mf39-hero-classic__photo img {
+    transform: none !important;
+  }
+
+  .mf39-hero-v2__texture { opacity: .1; }
+  .mf39-reels { scroll-padding-inline: var(--gutter); }
+  .mf39-reel-card { contain: layout paint; }
+}
