@@ -5,7 +5,7 @@ import { jsPDF } from 'jspdf';
 import { Download, Edit2, ExternalLink, FileText, Plus, Power, Printer, RefreshCw, Trash2, X } from 'lucide-react';
 import { ADMIN_STRINGS } from '../../i18n/adminTranslations';
 import { tText } from '../../i18n/translations';
-import { deleteTable, saveTable } from '../../services/firestoreService';
+import { deleteTable, saveTable } from '../../services/supabaseService';
 import type { AdminActor, DiningTable, Language, QRType, RestaurantSettings } from '../../types/restaurant';
 
 interface AdminQRStudioProps {
@@ -14,6 +14,43 @@ interface AdminQRStudioProps {
   lang: Language;
   user: AdminActor;
   isSeeded: boolean;
+}
+
+const MEXICAN_QR_DARK = '#174D35';
+
+function createMexicanQrCanvas(value: string, size: number): HTMLCanvasElement {
+  const qr = QRCode.create(value, { errorCorrectionLevel: 'H' });
+  const count = qr.modules.size;
+  const quiet = 4;
+  const total = count + quiet * 2;
+  const cell = size / total;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('تعذر إنشاء رمز QR.');
+  ctx.fillStyle = '#FFF9EA';
+  ctx.fillRect(0, 0, size, size);
+  for (let row = 0; row < count; row += 1) {
+    for (let col = 0; col < count; col += 1) {
+      if ((qr.modules.data[row * count + col] & 1) === 0) continue;
+      const inFinder = (row < 7 && col < 7) || (row < 7 && col >= count - 7) || (row >= count - 7 && col < 7);
+      ctx.fillStyle = MEXICAN_QR_DARK;
+      const x = (col + quiet) * cell;
+      const y = (row + quiet) * cell;
+      const inset = inFinder ? 0 : Math.max(0.08, cell * 0.025);
+      const moduleSize = cell - inset * 2;
+      const radius = inFinder ? 0 : Math.min(moduleSize * 0.10, cell * 0.08);
+      if (typeof ctx.roundRect === 'function') {
+        ctx.beginPath();
+        ctx.roundRect(x + inset, y + inset, moduleSize, moduleSize, radius);
+        ctx.fill();
+      } else {
+        ctx.fillRect(x, y, Math.ceil(cell + 0.2), Math.ceil(cell + 0.2));
+      }
+    }
+  }
+  return canvas;
 }
 
 function escapeXml(str: string): string {
@@ -56,28 +93,25 @@ const ResponsiveQRCanvas: React.FC<{ value: string; code: string; generatingLabe
     const canvas = canvasRef.current;
     if (!canvas) return;
     let cancelled = false;
-    QRCode.toCanvas(
-      canvas,
-      value,
-      {
-        width: Math.max(120, boxSize - 20),
-        margin: 1,
-        errorCorrectionLevel: 'H',
-        color: { dark: '#101010', light: '#FFFFFF' },
-      },
-      (err) => {
-        if (!cancelled && !err) setRendered(true);
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
+    try {
+      const styled = createMexicanQrCanvas(value, Math.max(120, boxSize - 20));
+      if (!cancelled) {
+        canvas.width = styled.width;
+        canvas.height = styled.height;
+        const previewCtx = canvas.getContext('2d');
+        previewCtx?.drawImage(styled, 0, 0);
+        setRendered(true);
+      }
+    } catch {
+      if (!cancelled) setRendered(false);
+    }
+    return () => { cancelled = true; };
   }, [value, boxSize]);
 
   return (
     <div
       ref={containerRef}
-      className="relative w-full max-w-[192px] aspect-square rounded-2xl bg-white p-2.5 flex items-center justify-center mx-auto"
+      className="relative w-full max-w-[192px] aspect-square rounded-2xl bg-[#FFF9EA] p-2.5 flex items-center justify-center mx-auto border border-[#176B3A]/40"
     >
       <canvas
         ref={canvasRef}
@@ -85,11 +119,6 @@ const ResponsiveQRCanvas: React.FC<{ value: string; code: string; generatingLabe
         className={`max-w-full max-h-full ${rendered ? 'block' : 'hidden'}`}
       />
       {!rendered && <div className="text-xs text-black">{generatingLabel}</div>}
-      {rendered && (
-        <div className="absolute w-10 h-10 rounded-lg bg-[#101010] border-2 border-[#D4AF37] flex items-center justify-center pointer-events-none">
-          <span className="font-display text-sm font-bold text-[#E53935]">39</span>
-        </div>
-      )}
     </div>
   );
 };
@@ -214,48 +243,31 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    ctx.fillStyle = '#101010';
+    ctx.fillStyle = '#FFF9EA';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.strokeStyle = '#D4AF37';
+    ctx.strokeStyle = '#176B3A';
     ctx.lineWidth = 8;
     ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
 
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = '#174D35';
     ctx.font = 'bold 42px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(settings.restaurantName, size / 2, 92);
+    ctx.fillText(settings.restaurantName, size / 2, 118);
 
-    ctx.fillStyle = '#D4AF37';
+    ctx.fillStyle = '#B92E24';
     ctx.font = 'bold 26px sans-serif';
-    ctx.fillText(`${tbl.code} · ${tbl.zone}`, size / 2, 138);
+    ctx.fillText(`${tbl.code} · ${tbl.zone}`, size / 2, 154);
 
-    const qrCanvas = document.createElement('canvas');
-    await QRCode.toCanvas(qrCanvas, fullUrl, {
-      width: 560,
-      margin: 2,
-      errorCorrectionLevel: 'H',
-      color: { dark: '#101010', light: '#FFFFFF' },
-    });
+    const qrCanvas = createMexicanQrCanvas(fullUrl, 560);
 
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = '#FFF9EA';
     ctx.fillRect(100, 170, 560, 560);
     ctx.drawImage(qrCanvas, 100, 170);
 
-    ctx.fillStyle = '#101010';
-    ctx.fillRect(size / 2 - 46, 170 + 280 - 46, 92, 92);
-    ctx.strokeStyle = '#D4AF37';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(size / 2 - 46, 170 + 280 - 46, 92, 92);
-    ctx.fillStyle = '#E53935';
-    ctx.font = 'bold 40px sans-serif';
-    ctx.fillText('39', size / 2, 170 + 280 + 14);
-
-    ctx.fillStyle = '#BDBDBD';
+    ctx.fillStyle = '#59351B';
     ctx.font = '22px Cairo, sans-serif';
     ctx.fillText(t.scanCaption, size / 2, 795);
-    ctx.font = '16px monospace';
-    ctx.fillText(fullUrl, size / 2, 835);
 
     const link = document.createElement('a');
     link.download = `${settings.restaurantName.replace(/\s+/g, '_')}_QR_${tbl.code}.png`;
@@ -265,31 +277,18 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
 
   const downloadSvg = async (tbl: DiningTable) => {
     const fullUrl = `${normalizedOrigin}${tbl.targetPath}`;
-    const rawQrSvg = await QRCode.toString(fullUrl, {
-      type: 'svg',
-      margin: 1,
-      errorCorrectionLevel: 'H',
-      color: { dark: '#101010', light: '#FFFFFF' },
-    });
-
-    const innerMatch = rawQrSvg.match(/<svg[^>]*viewBox="([^"]+)"[^>]*>([\s\S]*?)<\/svg>/i);
-    const qrViewBox = innerMatch?.[1] || '0 0 41 41';
-    const qrInner = innerMatch?.[2] || '';
+    const qrCanvas = createMexicanQrCanvas(fullUrl, 620);
+    const qrImageData = qrCanvas.toDataURL('image/png');
 
     const brandedSvg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 540" width="440" height="540">
-  <rect width="440" height="540" rx="20" fill="#101010"/>
-  <rect x="12" y="12" width="416" height="516" rx="14" fill="none" stroke="#D4AF37" stroke-width="4"/>
-  <text x="220" y="58" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="24" font-weight="700">${escapeXml(settings.restaurantName)}</text>
-  <text x="220" y="88" text-anchor="middle" fill="#D4AF37" font-family="sans-serif" font-size="17" font-weight="700">${escapeXml(`${tbl.code} · ${tbl.zone}`)}</text>
-  <rect x="55" y="108" width="330" height="330" rx="12" fill="#FFFFFF"/>
-  <svg x="65" y="118" width="310" height="310" viewBox="${escapeXml(qrViewBox)}">
-    ${qrInner}
-  </svg>
-  <rect x="195" y="248" width="50" height="50" rx="8" fill="#101010" stroke="#D4AF37" stroke-width="2.5"/>
-  <text x="220" y="281" text-anchor="middle" fill="#E53935" font-family="sans-serif" font-size="22" font-weight="800">39</text>
-  <text x="220" y="472" text-anchor="middle" fill="#BDBDBD" font-family="sans-serif" font-size="13">${escapeXml(t.scanCaption)}</text>
-  <text x="220" y="498" text-anchor="middle" fill="#9E9E9E" font-family="monospace" font-size="10">${escapeXml(fullUrl)}</text>
+  <rect width="440" height="540" rx="20" fill="#FFF9EA"/>
+  <rect x="12" y="12" width="416" height="516" rx="14" fill="none" stroke="#176B3A" stroke-width="4"/>
+  <text x="220" y="58" text-anchor="middle" fill="#59351B" font-family="sans-serif" font-size="24" font-weight="700">${escapeXml(settings.restaurantName)}</text>
+  <text x="220" y="88" text-anchor="middle" fill="#C9362B" font-family="sans-serif" font-size="17" font-weight="700">${escapeXml(`${tbl.code} · ${tbl.zone}`)}</text>
+  <rect x="55" y="108" width="330" height="330" rx="12" fill="#FFF9EA"/>
+  <image href="${qrImageData}" x="65" y="118" width="310" height="310"/>
+  <text x="220" y="472" text-anchor="middle" fill="#59351B" font-family="sans-serif" font-size="13">${escapeXml(t.scanCaption)}</text>
 </svg>`;
 
     const blob = new Blob([brandedSvg], { type: 'image/svg+xml;charset=utf-8' });
@@ -313,7 +312,6 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
     const cols = 2;
     const rows = 3;
     const perPage = cols * rows;
-
     for (let i = 0; i < activeTables.length; i++) {
       if (i > 0 && i % perPage === 0) {
         docPdf.addPage();
@@ -325,32 +323,27 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
       const y = 18 + row * 88;
       const tbl = activeTables[i];
       const fullUrl = `${normalizedOrigin}${tbl.targetPath}`;
-      const qrDataUrl = await QRCode.toDataURL(fullUrl, {
-        width: 400,
-        margin: 1,
-        errorCorrectionLevel: 'H',
-      });
+      const qrDataUrl = createMexicanQrCanvas(fullUrl, 400).toDataURL('image/png');
 
-      docPdf.setDrawColor(212, 175, 55);
-      docPdf.setFillColor(20, 20, 20);
+      docPdf.setDrawColor(215, 166, 42);
+      docPdf.setFillColor(255, 249, 234);
       docPdf.roundedRect(x, y, 86, 80, 4, 4, 'FD');
 
-      docPdf.setTextColor(255, 255, 255);
+      docPdf.setTextColor(23, 77, 53);
       docPdf.setFontSize(12);
-      docPdf.text(settings.restaurantName, x + 43, y + 9, { align: 'center' });
+      docPdf.text(settings.restaurantName, x + 43, y + 14, { align: 'center' });
 
-      docPdf.setTextColor(212, 175, 55);
+      docPdf.setTextColor(185, 46, 36);
       docPdf.setFontSize(11);
-      docPdf.text(`${tbl.code} · ${tbl.zone}`, x + 43, y + 15, { align: 'center' });
+      docPdf.text(`${tbl.code} · ${tbl.zone}`, x + 43, y + 19, { align: 'center' });
 
-      docPdf.setFillColor(255, 255, 255);
+      docPdf.setFillColor(255, 249, 234);
       docPdf.rect(x + 20, y + 19, 46, 46, 'F');
       docPdf.addImage(qrDataUrl, 'PNG', x + 21, y + 20, 44, 44);
 
       docPdf.setTextColor(200, 200, 200);
       docPdf.setFontSize(7.5);
       docPdf.text(t.pdfTitleCaption, x + 43, y + 71, { align: 'center' });
-      docPdf.text(tbl.targetPath, x + 43, y + 76, { align: 'center' });
     }
 
     docPdf.save('MEXICAN_FOOD_39_QR_A4_Sheets.pdf');
@@ -500,10 +493,6 @@ export const AdminQRStudio: React.FC<AdminQRStudioProps> = ({
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                 <span>{t.openMenuBtn}</span>
               </Link>
-
-              <div className="w-full text-[11px] font-mono-num text-[#BDBDBD] truncate px-2">
-                {fullUrl}
-              </div>
 
               <div className="w-full flex flex-wrap items-center justify-center gap-2 pt-2 border-t border-white/10 no-print">
                 <button

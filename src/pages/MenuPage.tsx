@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ClipboardList, Facebook, Instagram, MessageCircle, Search, X } from 'lucide-react';
+import { ArrowRight, ClipboardList, Facebook, Instagram, MessageCircle, Search, Sparkles, UtensilsCrossed, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatDZD, tText, UI_STRINGS } from '../i18n/translations';
 import { OfflineIndicator } from '../components/common/PWAHelpers';
@@ -32,6 +32,7 @@ export const MenuPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectionOpen, setSelectionOpen] = useState(false);
+  const [menuStarted, setMenuStarted] = useState(false);
 
   const tableParam = searchParams.get('table');
   const tableResolution = useMemo(
@@ -74,6 +75,8 @@ export const MenuPage: React.FC = () => {
       .sort((a, b) => a.displayOrder - b.displayOrder);
   }, [products, activeCategories, selectedCatId, searchQuery]);
 
+  const welcomeImage = products.find((product) => product.imageUrl)?.imageUrl;
+
   const getCategoryName = (catId: string) => {
     const c = categories.find((x) => x.id === catId);
     return c ? tText(c.name, lang) : '';
@@ -91,6 +94,54 @@ export const MenuPage: React.FC = () => {
       <OfflineIndicator />
       <MenuHeader onOpenSelection={() => setSelectionOpen(true)} />
 
+      {tableResolution.status === 'active' && !menuStarted ? (
+        <section className="relative isolate flex min-h-[calc(100dvh-4rem)] flex-col justify-end overflow-hidden bg-[#090909]">
+          {welcomeImage && <img src={welcomeImage} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-65" />}
+          <div className="absolute inset-0 -z-10 bg-gradient-to-b from-black/65 via-black/30 to-black" />
+          <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_70%_20%,rgba(215,255,69,0.16),transparent_45%)]" />
+          <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-between px-6 pb-10 pt-14 sm:px-10">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-black tracking-[0.35em] text-[#D7FF45]">MF39 / MEXICAN FOOD</span>
+              <span className="rounded-full border border-white/20 bg-black/30 px-4 py-2 text-xs text-white/85 backdrop-blur-md">
+                {lang === 'ar' ? `طاولة ${tableResolution.table?.label || tableResolution.table?.code || ''}` : lang === 'fr' ? `Table ${tableResolution.table?.label || tableResolution.table?.code || ''}` : `Table ${tableResolution.table?.label || tableResolution.table?.code || ''}`}
+              </span>
+            </div>
+            <div className="max-w-xl pb-6">
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#D7FF45]/35 bg-[#D7FF45]/10 px-4 py-2 text-[11px] font-bold tracking-[0.18em] text-[#D7FF45] backdrop-blur-md">
+                <Sparkles className="h-4 w-4" />
+                {lang === 'ar' ? 'تجربة مذاق مختلفة' : lang === 'fr' ? 'UNE EXPÉRIENCE GOURMANDE' : 'A DIFFERENT TASTE EXPERIENCE'}
+              </div>
+              <p className="mb-3 text-sm font-semibold tracking-wide text-white/70">
+                {lang === 'ar' ? 'أهلاً وسهلاً بك في' : lang === 'fr' ? 'BIENVENUE CHEZ' : 'WELCOME TO'}
+              </p>
+              <h1 className="font-display text-5xl font-black leading-[1.05] tracking-tight sm:text-7xl">
+                {settings.restaurantName || 'Mexican Food 39'}
+                <span className="mt-2 block text-[#D7FF45]">39.</span>
+              </h1>
+              <p className="mt-5 max-w-md text-base leading-8 text-white/75 sm:text-lg">
+                {lang === 'ar'
+                  ? 'اكتشف أطباقنا، اختر نكهاتك المفضلة، ودعنا نحضّر لك تجربة تستحق التذوق.'
+                  : lang === 'fr'
+                    ? 'Découvrez nos plats, composez vos envies et profitez d’un moment plein de saveurs.'
+                    : 'Explore our dishes, make them your own, and enjoy a moment full of flavor.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => setMenuStarted(true)}
+                className="mt-9 flex min-h-[60px] w-full items-center justify-between rounded-2xl bg-[#D7FF45] px-6 text-base font-black text-[#101010] shadow-[0_12px_40px_rgba(215,255,69,0.2)] transition-transform active:scale-[0.98] sm:max-w-sm"
+              >
+                <span>{lang === 'ar' ? 'اكتشف قائمة الطعام' : lang === 'fr' ? 'Découvrir le menu' : 'Explore the menu'}</span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-black/10"><ArrowRight className="h-5 w-5" /></span>
+              </button>
+              <div className="mt-5 flex items-center gap-2 text-xs text-white/50">
+                <UtensilsCrossed className="h-4 w-4" />
+                {lang === 'ar' ? 'طلبك سيصل إلى فريق المطعم على طاولتك' : lang === 'fr' ? 'Votre commande sera prise en charge à votre table' : 'Your order will be handled by our team at your table'}
+              </div>
+            </div>
+          </div>
+        </section>
+      ) : (
+      <>
       <main className="flex-1 pb-24 sm:pb-16">
         <HeroSection tableResolution={tableResolution} />
 
@@ -140,7 +191,7 @@ export const MenuPage: React.FC = () => {
               onClick={() => setSelectedCatId('all')}
               className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 selectedCatId === 'all'
-                  ? 'bg-[#E53935] text-white'
+                  ? 'bg-[#D7FF45] text-[#101010] shadow-[0_6px_20px_rgba(215,255,69,0.16)]'
                   : 'bg-[#1C1C1C] text-[#BDBDBD] border border-white/10 hover:text-white'
               }`}
             >
@@ -157,7 +208,7 @@ export const MenuPage: React.FC = () => {
                   onClick={() => setSelectedCatId(cat.id)}
                   className={`inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#E53935] text-white'
+                      ? 'bg-[#D7FF45] text-[#101010] shadow-[0_6px_20px_rgba(215,255,69,0.16)]'
                       : 'bg-[#1C1C1C] text-[#BDBDBD] border border-white/10 hover:text-white'
                   }`}
                 >
@@ -176,7 +227,7 @@ export const MenuPage: React.FC = () => {
 
           {/* Product Grid */}
           {loadingData ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6">
               {Array.from({ length: 8 }).map((_, idx) => (
                 <div
                   key={idx}
@@ -190,6 +241,13 @@ export const MenuPage: React.FC = () => {
                   </div>
                 </div>
               ))}
+            </div>
+          ) : products.length === 0 ? (
+            <div className="mf39-empty-menu">
+              <span className="mf39-empty-menu__mark">MF39</span>
+              <p className="mf39-empty-menu__eyebrow">{lang === 'ar' ? 'قريباً على مائدتك' : lang === 'fr' ? 'BIENTÔT À VOTRE TABLE' : 'COMING TO YOUR TABLE'}</p>
+              <h3>{lang === 'ar' ? 'قائمتنا قيد التحضير' : lang === 'fr' ? 'Notre menu se prépare' : 'Our menu is being prepared'}</h3>
+              <p>{lang === 'ar' ? 'نعمل على تجهيز قائمة المطعم. يمكنك طلب المساعدة من أحد أفراد فريقنا.' : lang === 'fr' ? 'Notre équipe prépare le menu. N’hésitez pas à demander de l’aide à notre équipe.' : 'Our team is preparing the restaurant menu. Please ask a team member if you need help.'}</p>
             </div>
           ) : filteredProducts.length === 0 ? (
             <div className="rounded-2xl bg-[#1C1C1C] border border-white/10 p-8 sm:p-10 text-center space-y-3">
@@ -206,7 +264,7 @@ export const MenuPage: React.FC = () => {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5 sm:gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6">
               {filteredProducts.map((product) => (
                 <ProductCard
                   key={product.id}
@@ -260,7 +318,7 @@ export const MenuPage: React.FC = () => {
         </div>
       </footer>
 
-      {/* Modals & Drawers */}
+      </>)}\n\n      {/* Modals & Drawers */}
       <ProductDetailModal
         product={selectedProduct}
         onClose={() => setSelectedProduct(null)}

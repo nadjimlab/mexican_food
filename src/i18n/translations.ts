@@ -1,8 +1,14 @@
 import type { Language, TrilingualText } from '../types/restaurant';
 
-export function tText(text: TrilingualText | undefined | null, lang: Language): string {
-  if (!text) return '';
-  return text[lang] || text.fr || text.en || text.ar || '';
+export function tText(text: TrilingualText | string | undefined | null, lang: Language): string {
+  // Supabase JSONB fields may contain legacy strings or malformed values.
+  // Always return a string so UI callers can safely use trim(), includes(), etc.
+  if (typeof text === 'string') return text;
+  if (!text || typeof text !== 'object' || Array.isArray(text)) return '';
+
+  const candidates = [text[lang], text.fr, text.en, text.ar];
+  const value = candidates.find((candidate) => typeof candidate === 'string' && candidate.trim().length > 0);
+  return typeof value === 'string' ? value : '';
 }
 
 export function formatDZD(amount: number, lang: Language): string {
