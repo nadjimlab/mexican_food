@@ -1,50 +1,72 @@
-# MEXICAN FOOD 39
+# MEXICAN FOOD 39 — المنيو الرقمي داخل المطعم
 
-Digital restaurant menu and management application for **MEXICAN FOOD 39**, El Oued, Algeria. The application uses React, TypeScript, Vite, Supabase Auth, PostgreSQL, Supabase Realtime, and Supabase Storage.
+تطبيق منيو رقمي يعمل عبر QR للطاولات، مع سلة طلبات وإرسالها إلى النادل ومتابعة حالتها. الاستخدام داخل المطعم فقط.
 
-## Current application surfaces
+## التقنيات
+- React 19 + TypeScript + Vite
+- Tailwind CSS
+- Supabase PostgreSQL وAuth وRealtime وStorage وEdge Functions
+- PWA قابلة للتثبيت
 
-- Customer menu at `/menu`: Arabic, French, and English; responsive RTL/LTR layout; product browsing, variants, extras, removable ingredients, and a local selection summary.
-- Restaurant administration at `/admin`: Supabase email/password authentication; catalog, categories, promotions, QR tables, branding, and restaurant settings.
-- Installable PWA with offline shell support.
+## حدود الخدمة
+- لا يوجد توصيل أو طلب خارجي.
+- لا يوجد كاشير أو دفع إلكتروني.
+- لا تُعرض صور تجريبية للمنتجات؛ عند غياب الصورة يظهر مكان مخصص أنيق إلى حين رفع الصورة الحقيقية.
 
-**Important current limitation:** the selection summary in this repository is local to the customer's device. It does not yet create a database order or send a live waiter notification. No cashier, online payment, or delivery workflow is included.
+## التشغيل المحلي
 
-## Supabase configuration
+المتطلبات: Node.js حديث وnpm (أو Bun).
 
-Set these Vite environment variables in local development and Vercel:
+```bash
+npm install
+npm run dev
+npm run lint
+npm run build
+```
+
+أنشئ ملف `.env.local`:
 
 ```env
 VITE_SUPABASE_URL=https://xjyhyxarvfznpzihhsib.supabase.co
 VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
 ```
 
-Use only the Supabase publishable key in browser code. Never put a `service_role` or secret key in a `VITE_` variable or commit it to Git.
+استخدم مفتاح Supabase publishable/anon فقط في تطبيق المتصفح. لا تضع service_role أو secret key في متغير يبدأ بـ VITE_ ولا ترفعه إلى Git.
 
-The owner account must exist in Supabase Auth, have a confirmed email, and have the server-managed `app_metadata.role = owner` claim. The application checks this claim; it does not trust editable user metadata.
+## إعداد Supabase
+1. اربط المشروع الحالي ولا تنشئ قاعدة جديدة ولا تنفذ reset.
+2. ملفات `supabase/migrations` هي سجل تغييرات المخطط؛ تطبق بالترتيب على قاعدة التطوير.
+3. قاعدة المشروع الحالية تحتوي بيانات أصناف ومنتجات وطاولات قائمة. لا تستخدم seed تجريبي فوق البيانات الحقيقية.
+4. أنشئ حساب المالك في Supabase Auth، ثم عيّن له من جهة موثوقة `app_metadata.role = owner`. لا تستخدم `user_metadata` لتحديد الصلاحيات.
+5. يجب أن تكون Edge Function الخاصة بإدارة الموظفين منشورة مع JWT verification ومفاتيحها السرية محفوظة في إعدادات Supabase فقط.
 
-## Development
+## QR والطاولات
+- يصدر المدير رمزاً عشوائياً جديداً لكل طاولة من لوحة الإدارة.
+- يخزن Supabase hash الرمز فقط.
+- عند التجديد يصبح الرمز السابق غير صالح؛ أعد طباعة QR الجديد فوراً.
+- لا تنشئ طلباً من دون رمز طاولة صحيح.
 
-```bash
-bun install
-bun run dev
-bun run lint
-bun run build
-```
+## حسابات النُدُل
+- أنشئ المستخدم أولاً في Supabase Auth ببريد مؤكد.
+- اربطه من لوحة الإدارة؛ الدور `waiter` ومرجع النادل يوضعان في app_metadata من الخادم.
+- لا تشارك كلمات المرور داخل المستودع أو المحادثات.
 
-## Database and storage
+## النشر
+- فرع التطوير الحالي منفصل عن main.
+- ربط Git مع Vercel ينشئ معاينة للفروع غير الإنتاجية.
+- لا تنشر إلى Production ولا تدمج PR قبل اختبار QR مطبوع، وإرسال طلب حقيقي، وتنبيه النادل، والاستلام، والتحضير، والتقديم.
+- إعدادات Vercel المحمية بـ SSO قد تتطلب تسجيل الدخول إلى الفريق.
 
-- `supabase/migrations/202612250001_legacy_app_compatibility_and_storage.sql` — additive compatibility fields for the current UI, promotions, Realtime publication, and the `restaurant-assets` Storage bucket.
-- `supabase/archive/` — archived prototype schema and seed files; these are not active migrations and must not be applied to the current project.
+## المسارات
+- `/menu` — واجهة الزبون.
+- `/waiter` — مساحة النادل.
+- `/admin` — لوحة الإدارة.
 
-The normalized base schema and the compatibility migration are already applied to the existing Supabase project. Demo catalog data is seeded from the owner-only admin screen. Do not reset or recreate the database as part of deployment.
+## الأمان
+- صلاحيات الجداول عبر RLS.
+- لا يرى الزبون جدول الطلبات مباشرة؛ يستخدم RPC محدودة تتحقق من رمز QR للطاولة ورقم الطلب.
+- السعر النهائي يحسب في PostgreSQL من الأسعار الحالية.
+- مفاتيح idempotency تمنع إعادة إنشاء الطلب عند تكرار الإرسال.
 
-## Project structure
-
-- `src/lib/supabase.ts` — browser Supabase client.
-- `src/services/supabaseService.ts` — data access, realtime subscriptions, Storage uploads, and Edge Function calls.
-- `supabase/functions/manage-admins/index.ts` — owner-authorized administrator role management; the service-role key remains server-side.
-- `src/context/AppContext.tsx` — language, catalog state, table resolution, and Supabase Auth state.
-- `src/pages/MenuPage.tsx` — customer menu.
-- `src/pages/AdminPage.tsx` — protected admin console.
-- `src/runtime/adaptiveSurface.ts` — automatic adaptive surface and input-mode detection.
+## حالة التنفيذ
+راجع [PROGRESS.md](./PROGRESS.md) و[DECISIONS.md](./DECISIONS.md) لمعرفة ما اكتمل وما لم يختبر بعد.
