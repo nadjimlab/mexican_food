@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { AdminWaiterStats } from './AdminWaiterStats';
 import { ADMIN_STRINGS } from '../../i18n/adminTranslations';
 import { tText } from '../../i18n/translations';
 import type { ActivityLog, Category, DiningTable, Language, Product, Promotion } from '../../types/restaurant';
@@ -187,6 +188,8 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
           )}
         </div>
       </div>
+
+      <AdminWaiterStats lang={lang} />
 
       {/* Dining tables are surfaced directly on the dashboard for quick access. */}
       <section className="rounded-2xl bg-[#1C1C1C] border border-white/10 overflow-hidden">
