@@ -892,3 +892,17 @@ body { background-image: radial-gradient(ellipse at 50% -25%, rgba(232,74,39,.08
   border-color: rgba(255,255,255,.09);
 }
 [data-admin-sidebar] a img { border-radius: 12px; }
+
+
+/* QR welcome and menu-view experience */
+.mf39-welcome-screen { isolation:isolate; }
+.mf39-welcome-screen > img { animation:mf39-welcome-image 18s ease-in-out infinite alternate; }
+.mf39-welcome-screen__title { animation:mf39-welcome-rise .75s cubic-bezier(.2,.75,.25,1) both; }
+.mf39-welcome-screen__button { animation:mf39-welcome-rise .9s .12s cubic-bezier(.2,.75,.25,1) both; }
+.mf39-reels-feed { scroll-snap-type:y proximity; }
+.mf39-reels-feed__card { scroll-margin-top:1rem; }
+@keyframes mf39-welcome-image { from { transform:scale(1.015); } to { transform:scale(1.075); } }
+@keyframes mf39-welcome-rise { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
+@media (prefers-reduced-motion:reduce) {
+ .mf39-welcome-screen > img,.mf39-welcome-screen__title,.mf39-welcome-screen__button { animation:none!important; }
+}
