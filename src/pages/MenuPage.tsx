@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowRight, ClipboardList, Facebook, Instagram, MessageCircle, Search, Sparkles, UtensilsCrossed, X } from 'lucide-react';
+import { ArrowRight, ClipboardList, Facebook, Instagram, MessageCircle, Music2, Search, Sparkles, UtensilsCrossed, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatDZD, tText, UI_STRINGS } from '../i18n/translations';
 import { OfflineIndicator } from '../components/common/PWAHelpers';
@@ -91,6 +91,7 @@ export const MenuPage: React.FC = () => {
   }, [products, activeCategories, selectedCatId, searchQuery]);
 
   const welcomeImage = products.find((product) => product.imageUrl)?.imageUrl;
+  const welcomeCopy = tText(settings.welcomeMessage, lang);
 
   const getCategoryName = (catId: string) => {
     const c = categories.find((x) => x.id === catId);
@@ -134,11 +135,11 @@ export const MenuPage: React.FC = () => {
                 <span className="mt-2 block text-[#D7FF45]">39.</span>
               </h1>
               <p className="mt-5 max-w-md text-base leading-8 text-white/75 sm:text-lg">
-                {lang === 'ar'
+                {welcomeCopy || (lang === 'ar'
                   ? 'اكتشف أطباقنا، اختر نكهاتك المفضلة، ودعنا نحضّر لك تجربة تستحق التذوق.'
                   : lang === 'fr'
                     ? 'Découvrez nos plats, composez vos envies et profitez d’un moment plein de saveurs.'
-                    : 'Explore our dishes, make them your own, and enjoy a moment full of flavor.'}
+                    : 'Explore our dishes, make them your own, and enjoy a moment full of flavor.')}
               </p>
               <button
                 type="button"
@@ -329,6 +330,7 @@ export const MenuPage: React.FC = () => {
               {settings.facebookUrl && <a href={settings.facebookUrl} target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Facebook" className="w-10 h-10 rounded-full bg-white/5 border border-white/10 inline-flex items-center justify-center text-[#BDBDBD] hover:text-white hover:bg-[#1877F2]/20 hover:border-[#1877F2]/50 transition-all"><Facebook className="w-5 h-5" /></a>}
               {settings.instagramUrl && <a href={settings.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram" className="w-10 h-10 rounded-full bg-white/5 border border-white/10 inline-flex items-center justify-center text-[#BDBDBD] hover:text-white hover:bg-[#E1306C]/20 hover:border-[#E1306C]/50 transition-all"><Instagram className="w-5 h-5" /></a>}
               {settings.whatsappUrl && <a href={settings.whatsappUrl} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="WhatsApp" className="w-10 h-10 rounded-full bg-white/5 border border-white/10 inline-flex items-center justify-center text-[#BDBDBD] hover:text-white hover:bg-[#25D366]/20 hover:border-[#25D366]/50 transition-all"><MessageCircle className="w-5 h-5" /></a>}
+              {settings.tiktokUrl && <a href={settings.tiktokUrl} target="_blank" rel="noopener noreferrer" aria-label="TikTok" title="TikTok" className="w-10 h-10 rounded-full bg-white/5 border border-white/10 inline-flex items-center justify-center text-[#BDBDBD] hover:text-white hover:bg-white/10 transition-all"><Music2 className="w-5 h-5" /></a>}
             </div>
             <span className="text-[11px]">© {new Date().getFullYear()} {settings.restaurantName}. {dict.footerRights}</span>
           </div>
