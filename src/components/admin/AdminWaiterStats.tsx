@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw, Users, ClipboardList, Clock3, CheckCircle2 } from 'lucide-react';
+import { RefreshCw, Users, ClipboardList } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 
 type WaiterRow = { id: string; display_name: string; is_active: boolean };
@@ -85,7 +85,6 @@ export const AdminWaiterStats: React.FC<{ lang: 'ar' | 'fr' | 'en' }> = ({ lang 
         <div className="divide-y divide-white/8">
           {waiters.map(waiter => {
             const mine = visibleOrders.filter(order => order.waiter_id === waiter.id);
-            const completed = mine.filter(order => ['served', 'completed'].includes(order.status)).length;
             const taken = mine.filter(order => ['taken', 'preparing', 'served', 'completed'].includes(order.status)).length;
             const amount = mine.reduce((sum, order) => sum + Number(order.total || 0), 0);
             return <div key={waiter.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
