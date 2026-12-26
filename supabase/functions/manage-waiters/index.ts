@@ -40,7 +40,14 @@ Deno.serve(async (req: Request) => {
   if (!["grant", "revoke"].includes(String(input.action))) return response({ error: "Unsupported action" }, 400);
   if (callerRole !== "owner") return response({ error: "Only the restaurant owner can grant or revoke waiter access" }, 403);
 
-  const uid = String(input.uid || "").trim();
+  let uid = String(input.uid || "").trim();
+  if (!uid && input.action === "grant" && input.email) {
+    const { data: users, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    if (usersError) return response({ error: usersError.message }, 400);
+    const match = users.users.find((candidate) => (candidate.email || "").toLowerCase() === String(input.email).trim().toLowerCase());
+    if (!match) return response({ error: "Create and confirm this user in Supabase Auth first" }, 404);
+    uid = match.id;
+  }
   if (!uid || uid === caller.id) return response({ error: "A different Auth user ID is required" }, 400);
   const { data: targetData, error: targetError } = await admin.auth.admin.getUserById(uid);
   const target = targetData.user;
