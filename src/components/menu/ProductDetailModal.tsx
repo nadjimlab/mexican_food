@@ -277,9 +277,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           )}
 
           {/* Extras & Sauces */}
-          {product.extras && product.extras.length > 0 && (
-            <div>
-              <h3 className="text-sm font-semibold text-white mb-2.5">{dict.extrasAndSauces}</h3>
+          <div>
+            <h3 className="text-sm font-semibold text-white mb-2.5">{dict.extrasAndSauces}</h3>
+            {product.extras && product.extras.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {product.extras.map((extra) => {
                   const checked = selectedExtras.some((e) => e.id === extra.id);
@@ -303,8 +303,12 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   );
                 })}
               </div>
-            </div>
-          )}
+            ) : (
+              <p className="rounded-xl border border-dashed border-white/10 bg-white/[0.03] px-4 py-3 text-xs leading-6 text-white/45">
+                {lang === 'ar' ? 'لا توجد إضافات أو صلصات مفعّلة لهذا الطبق حاليًا.' : lang === 'fr' ? 'Aucun supplément ni sauce disponible pour ce plat actuellement.' : 'No extras or sauces are currently available for this dish.'}
+              </p>
+            )}
+          </div>
 
           {/* Special Notes for Waiter */}
           <div>
