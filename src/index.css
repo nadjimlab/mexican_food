@@ -872,3 +872,23 @@ body { background-image: radial-gradient(ellipse at 50% -25%, rgba(232,74,39,.08
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+
+/* Staff and management workspaces — reference-inspired elevated surfaces */
+[data-admin-shell] { background: #0b0908 !important; }
+[data-admin-sidebar] {
+  background: linear-gradient(180deg, #17110e 0%, #100d0b 100%) !important;
+  border-color: rgba(255,255,255,.09) !important;
+  box-shadow: 12px 0 36px rgba(0,0,0,.18);
+}
+[data-admin-sidebar] nav button[aria-current="page"] {
+  background: linear-gradient(110deg, #E84A27, #c9361b) !important;
+  box-shadow: 0 8px 22px rgba(232,74,39,.18);
+}
+[data-admin-shell] main, [data-admin-shell] [data-admin-content] {
+  background-color: #0b0908;
+}
+[data-admin-shell] article, [data-admin-shell] section > div[class*="rounded-2xl"] {
+  border-color: rgba(255,255,255,.09);
+}
+[data-admin-sidebar] a img { border-radius: 12px; }
